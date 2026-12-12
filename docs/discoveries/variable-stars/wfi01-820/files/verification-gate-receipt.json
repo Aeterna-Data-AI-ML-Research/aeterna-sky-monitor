@@ -1,0 +1,1319 @@
+{
+  "candidate_id": "WFI01-820",
+  "icrs_coords": {
+    "dec_deg": -69.53226684743163,
+    "epoch_year": 2026.0,
+    "ra_deg": 80.37408444303405
+  },
+  "policy_revision": "2026.2.1",
+  "schema_version": "2026.2",
+  "stage_0_provenance": {
+    "archived_files_verified": 761,
+    "cpu_limit": 1.5,
+    "docker_image_digest": "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c",
+    "duplicate_exposures_count": 0,
+    "evidence": {
+      "artifact_path": "stage_0_provenance.json",
+      "sha256": "34f744d7cc6ca11e1242279fe100ac35aef7dacf2cb8b8b5819206801b07645f",
+      "sqlite_run_id": 1
+    },
+    "exposure_disjointness_verified": true,
+    "memory_limit_gib": 2,
+    "network_disabled": true,
+    "peak_memory_mib": 351.890625,
+    "sqlite_integrity_ok": true,
+    "status": "PASS"
+  },
+  "stage_1_hygiene": {
+    "bjd_converted_count": 646,
+    "comparison_stars_shared_power_count": 0,
+    "detrending_scatter_check": {
+      "baseline_scatter_pct": 1.760979639563185,
+      "corrected_scatter_pct": 1.541237262024935,
+      "improved_or_equal": true
+    },
+    "evidence": {
+      "artifact_path": "stage_1_hygiene.json",
+      "sha256": "8f9a049100b5ded93858b09b2b9e3b9f6dbcb25187fa98c84894ccfdb43e0e11",
+      "sqlite_run_id": 2
+    },
+    "min_edge_margin_px": 626.7177481691733,
+    "persistence_history": {
+      "clean_history_checks": [
+        {
+          "block_test": {
+            "active_blocks": 32,
+            "adjusted_p": 6.1031431187061336e-05,
+            "alpha": 0.01,
+            "block_width_h": 0.5,
+            "draws": 16384,
+            "exceedances": 0,
+            "method": "MONTE_CARLO",
+            "minimum_adjusted_p": 2.3283064365386963e-10,
+            "minimum_blocks": 7,
+            "modes": 1,
+            "occupied_blocks": 32,
+            "outcome": "PASS",
+            "p": 6.1031431187061336e-05
+          },
+          "clean_amplitude_pp": 4.181361480155951,
+          "cohort": 1,
+          "full_amplitude_pp": 4.181361480155951,
+          "holdout_visits": 114,
+          "training_visits": 240
+        },
+        {
+          "block_test": {
+            "active_blocks": 32,
+            "adjusted_p": 6.1031431187061336e-05,
+            "alpha": 0.01,
+            "block_width_h": 0.5,
+            "draws": 16384,
+            "exceedances": 0,
+            "method": "MONTE_CARLO",
+            "minimum_adjusted_p": 2.3283064365386963e-10,
+            "minimum_blocks": 7,
+            "modes": 1,
+            "occupied_blocks": 32,
+            "outcome": "PASS",
+            "p": 6.1031431187061336e-05
+          },
+          "clean_amplitude_pp": 4.33184575139437,
+          "cohort": 2,
+          "full_amplitude_pp": 4.33184575139437,
+          "holdout_visits": 290,
+          "training_visits": 240
+        }
+      ],
+      "clean_history_passed": true,
+      "coverage_fraction": 0.9942568343671031,
+      "current_persistence_hits": 0,
+      "current_saturation_hits": 0,
+      "expected_checks": 8706,
+      "lookback_minutes": 30,
+      "prior_persistence_hits": 0,
+      "prior_saturation_hits": 0,
+      "verified_checks": 8656
+    },
+    "saturation_or_persistence_flagged": false,
+    "status": "PASS",
+    "subpixel_correlation_p": null,
+    "time_scale": "BJD_TDB_MIDPOINT",
+    "total_exposures_count": 646,
+    "window_function_alias_flagged": false
+  },
+  "stage_2_persistence": {
+    "block_null_tests": [
+      {
+        "active_blocks": 32,
+        "adjusted_p": 6.1031431187061336e-05,
+        "alpha": 0.01,
+        "block_width_h": 0.5,
+        "draws": 16384,
+        "exceedances": 0,
+        "method": "MONTE_CARLO",
+        "minimum_adjusted_p": 2.3283064365386963e-10,
+        "minimum_blocks": 7,
+        "modes": 1,
+        "occupied_blocks": 32,
+        "outcome": "PASS",
+        "p": 6.1031431187061336e-05
+      },
+      {
+        "active_blocks": 32,
+        "adjusted_p": 6.1031431187061336e-05,
+        "alpha": 0.01,
+        "block_width_h": 0.5,
+        "draws": 16384,
+        "exceedances": 0,
+        "method": "MONTE_CARLO",
+        "minimum_adjusted_p": 2.3283064365386963e-10,
+        "minimum_blocks": 7,
+        "modes": 1,
+        "occupied_blocks": 32,
+        "outcome": "PASS",
+        "p": 6.1031431187061336e-05
+      }
+    ],
+    "cross_detector_period_sigma_diff": null,
+    "discovery_exposures": 242,
+    "evidence": {
+      "artifact_path": "stage_2_persistence.json",
+      "sha256": "a0f9aa6416b0f7576551f56b52f73e2f594319187ac90c7fbe3e50763f038cee",
+      "sqlite_run_id": 3
+    },
+    "holdout_exposures": 404,
+    "null_test_draws": 16384,
+    "null_test_exceedances": 0,
+    "per_detector_fits": [
+      {
+        "amplitude_snr": 24.03001122034708,
+        "detector": "WFI01",
+        "period_hr": {
+          "err": 0.00011408925638558632,
+          "unit": "h",
+          "value": 1.5909585440661265
+        },
+        "residual_scatter_pct": 1.724959941375628,
+        "semiamplitude_pct": {
+          "err": 0.1743508609489545,
+          "unit": "%",
+          "value": 4.18965314488055
+        },
+        "usable_exposures": 646
+      }
+    ],
+    "selected_complexity_model": "single_frequency",
+    "split_window_passed": true,
+    "status": "PASS",
+    "trials_factor_n": 1,
+    "withheld_model_rms_pp": {
+      "single_frequency": 1.724959941375628,
+      "two_frequency": null
+    }
+  },
+  "stage_3_localization": {
+    "additional_mode_dia": [],
+    "aperture_sweep_amplitude_range_pct": [
+      4.1066809277459475,
+      4.3867175859987455
+    ],
+    "cross_detector_dia_to_dia": null,
+    "evidence": {
+      "artifact_path": "stage_3_localization.json",
+      "sha256": "878f37f0d553388229e2404dbdb36a1722f351a6218012feb2617dfd052992b4",
+      "sqlite_run_id": 4
+    },
+    "merged_neighbor_ids": {},
+    "neighbor_10pct_injection_bleed_pp": 3.772993565065654,
+    "neighbor_constraints": [
+      {
+        "actual_induced_leakage_pp": null,
+        "neighbor_95pct_ul_pp": null,
+        "neighbor_id": "OGLE-LMC-LPV-45339",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": null
+      },
+      {
+        "actual_induced_leakage_pp": null,
+        "neighbor_95pct_ul_pp": null,
+        "neighbor_id": "OGLE-LMC-LPV-45339",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": null
+      },
+      {
+        "actual_induced_leakage_pp": 0.007169189099866906,
+        "neighbor_95pct_ul_pp": 3.462712537999904,
+        "neighbor_id": "641",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0020703968409713554
+      },
+      {
+        "actual_induced_leakage_pp": 0.007108491932190229,
+        "neighbor_95pct_ul_pp": 3.433395855093742,
+        "neighbor_id": "641",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0020703968409713554
+      },
+      {
+        "actual_induced_leakage_pp": 0.011829419659730594,
+        "neighbor_95pct_ul_pp": 4.314694688440514,
+        "neighbor_id": "649",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.002741658567736614
+      },
+      {
+        "actual_induced_leakage_pp": 0.0116652899290349,
+        "neighbor_95pct_ul_pp": 4.254829564231706,
+        "neighbor_id": "649",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.002741658567736614
+      },
+      {
+        "actual_induced_leakage_pp": 0.004048824430040332,
+        "neighbor_95pct_ul_pp": 5.28030311182532,
+        "neighbor_id": "654",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0007667787898336608
+      },
+      {
+        "actual_induced_leakage_pp": 0.004197449490741538,
+        "neighbor_95pct_ul_pp": 5.47413353941637,
+        "neighbor_id": "654",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0007667787898336608
+      },
+      {
+        "actual_induced_leakage_pp": 0.006229337934334244,
+        "neighbor_95pct_ul_pp": 1.508841975913168,
+        "neighbor_id": "655",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.004128555563656148
+      },
+      {
+        "actual_induced_leakage_pp": 0.006262466185460562,
+        "neighbor_95pct_ul_pp": 1.5168661506191952,
+        "neighbor_id": "655",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.004128555563656148
+      },
+      {
+        "actual_induced_leakage_pp": 0.01573428601279341,
+        "neighbor_95pct_ul_pp": 3.4862363211728584,
+        "neighbor_id": "663",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.004513258586985289
+      },
+      {
+        "actual_induced_leakage_pp": 0.01620368673183501,
+        "neighbor_95pct_ul_pp": 3.590241157145518,
+        "neighbor_id": "663",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.004513258586985289
+      },
+      {
+        "actual_induced_leakage_pp": 0.01410956600445602,
+        "neighbor_95pct_ul_pp": 3.8585630982379286,
+        "neighbor_id": "666",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.00365668919886249
+      },
+      {
+        "actual_induced_leakage_pp": 0.013824161229900652,
+        "neighbor_95pct_ul_pp": 3.780513048306381,
+        "neighbor_id": "666",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.00365668919886249
+      },
+      {
+        "actual_induced_leakage_pp": 0.0029887191746463915,
+        "neighbor_95pct_ul_pp": 0.7465964907586216,
+        "neighbor_id": "674",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.004003125130697486
+      },
+      {
+        "actual_induced_leakage_pp": 0.0029756253466727326,
+        "neighbor_95pct_ul_pp": 0.7433255892638743,
+        "neighbor_id": "674",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.004003125130697486
+      },
+      {
+        "actual_induced_leakage_pp": 0.03602245747968589,
+        "neighbor_95pct_ul_pp": 2.9840838069681506,
+        "neighbor_id": "687",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.01207153009428544
+      },
+      {
+        "actual_induced_leakage_pp": 0.03632854730870996,
+        "neighbor_95pct_ul_pp": 3.009440147600476,
+        "neighbor_id": "687",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.01207153009428544
+      },
+      {
+        "actual_induced_leakage_pp": 0.004061543545599827,
+        "neighbor_95pct_ul_pp": 2.6169984590147597,
+        "neighbor_id": "692",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0015519854555546457
+      },
+      {
+        "actual_induced_leakage_pp": 0.004190190293450961,
+        "neighbor_95pct_ul_pp": 2.699890181608357,
+        "neighbor_id": "692",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0015519854555546457
+      },
+      {
+        "actual_induced_leakage_pp": 0.004314549344142921,
+        "neighbor_95pct_ul_pp": 0.6966651685121339,
+        "neighbor_id": "698",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.006193146347990231
+      },
+      {
+        "actual_induced_leakage_pp": 0.004174548368720599,
+        "neighbor_95pct_ul_pp": 0.6740593769555119,
+        "neighbor_id": "698",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.006193146347990231
+      },
+      {
+        "actual_induced_leakage_pp": 0.005928243639366232,
+        "neighbor_95pct_ul_pp": 0.5288889983074742,
+        "neighbor_id": "706",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.011208861705078987
+      },
+      {
+        "actual_induced_leakage_pp": 0.005953259578812015,
+        "neighbor_95pct_ul_pp": 0.5311207984763037,
+        "neighbor_id": "706",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.011208861705078987
+      },
+      {
+        "actual_induced_leakage_pp": 0.023957859910326437,
+        "neighbor_95pct_ul_pp": 4.002384490746963,
+        "neighbor_id": "711",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.005985896648788781
+      },
+      {
+        "actual_induced_leakage_pp": 0.023591769747270765,
+        "neighbor_95pct_ul_pp": 3.9412257062681584,
+        "neighbor_id": "711",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.005985896648788781
+      },
+      {
+        "actual_induced_leakage_pp": 0.01634598656902434,
+        "neighbor_95pct_ul_pp": 1.9309115339918919,
+        "neighbor_id": "716",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.008465424894547748
+      },
+      {
+        "actual_induced_leakage_pp": 0.017183321650922446,
+        "neighbor_95pct_ul_pp": 2.0298238853893276,
+        "neighbor_id": "716",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.008465424894547748
+      },
+      {
+        "actual_induced_leakage_pp": 0.007580690936240796,
+        "neighbor_95pct_ul_pp": 2.3743851483737957,
+        "neighbor_id": "723",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0031926964087661907
+      },
+      {
+        "actual_induced_leakage_pp": 0.007453550828307294,
+        "neighbor_95pct_ul_pp": 2.3345629756221324,
+        "neighbor_id": "723",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0031926964087661907
+      },
+      {
+        "actual_induced_leakage_pp": 0.041195478183098065,
+        "neighbor_95pct_ul_pp": 4.483390365926954,
+        "neighbor_id": "728",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.009188465607674291
+      },
+      {
+        "actual_induced_leakage_pp": 0.03922217842153744,
+        "neighbor_95pct_ul_pp": 4.26863201063502,
+        "neighbor_id": "728",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.009188465607674291
+      },
+      {
+        "actual_induced_leakage_pp": 0.028663056224688552,
+        "neighbor_95pct_ul_pp": 2.8307975072176195,
+        "neighbor_id": "748",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.010125435023736955
+      },
+      {
+        "actual_induced_leakage_pp": 0.029804494115630027,
+        "neighbor_95pct_ul_pp": 2.943527270261441,
+        "neighbor_id": "748",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.010125435023736955
+      },
+      {
+        "actual_induced_leakage_pp": 0.009425934160518413,
+        "neighbor_95pct_ul_pp": 0.4648289076029618,
+        "neighbor_id": "762",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.02027828735765648
+      },
+      {
+        "actual_induced_leakage_pp": 0.009572273375727245,
+        "neighbor_95pct_ul_pp": 0.47204545467263237,
+        "neighbor_id": "762",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.02027828735765648
+      },
+      {
+        "actual_induced_leakage_pp": 0.03692050056472114,
+        "neighbor_95pct_ul_pp": 1.9977777299588158,
+        "neighbor_id": "763",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.018480784929703994
+      },
+      {
+        "actual_induced_leakage_pp": 0.0375143497288505,
+        "neighbor_95pct_ul_pp": 2.0299110601386867,
+        "neighbor_id": "763",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.018480784929703994
+      },
+      {
+        "actual_induced_leakage_pp": 0.0700253409269824,
+        "neighbor_95pct_ul_pp": 4.4148926095149905,
+        "neighbor_id": "791",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.015861165178981604
+      },
+      {
+        "actual_induced_leakage_pp": 0.07202125442248264,
+        "neighbor_95pct_ul_pp": 4.540729108471897,
+        "neighbor_id": "791",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.015861165178981604
+      },
+      {
+        "actual_induced_leakage_pp": 0.06876975033718692,
+        "neighbor_95pct_ul_pp": 4.387324625013325,
+        "neighbor_id": "794",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.015674643709998562
+      },
+      {
+        "actual_induced_leakage_pp": 0.06821292028484792,
+        "neighbor_95pct_ul_pp": 4.351800369238133,
+        "neighbor_id": "794",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.015674643709998562
+      },
+      {
+        "actual_induced_leakage_pp": 0.011481654143538888,
+        "neighbor_95pct_ul_pp": 0.5635738766586015,
+        "neighbor_id": "797",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.02037293533123463
+      },
+      {
+        "actual_induced_leakage_pp": 0.011602119260505481,
+        "neighbor_95pct_ul_pp": 0.5694868742216921,
+        "neighbor_id": "797",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.02037293533123463
+      },
+      {
+        "actual_induced_leakage_pp": 0.028274147948898737,
+        "neighbor_95pct_ul_pp": 2.2506758713405035,
+        "neighbor_id": "806",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.012562514357990892
+      },
+      {
+        "actual_induced_leakage_pp": 0.027384383456434586,
+        "neighbor_95pct_ul_pp": 2.1798489280146094,
+        "neighbor_id": "806",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.012562514357990892
+      },
+      {
+        "actual_induced_leakage_pp": 0.007017830564828469,
+        "neighbor_95pct_ul_pp": 4.13298818192974,
+        "neighbor_id": "814",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.001698004024185659
+      },
+      {
+        "actual_induced_leakage_pp": 0.006808287889336587,
+        "neighbor_95pct_ul_pp": 4.009582894010958,
+        "neighbor_id": "814",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.001698004024185659
+      },
+      {
+        "actual_induced_leakage_pp": null,
+        "neighbor_95pct_ul_pp": null,
+        "neighbor_id": "833",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": null
+      },
+      {
+        "actual_induced_leakage_pp": null,
+        "neighbor_95pct_ul_pp": null,
+        "neighbor_id": "833",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": null
+      },
+      {
+        "actual_induced_leakage_pp": 0.03922542313286257,
+        "neighbor_95pct_ul_pp": 7.616905898076581,
+        "neighbor_id": "839",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.005149784395100347
+      },
+      {
+        "actual_induced_leakage_pp": 0.03866589837062717,
+        "neighbor_95pct_ul_pp": 7.508255764535506,
+        "neighbor_id": "839",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.005149784395100347
+      },
+      {
+        "actual_induced_leakage_pp": 0.007084995240573916,
+        "neighbor_95pct_ul_pp": 5.697156957531512,
+        "neighbor_id": "843",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0012436019041405753
+      },
+      {
+        "actual_induced_leakage_pp": 0.007072356525481859,
+        "neighbor_95pct_ul_pp": 5.6869939664248115,
+        "neighbor_id": "843",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0012436019041405753
+      },
+      {
+        "actual_induced_leakage_pp": 0.0343272753137932,
+        "neighbor_95pct_ul_pp": 2.1438889337560165,
+        "neighbor_id": "854",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.016011685481137794
+      },
+      {
+        "actual_induced_leakage_pp": 0.0339973649801927,
+        "neighbor_95pct_ul_pp": 2.123284586138201,
+        "neighbor_id": "854",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.016011685481137794
+      },
+      {
+        "actual_induced_leakage_pp": 0.007085596676210933,
+        "neighbor_95pct_ul_pp": 4.928989520170056,
+        "neighbor_id": "861",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.001437535350240808
+      },
+      {
+        "actual_induced_leakage_pp": 0.006905321493380926,
+        "neighbor_95pct_ul_pp": 4.803583781243491,
+        "neighbor_id": "861",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.001437535350240808
+      },
+      {
+        "actual_induced_leakage_pp": 0.008502620885608617,
+        "neighbor_95pct_ul_pp": 2.6811670135814287,
+        "neighbor_id": "865",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0031712388085257883
+      },
+      {
+        "actual_induced_leakage_pp": 0.008259989826139388,
+        "neighbor_95pct_ul_pp": 2.604657146580268,
+        "neighbor_id": "865",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0031712388085257883
+      },
+      {
+        "actual_induced_leakage_pp": 0.030748243160451168,
+        "neighbor_95pct_ul_pp": 3.885569503350502,
+        "neighbor_id": "870",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.00791344566965979
+      },
+      {
+        "actual_induced_leakage_pp": 0.030073421376397683,
+        "neighbor_95pct_ul_pp": 3.800294161581144,
+        "neighbor_id": "870",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.00791344566965979
+      },
+      {
+        "actual_induced_leakage_pp": null,
+        "neighbor_95pct_ul_pp": null,
+        "neighbor_id": "871",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": null
+      },
+      {
+        "actual_induced_leakage_pp": null,
+        "neighbor_95pct_ul_pp": null,
+        "neighbor_id": "871",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": null
+      },
+      {
+        "actual_induced_leakage_pp": 0.07792722657687877,
+        "neighbor_95pct_ul_pp": 38.06155112529324,
+        "neighbor_id": "900",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0020474001787355793
+      },
+      {
+        "actual_induced_leakage_pp": 0.07686730315666437,
+        "neighbor_95pct_ul_pp": 37.54385877026523,
+        "neighbor_id": "900",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0020474001787355793
+      },
+      {
+        "actual_induced_leakage_pp": 0.005244114857059204,
+        "neighbor_95pct_ul_pp": 3.3977354858368907,
+        "neighbor_id": "920",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.001543414688670956
+      },
+      {
+        "actual_induced_leakage_pp": 0.005299807612301613,
+        "neighbor_95pct_ul_pp": 3.4338196022128766,
+        "neighbor_id": "920",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.001543414688670956
+      },
+      {
+        "actual_induced_leakage_pp": 0.00698920631959743,
+        "neighbor_95pct_ul_pp": 5.121715609214895,
+        "neighbor_id": "921",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0013646221018251345
+      },
+      {
+        "actual_induced_leakage_pp": 0.006996002415530002,
+        "neighbor_95pct_ul_pp": 5.126695812835724,
+        "neighbor_id": "921",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0013646221018251345
+      },
+      {
+        "actual_induced_leakage_pp": 0.0031591730886768093,
+        "neighbor_95pct_ul_pp": 1.7723981950105925,
+        "neighbor_id": "929",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0017824285183600794
+      },
+      {
+        "actual_induced_leakage_pp": 0.00313404665675081,
+        "neighbor_95pct_ul_pp": 1.7583014547109497,
+        "neighbor_id": "929",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0017824285183600794
+      },
+      {
+        "actual_induced_leakage_pp": null,
+        "neighbor_95pct_ul_pp": null,
+        "neighbor_id": "930",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": null
+      },
+      {
+        "actual_induced_leakage_pp": null,
+        "neighbor_95pct_ul_pp": null,
+        "neighbor_id": "930",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": null
+      },
+      {
+        "actual_induced_leakage_pp": 0.43320128736580493,
+        "neighbor_95pct_ul_pp": 29.584939973935057,
+        "neighbor_id": "931",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.01464262857208648
+      },
+      {
+        "actual_induced_leakage_pp": 0.4320011853174255,
+        "neighbor_95pct_ul_pp": 29.50298050590162,
+        "neighbor_id": "931",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.01464262857208648
+      },
+      {
+        "actual_induced_leakage_pp": 0.011633192233449446,
+        "neighbor_95pct_ul_pp": 2.986426799399944,
+        "neighbor_id": "936",
+        "period_hr": 1.599824486451452,
+        "transfer_coeff": 0.0038953548889217302
+      },
+      {
+        "actual_induced_leakage_pp": 0.01141721595824638,
+        "neighbor_95pct_ul_pp": 2.93098222981341,
+        "neighbor_id": "936",
+        "period_hr": 1.5914158433422685,
+        "transfer_coeff": 0.0038953548889217302
+      }
+    ],
+    "neighbors_favoring_waveform_count": 0,
+    "per_detector_dia": [
+      {
+        "artificial_source_max_bias_px": 0.03985930247559121,
+        "chi2_2d": 0.154679465045499,
+        "cov_xy_px2": 0.0003343508528393589,
+        "detector": "WFI01",
+        "dx_px": -0.00481134193676519,
+        "dy_px": 0.02933590729912665,
+        "inconsistent_with_zero": false,
+        "jackknife_stable": true,
+        "neighbor_projections": [
+          {
+            "dx_px": 1.3876672436089015,
+            "dy_px": -39.26608766045465,
+            "flagged": false,
+            "neighbor_id": "641",
+            "parallel_px": -0.029487532504984256,
+            "sigma_parallel_px": 0.07587712551161092,
+            "z": -0.3886221612397796
+          },
+          {
+            "dx_px": -8.854865347786033,
+            "dy_px": -34.703155381770536,
+            "flagged": false,
+            "neighbor_id": "649",
+            "parallel_px": -0.02723561268094372,
+            "sigma_parallel_px": 0.07636064175390872,
+            "z": -0.3566708196182701
+          },
+          {
+            "dx_px": -20.038109867706126,
+            "dy_px": -30.56828874959954,
+            "flagged": false,
+            "neighbor_id": "654",
+            "parallel_px": -0.02189672282987832,
+            "sigma_parallel_px": 0.07440940246777465,
+            "z": -0.29427360123421753
+          },
+          {
+            "dx_px": 7.780017474905761,
+            "dy_px": -37.2649072885283,
+            "flagged": false,
+            "neighbor_id": "655",
+            "parallel_px": -0.029700029836429893,
+            "sigma_parallel_px": 0.07464984651877012,
+            "z": -0.39785788211851253
+          },
+          {
+            "dx_px": -28.140787469832517,
+            "dy_px": -26.878210221296833,
+            "flagged": false,
+            "neighbor_id": "663",
+            "parallel_px": -0.016782970728769303,
+            "sigma_parallel_px": 0.07179789853803248,
+            "z": -0.23375295197364446
+          },
+          {
+            "dx_px": -18.02075973981097,
+            "dy_px": -28.863181920214153,
+            "flagged": false,
+            "neighbor_id": "666",
+            "parallel_px": -0.022335952487572037,
+            "sigma_parallel_px": 0.07461572480986761,
+            "z": -0.2993464520312239
+          },
+          {
+            "dx_px": 10.287263708744701,
+            "dy_px": -32.75528027736707,
+            "flagged": false,
+            "neighbor_id": "674",
+            "parallel_px": -0.02942968652150283,
+            "sigma_parallel_px": 0.07366724700353942,
+            "z": -0.3994948599082147
+          },
+          {
+            "dx_px": 6.458035326481862,
+            "dy_px": -29.915666362339472,
+            "flagged": false,
+            "neighbor_id": "687",
+            "parallel_px": -0.029690612545078075,
+            "sigma_parallel_px": 0.07458800529001643,
+            "z": -0.3980614903111258
+          },
+          {
+            "dx_px": 19.88306300063958,
+            "dy_px": -31.908022718335566,
+            "flagged": false,
+            "neighbor_id": "692",
+            "parallel_px": -0.02744215915941156,
+            "sigma_parallel_px": 0.07048689140614235,
+            "z": -0.38932287425318635
+          },
+          {
+            "dx_px": -3.889522417073196,
+            "dy_px": -25.919137263830613,
+            "flagged": false,
+            "neighbor_id": "698",
+            "parallel_px": -0.028297060687400174,
+            "sigma_parallel_px": 0.07642543630122578,
+            "z": -0.3702571036149429
+          },
+          {
+            "dx_px": 15.918811962537786,
+            "dy_px": -29.90727011634622,
+            "flagged": false,
+            "neighbor_id": "706",
+            "parallel_px": -0.02815667576983636,
+            "sigma_parallel_px": 0.07141169931883175,
+            "z": -0.39428659503151264
+          },
+          {
+            "dx_px": -25.087170741229002,
+            "dy_px": -18.892616107285882,
+            "flagged": false,
+            "neighbor_id": "711",
+            "parallel_px": -0.013804299038760034,
+            "sigma_parallel_px": 0.07021638538154236,
+            "z": -0.1965965488503876
+          },
+          {
+            "dx_px": -7.257021517318905,
+            "dy_px": -21.32667670791259,
+            "flagged": false,
+            "neighbor_id": "716",
+            "parallel_px": -0.02622215117782995,
+            "sigma_parallel_px": 0.07613281351154948,
+            "z": -0.34442640391651896
+          },
+          {
+            "dx_px": -16.181895940350287,
+            "dy_px": -17.782308679387803,
+            "flagged": false,
+            "neighbor_id": "723",
+            "parallel_px": -0.018458767004615576,
+            "sigma_parallel_px": 0.07268103806433275,
+            "z": -0.25396950148506436
+          },
+          {
+            "dx_px": 9.943939870042625,
+            "dy_px": -22.889149097353858,
+            "flagged": false,
+            "neighbor_id": "728",
+            "parallel_px": -0.02882359378437628,
+            "sigma_parallel_px": 0.07243398931542719,
+            "z": -0.39792912218128174
+          },
+          {
+            "dx_px": -33.202887176616414,
+            "dy_px": -9.12163110980587,
+            "flagged": false,
+            "neighbor_id": "748",
+            "parallel_px": -0.00313189910481105,
+            "sigma_parallel_px": 0.06513838806036945,
+            "z": -0.04808069708308478
+          },
+          {
+            "dx_px": -29.389763848136923,
+            "dy_px": -6.034108008486762,
+            "flagged": false,
+            "neighbor_id": "762",
+            "parallel_px": -0.001186949771004215,
+            "sigma_parallel_px": 0.06441449950534847,
+            "z": -0.018426748327147368
+          },
+          {
+            "dx_px": 5.5314865404866245,
+            "dy_px": -14.708763206167399,
+            "flagged": false,
+            "neighbor_id": "763",
+            "parallel_px": -0.02915200650211795,
+            "sigma_parallel_px": 0.0730404904497682,
+            "z": -0.39912117679667725
+          },
+          {
+            "dx_px": -11.71823609942375,
+            "dy_px": -4.653246815988248,
+            "flagged": false,
+            "neighbor_id": "791",
+            "parallel_px": -0.006355071009117858,
+            "sigma_parallel_px": 0.06650616130274903,
+            "z": -0.09555612419409285
+          },
+          {
+            "dx_px": 6.482483385735107,
+            "dy_px": -7.300297065605698,
+            "flagged": false,
+            "neighbor_id": "794",
+            "parallel_px": -0.02513052393414085,
+            "sigma_parallel_px": 0.06811715317506947,
+            "z": -0.36893091919963694
+          },
+          {
+            "dx_px": 12.264026852952368,
+            "dy_px": -8.099979641082749,
+            "flagged": false,
+            "neighbor_id": "797",
+            "parallel_px": -0.020182140440095975,
+            "sigma_parallel_px": 0.0647645957418589,
+            "z": -0.3116230435613107
+          },
+          {
+            "dx_px": -8.884169894549489,
+            "dy_px": -1.14634496482777,
+            "flagged": false,
+            "neighbor_id": "806",
+            "parallel_px": 0.0010176256233060837,
+            "sigma_parallel_px": 0.0637029224446917,
+            "z": 0.015974551625784657
+          },
+          {
+            "dx_px": -37.826481979831684,
+            "dy_px": 7.609381617877054,
+            "flagged": false,
+            "neighbor_id": "814",
+            "parallel_px": 0.010502319104247627,
+            "sigma_parallel_px": 0.0623324855610701,
+            "z": 0.1684886942934115
+          },
+          {
+            "dx_px": 21.659623790104305,
+            "dy_px": 0.009101751531054234,
+            "flagged": false,
+            "neighbor_id": "833",
+            "parallel_px": -0.004799014053363724,
+            "sigma_parallel_px": 0.06279599133932497,
+            "z": -0.07642229943360127
+          },
+          {
+            "dx_px": 12.48961004202634,
+            "dy_px": 3.08138152446181,
+            "flagged": false,
+            "neighbor_id": "839",
+            "parallel_px": 0.0023556501942786964,
+            "sigma_parallel_px": 0.06483942480439406,
+            "z": 0.03633052269333299
+          },
+          {
+            "dx_px": -31.26024830753819,
+            "dy_px": 13.147670306540837,
+            "flagged": false,
+            "neighbor_id": "843",
+            "parallel_px": 0.015808360302629144,
+            "sigma_parallel_px": 0.06309255431309978,
+            "z": 0.2505582548485739
+          },
+          {
+            "dx_px": -9.343204811068306,
+            "dy_px": 12.236494363748326,
+            "flagged": false,
+            "neighbor_id": "854",
+            "parallel_px": 0.026236045124002006,
+            "sigma_parallel_px": 0.06915900415620635,
+            "z": 0.37935834160861864
+          },
+          {
+            "dx_px": -17.222891180586558,
+            "dy_px": 16.023362255392293,
+            "flagged": false,
+            "neighbor_id": "861",
+            "parallel_px": 0.02350477453061815,
+            "sigma_parallel_px": 0.06680835658640721,
+            "z": 0.35182386952174205
+          },
+          {
+            "dx_px": -27.37628160187127,
+            "dy_px": 19.829841774894497,
+            "flagged": false,
+            "neighbor_id": "865",
+            "parallel_px": 0.021105534244431075,
+            "sigma_parallel_px": 0.06525806119078696,
+            "z": 0.3234165076208351
+          },
+          {
+            "dx_px": -9.26386023316549,
+            "dy_px": 16.725241573161064,
+            "flagged": false,
+            "neighbor_id": "870",
+            "parallel_px": 0.027993595148485186,
+            "sigma_parallel_px": 0.07118844652595249,
+            "z": 0.3932322801605149
+          },
+          {
+            "dx_px": 15.789526075054352,
+            "dy_px": 10.338144874089627,
+            "flagged": false,
+            "neighbor_id": "871",
+            "parallel_px": 0.012044256300670643,
+            "sigma_parallel_px": 0.0692941176030072,
+            "z": 0.17381354604547197
+          },
+          {
+            "dx_px": -6.156919552682454,
+            "dy_px": 22.51274265013094,
+            "flagged": false,
+            "neighbor_id": "900",
+            "parallel_px": 0.02956598996930416,
+            "sigma_parallel_px": 0.0740609516395052,
+            "z": 0.3992115860624889
+          },
+          {
+            "dx_px": -16.701118966920504,
+            "dy_px": 29.70049907145485,
+            "flagged": false,
+            "neighbor_id": "920",
+            "parallel_px": 0.027928683755585226,
+            "sigma_parallel_px": 0.07110180803679426,
+            "z": 0.39279850297382723
+          },
+          {
+            "dx_px": 33.75855474870035,
+            "dy_px": 16.877371688121364,
+            "flagged": false,
+            "neighbor_id": "921",
+            "parallel_px": 0.00881473936210967,
+            "sigma_parallel_px": 0.06766452137855077,
+            "z": 0.13027121425710533
+          },
+          {
+            "dx_px": -11.470846172766771,
+            "dy_px": 30.507197061868872,
+            "flagged": false,
+            "neighbor_id": "929",
+            "parallel_px": 0.029152326941971993,
+            "sigma_parallel_px": 0.0730411368082125,
+            "z": 0.39912203199299334
+          },
+          {
+            "dx_px": 18.282086635368373,
+            "dy_px": 23.915533668526358,
+            "flagged": false,
+            "neighbor_id": "930",
+            "parallel_px": 0.020384133831096808,
+            "sigma_parallel_px": 0.07366920881768887,
+            "z": 0.27669815053317537
+          },
+          {
+            "dx_px": 24.515890399546024,
+            "dy_px": 22.415048023487905,
+            "flagged": false,
+            "neighbor_id": "931",
+            "parallel_px": 0.016244345162617205,
+            "sigma_parallel_px": 0.07151188043230543,
+            "z": 0.22715589443902856
+          },
+          {
+            "dx_px": -14.816814510848888,
+            "dy_px": 32.533024581767926,
+            "flagged": false,
+            "neighbor_id": "936",
+            "parallel_px": 0.02869162086186452,
+            "sigma_parallel_px": 0.07221409742273886,
+            "z": 0.397313293191283
+          }
+        ],
+        "offset_err_px": 0.07502155603953076,
+        "offset_px": 0.029727839953407775,
+        "p_2d": 0.9255753521369552,
+        "passed": true,
+        "points_toward_bright_neighbor": false,
+        "radial_clear": true,
+        "sigma_x_px": 0.06279375130758853,
+        "sigma_y_px": 0.07604759072909911
+      }
+    ],
+    "reason": "OGLE-LMC-LPV-45339 at 1.59982 h has insufficient leakage clearance. OGLE-LMC-LPV-45339 at 1.59142 h has insufficient leakage clearance. 833 at 1.59982 h has insufficient leakage clearance. 833 at 1.59142 h has insufficient leakage clearance. 871 at 1.59982 h has insufficient leakage clearance. 871 at 1.59142 h has insufficient leakage clearance. 930 at 1.59982 h has insufficient leakage clearance. 930 at 1.59142 h has insufficient leakage clearance. 931 at 1.59982 h has insufficient leakage clearance. 931 at 1.59142 h has insufficient leakage clearance.",
+    "required_neighbor_ids": [
+      "641",
+      "649",
+      "654",
+      "655",
+      "663",
+      "666",
+      "674",
+      "687",
+      "692",
+      "698",
+      "706",
+      "711",
+      "716",
+      "723",
+      "728",
+      "748",
+      "762",
+      "763",
+      "791",
+      "794",
+      "797",
+      "806",
+      "814",
+      "833",
+      "839",
+      "843",
+      "854",
+      "861",
+      "865",
+      "870",
+      "871",
+      "900",
+      "920",
+      "921",
+      "929",
+      "930",
+      "931",
+      "936",
+      "OGLE-LMC-LPV-45339"
+    ],
+    "status": "WARN",
+    "strict_mask_check": {
+      "alias_cycle_offset": 0.0,
+      "min_snr": null,
+      "performed": true,
+      "shifted_period_hr": 1.599824486451452
+    },
+    "target_semiamplitude_pp": 4.1066809277459475
+  },
+  "stage_4_timing_gp": {
+    "alias_hypotheses": [
+      {
+        "alias_index_k": -4,
+        "period_hr": 1.6255921529844712,
+        "primary_weight": 8.557473501465209e-20,
+        "sensitivity_weight": 1.3768211342496377e-21,
+        "strict_mask_weight": 1.218349303550081e-19
+      },
+      {
+        "alias_index_k": -3,
+        "period_hr": 1.616911194784876,
+        "primary_weight": 2.358174892533095e-10,
+        "sensitivity_weight": 1.5984129971155536e-11,
+        "strict_mask_weight": 2.7955904838579175e-10
+      },
+      {
+        "alias_index_k": -2,
+        "period_hr": 1.6083224598920798,
+        "primary_weight": 0.0006752827596094081,
+        "sensitivity_weight": 0.00017347041861279718,
+        "strict_mask_weight": 0.000714877153539622
+      },
+      {
+        "alias_index_k": -1,
+        "period_hr": 1.599824486451452,
+        "primary_weight": 0.7682715119430569,
+        "sensitivity_weight": 0.5981481763003901,
+        "strict_mask_weight": 0.7696783612261217
+      },
+      {
+        "alias_index_k": 0,
+        "period_hr": 1.5914158433422685,
+        "primary_weight": 0.23103146885149867,
+        "sensitivity_weight": 0.4016186285484049,
+        "strict_mask_weight": 0.2295843656045998
+      },
+      {
+        "alias_index_k": 1,
+        "period_hr": 1.5831274628828065,
+        "primary_weight": 2.173620876560213e-05,
+        "sensitivity_weight": 5.972471268214568e-05,
+        "strict_mask_weight": 2.2395734723339865e-05
+      },
+      {
+        "alias_index_k": 2,
+        "period_hr": 1.574892970536343,
+        "primary_weight": 1.2754940882275681e-12,
+        "sensitivity_weight": 3.9254037102075565e-12,
+        "strict_mask_weight": 1.4345004843947404e-12
+      },
+      {
+        "alias_index_k": 3,
+        "period_hr": 1.5667120291066643,
+        "primary_weight": 1.4061228959888379e-22,
+        "sensitivity_weight": 3.560349901025451e-22,
+        "strict_mask_weight": 1.839676176923736e-22
+      },
+      {
+        "alias_index_k": 4,
+        "period_hr": 1.5586469831932457,
+        "primary_weight": 1.1613176212653849e-34,
+        "sensitivity_weight": 1.8937370388352946e-34,
+        "strict_mask_weight": 1.900867802561098e-34
+      }
+    ],
+    "alias_periods_to_report_hr": [
+      1.599824486451452,
+      1.5914158433422685
+    ],
+    "binary_2p_odd_even_diff_pp": {
+      "err": 0.40779029359880997,
+      "unit": "pp",
+      "value": 0.038178081779888906
+    },
+    "evidence": {
+      "artifact_path": "stage_4_timing_gp.json",
+      "sha256": "d3cfc1a5b5567da679300e4efc6c3a10a13c5c01216d953dd0633df7707e59a3",
+      "sqlite_run_id": 5
+    },
+    "gp_hyperparameters_by_detector": [
+      {
+        "detector": "WFI01",
+        "rho_gp_hr": 0.12938616346352008,
+        "sigma_gp": 0.9443879785351947,
+        "sigma_white": 1.2987838476317437
+      }
+    ],
+    "gp_timescale_degenerate_with_period": false,
+    "kernel_name": "Matern 3/2 plus relative white noise",
+    "phase_consistency_cycles": {
+      "err": 0.01516059330847443,
+      "unit": "cycles",
+      "value": -0.014812483379728236
+    },
+    "status": "PASS",
+    "weights_are_conditional_only": true
+  },
+  "stage_5_multiband_physics": {
+    "best_template_delta_chi2": 316.70053450161294,
+    "evaluation_mode": "FULL_SED",
+    "evidence": {
+      "artifact_path": "stage_5_multiband_physics.json",
+      "sha256": "b003d759d8d0c096d962e7d8b92d4167eab0faa52218f8f784f330d09a42bda6",
+      "sqlite_run_id": 6
+    },
+    "exposure_count_ceiling": true,
+    "key_color_filters": [
+      "F106",
+      "F213"
+    ],
+    "n_exposures_per_filter": {
+      "F062": 1,
+      "F087": 0,
+      "F106": 1,
+      "F129": 0,
+      "F146": 0,
+      "F158": 1,
+      "F184": 0,
+      "F213": 2
+    },
+    "reason": "Archived photometry lacks a uniformly verified phase and scene error budget. A key band has one usable exposure. The all-band flat-AB fit tests a reference shape using reported diagonal errors. Conditional CALSPEC chi-square uses fixed A_V=0.12 mag and one normalization.",
+    "sed_fit": {
+      "chi2": 94.99082311251195,
+      "dof": 3,
+      "filters": [
+        "F062",
+        "F106",
+        "F158",
+        "F213"
+      ],
+      "model_id": "Flat AB (constant Fnu) diagnostic",
+      "offset_mag": 21.239538200369072
+    },
+    "sed_slope_ab_per_um": {
+      "err": 0.1437539081422208,
+      "unit": "AB mag/um",
+      "value": 1.3622445247241026
+    },
+    "status": "UNAVAILABLE"
+  },
+  "stage_6_catalog_novelty": {
+    "association_cone_arcsec": 2.0,
+    "catalogs_queried_count": 25,
+    "context_cone_arcsec": 5.0,
+    "evidence": {
+      "artifact_path": "stage_6_catalog_novelty.json",
+      "sha256": "2fd0b1fe9effaf4e1165cdebd213dcab0536997f2c908cb0b4774b65527677d4",
+      "sqlite_run_id": 7
+    },
+    "known_variable_matches_within_association_cone": 0,
+    "nearest_catalog_source_arcsec": 2.5129469561979825,
+    "period_or_2p_match_in_context_cone": false,
+    "status": "PASS"
+  },
+  "stage_7_decision": {
+    "blocking_gates": [
+      "stage_3_localization",
+      "stage_5_multiband_physics"
+    ],
+    "preregistration_commit_sha": null,
+    "preregistration_file_sha256": null,
+    "publication_ready": false,
+    "recommended_next_action": "Withhold promotion pending missing or unresolved checks.",
+    "tier": "TIER_3_EXPLORATORY"
+  }
+}
