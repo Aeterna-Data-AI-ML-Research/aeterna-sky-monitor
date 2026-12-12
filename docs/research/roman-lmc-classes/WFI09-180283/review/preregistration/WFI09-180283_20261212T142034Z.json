@@ -1,0 +1,179 @@
+{
+  "target": "WFI09-180283",
+  "icrs_deg": [
+    80.24307168737056,
+    -69.22948787725444
+  ],
+  "utc_frozen": "2026-12-12T14:20:34.671063+00:00",
+  "version": 1,
+  "inputs": {
+    "bayes.json": "19fb0918e9c854ead57f9eb1f795b2a808e40a11d6eaa32b89c5e30d89a22c81",
+    "clock.csv": "8f5acda7bd7bede6e023adb6fd9f51615c239987ae04e298790d48c56685413a",
+    "dia.json": "22c6ed9b6142a0796227ae537d37bf3fc3352ddbe9a4f8b717d456eeb2b5e0b7",
+    "checks.json": "c651b7802581be17f9f532de59a3f843758b07c125100306aa15ffa8c77f7410",
+    "phase_transfer.json": "08f466872f34e02c16d90a0cd16baab46daf900aaebc6824ff1a325f030b711b",
+    "colors.csv": "936461837d5a1ed25efc388bea825c12ad3a4a9bc6def6ba140e4b63397c33d7",
+    "catalogs.csv": "18f8255d513d7da2708e9d5deba95d8c5211db07b9650fa336973f5379e42d65",
+    "input_visits.csv": "60e60a1ffd25ed2b58ed4cc9c2e9b2fa472f90a007cee1a109b72769bfe16ebb"
+  },
+  "scope": "Prospective test on a new Roman F146 epoch. No third-epoch flux used.",
+  "sample": "Use all time-ordered exposures from the first qualifying epoch after this commit. Report any skipped epoch with quality counts.",
+  "timing": "BJD_TDB at exposure midpoint, Roman ICRS/BCRS spacecraft state. No UTC substitution.",
+  "reference_bjd_tdb": 2461374.5,
+  "phase": "(24 * (BJD_TDB - reference_bjd_tdb) / period_h - phase_max_cycles) modulo 1. Maximum is phase zero.",
+  "model": "cosine of 2 pi times phase. Six equal prior cycle-count cells. Frozen BJD grid modes and phases from the primary Mat\u00e9rn 3/2 model.",
+  "controls": "Use at least 10 local comparison stars with the same reduction. Each must be unsaturated with no known periodic match and no pixel overlap with the target.",
+  "quality": "Use unflagged 2.5 px target aperture and exclude sky within 6 px of either Gaia neighbor. Fit an intercept and cubic fractional position terms. Retain every valid visit. Do not clip by flux.",
+  "coverage": "Require >= 150 usable visits over >= 8 h, >= 4 cycles and >= 10 visits in each of 8 phase bins for every hypothesis.",
+  "phase_rule": "Require a wrapped phase error <= 0.10 cycles at epoch mean. If elapsed-time period uncertainty alone exceeds 0.20 cycles or a competitor predicts phase within 0.20 cycles, that comparison is inconclusive.",
+  "coherence": "Require positive signed semiamplitude >= 5 one-hour block jackknife standard errors at the frozen phase. Require the control median absolute projected amplitude < 0.30 pp.",
+  "localization": "Require centroid separation <= 0.15 px, measurable cores and no target dipole or neighbor response at >= 3 block standard errors. Require consistent positive signed amplitudes in both time halves.",
+  "decision": "Promote a unique clock only if one hypothesis passes all gates and all other phase-resolvable models fail, with no inconclusive competitors. Otherwise retain as unresolved. Report all outcomes before refitting. No subtype or novelty claim from these tests.",
+  "illustrative_epochs": "Examples on the BJD grid, not an observation schedule. Phase uncertainty shown is from period alone and omits phase covariance and alias uncertainty.",
+  "hypotheses": [
+    {
+      "cycle_offset": -2,
+      "period_h": 1.7034841431297247,
+      "within_peak_sd_h": 0.00012315877366666977,
+      "phase_max_cycles": -0.36096133498210514,
+      "semi_percent": 2.197792373592776,
+      "predictions": [
+        {
+          "bjd_tdb": 2461390.5,
+          "phase_cycles": 0.7813161699243096,
+          "linear_period_se_cycles": 0.016297477480459795
+        },
+        {
+          "bjd_tdb": 2461400.5,
+          "phase_cycles": 0.6690379417631789,
+          "linear_period_se_cycles": 0.026483400905747162
+        },
+        {
+          "bjd_tdb": 2461450.5,
+          "phase_cycles": 0.10764680095735457,
+          "linear_period_se_cycles": 0.07741301803218402
+        }
+      ]
+    },
+    {
+      "cycle_offset": -1,
+      "period_h": 1.6939294326978558,
+      "within_peak_sd_h": 0.00011475317010167853,
+      "phase_max_cycles": -0.328627473723446,
+      "semi_percent": 2.2260700069122294,
+      "predictions": [
+        {
+          "bjd_tdb": 2461390.5,
+          "phase_cycles": 0.02047932283980458,
+          "linear_period_se_cycles": 0.015356961236853468
+        },
+        {
+          "bjd_tdb": 2461400.5,
+          "phase_cycles": 0.7028867285374645,
+          "linear_period_se_cycles": 0.024955062009886887
+        },
+        {
+          "bjd_tdb": 2461450.5,
+          "phase_cycles": 0.11492375702596291,
+          "linear_period_se_cycles": 0.07294556587505396
+        }
+      ]
+    },
+    {
+      "cycle_offset": 0,
+      "period_h": 1.6844813076960223,
+      "within_peak_sd_h": 0.0001070812424533238,
+      "phase_max_cycles": -0.29645128320301756,
+      "semi_percent": 2.2297091578356456,
+      "predictions": [
+        {
+          "bjd_tdb": 2461390.5,
+          "phase_cycles": 0.25980014649346117,
+          "linear_period_se_cycles": 0.014491463050717761
+        },
+        {
+          "bjd_tdb": 2461400.5,
+          "phase_cycles": 0.7368931860499401,
+          "linear_period_se_cycles": 0.02354862745741636
+        },
+        {
+          "bjd_tdb": 2461450.5,
+          "phase_cycles": 0.12235838383253395,
+          "linear_period_se_cycles": 0.06883444949090935
+        }
+      ]
+    },
+    {
+      "cycle_offset": 1,
+      "period_h": 1.6751379945318776,
+      "within_peak_sd_h": 0.00011155131298652669,
+      "phase_max_cycles": -0.2644659934244736,
+      "semi_percent": 2.225763051567047,
+      "predictions": [
+        {
+          "bjd_tdb": 2461390.5,
+          "phase_cycles": 0.4993118708890165,
+          "linear_period_se_cycles": 0.015265278516377557
+        },
+        {
+          "bjd_tdb": 2461400.5,
+          "phase_cycles": 0.771090544304343,
+          "linear_period_se_cycles": 0.024806077589113528
+        },
+        {
+          "bjd_tdb": 2461450.5,
+          "phase_cycles": 0.12998391138103216,
+          "linear_period_se_cycles": 0.07251007295279338
+        }
+      ]
+    },
+    {
+      "cycle_offset": 2,
+      "period_h": 1.6658977587463564,
+      "within_peak_sd_h": 0.00012181693541073665,
+      "phase_max_cycles": -0.23258793491236873,
+      "semi_percent": 2.2019235283560823,
+      "predictions": [
+        {
+          "bjd_tdb": 2461390.5,
+          "phase_cycles": 0.7389308265510692,
+          "linear_period_se_cycles": 0.016855521976886913
+        },
+        {
+          "bjd_tdb": 2461400.5,
+          "phase_cycles": 0.8053951338252432,
+          "linear_period_se_cycles": 0.027390223212441233
+        },
+        {
+          "bjd_tdb": 2461450.5,
+          "phase_cycles": 0.13771667019614142,
+          "linear_period_se_cycles": 0.08006372939021285
+        }
+      ]
+    },
+    {
+      "cycle_offset": 3,
+      "period_h": 1.6567589039402797,
+      "within_peak_sd_h": 0.0001358384335144699,
+      "phase_max_cycles": -0.20111960486644614,
+      "semi_percent": 2.149482518347908,
+      "predictions": [
+        {
+          "bjd_tdb": 2461390.5,
+          "phase_cycles": 0.9789595106792319,
+          "linear_period_se_cycles": 0.019003572952765672
+        },
+        {
+          "bjd_tdb": 2461400.5,
+          "phase_cycles": 0.840109451812225,
+          "linear_period_se_cycles": 0.030880806048244214
+        },
+        {
+          "bjd_tdb": 2461450.5,
+          "phase_cycles": 0.14585915747693434,
+          "linear_period_se_cycles": 0.09026697152563695
+        }
+      ]
+    }
+  ]
+}
