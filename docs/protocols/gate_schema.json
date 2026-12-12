@@ -1,0 +1,851 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/docs/protocols/gate_schema.json",
+  "title": "Roman Discovery Verification Gate Receipt (v2026.1)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "candidate_id",
+    "icrs_coords",
+    "stage_0_provenance",
+    "stage_1_hygiene",
+    "stage_2_persistence",
+    "stage_3_localization",
+    "stage_4_timing_gp",
+    "stage_5_multiband_physics",
+    "stage_6_catalog_novelty",
+    "stage_7_decision"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "gate_status": {"type": "string", "enum": ["PASS", "WARN", "FAIL", "UNAVAILABLE", "SKIPPED"]},
+    "evidence_ref": {
+      "type": "object",
+      "required": ["artifact_path", "sha256", "sqlite_run_id"],
+      "additionalProperties": false,
+      "properties": {
+        "artifact_path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "sqlite_run_id": {"type": "integer", "minimum": 1}
+      }
+    },
+    "value_with_err": {
+      "type": "object",
+      "required": ["value", "err", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": "number"},
+        "err": {"type": "number", "minimum": 0},
+        "unit": {"type": "string", "minLength": 1}
+      }
+    },
+    "neighbor_projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "neighbor_id": {"type": "string", "minLength": 1},
+        "dx_px": {"type": "number"},
+        "dy_px": {"type": "number"},
+        "parallel_px": {"type": "number"},
+        "sigma_parallel_px": {"type": "number", "exclusiveMinimum": 0},
+        "z": {"type": "number"},
+        "flagged": {"type": "boolean"}
+      },
+      "required": ["neighbor_id", "dx_px", "dy_px", "parallel_px", "sigma_parallel_px", "z", "flagged"],
+      "allOf": [
+        {
+          "if": {"properties": {"parallel_px": {"exclusiveMinimum": 0.15},"z": {"exclusiveMinimum": 2}}},
+          "then": {"properties": {"flagged": {"const": true}}},
+          "else": {"properties": {"flagged": {"const": false}}}
+        }
+      ]
+    },
+    "dia": {
+      "type": "object",
+      "properties": {
+        "dx_px": {"type": "number"},
+        "dy_px": {"type": "number"},
+        "sigma_x_px": {"type": "number", "exclusiveMinimum": 0},
+        "sigma_y_px": {"type": "number", "exclusiveMinimum": 0},
+        "cov_xy_px2": {"type": "number"},
+        "offset_px": {"type": "number", "minimum": 0},
+        "offset_err_px": {"type": ["number", "null"],"minimum": 0},
+        "chi2_2d": {"type": "number", "minimum": 0},
+        "p_2d": {"type": "number", "minimum": 0,"maximum": 1},
+        "inconsistent_with_zero": {"type": "boolean"},
+        "neighbor_projections": {"type": "array", "items": {"$ref": "#/$defs/neighbor_projection"},"minItems": 0},
+        "points_toward_bright_neighbor": {"type": "boolean"},
+        "passed": {"type": "boolean"}
+      },
+      "required": [
+        "dx_px",
+        "dy_px",
+        "sigma_x_px",
+        "sigma_y_px",
+        "cov_xy_px2",
+        "offset_px",
+        "offset_err_px",
+        "chi2_2d",
+        "p_2d",
+        "inconsistent_with_zero",
+        "neighbor_projections",
+        "points_toward_bright_neighbor",
+        "passed"
+      ],
+      "description": "Offsets in the stated detector frame. The radial estimate is descriptive. The two-axis statistic uses the specified diagonal errors. The projection uses the full covariance.",
+      "allOf": [
+        {
+          "if": {"properties": {"p_2d": {"exclusiveMaximum": 0.0027}}},
+          "then": {"properties": {"inconsistent_with_zero": {"const": true}}},
+          "else": {"properties": {"inconsistent_with_zero": {"const": false}}}
+        },
+        {
+          "if": {"properties": {"neighbor_projections": {"contains": {"properties": {"flagged": {"const": true}}}}}},
+          "then": {"properties": {"points_toward_bright_neighbor": {"const": true}}},
+          "else": {"properties": {"points_toward_bright_neighbor": {"const": false}}}
+        },
+        {
+          "if": {
+            "properties": {"inconsistent_with_zero": {"const": false},"points_toward_bright_neighbor": {"const": false}}
+          },
+          "then": {"properties": {"passed": {"const": true}}},
+          "else": {"properties": {"passed": {"const": false}}}
+        }
+      ]
+    }
+  },
+  "properties": {
+    "schema_version": {"const": "2026.1"},
+    "candidate_id": {"type": "string", "minLength": 1},
+    "icrs_coords": {
+      "type": "object",
+      "required": ["ra_deg", "dec_deg", "epoch_year"],
+      "additionalProperties": false,
+      "properties": {
+        "ra_deg": {"type": "number", "minimum": 0,"exclusiveMaximum": 360},
+        "dec_deg": {"type": "number", "minimum":-90,"maximum": 90},
+        "epoch_year": {"type": "number"}
+      }
+    },
+    "stage_0_provenance": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"$ref": "#/$defs/gate_status"},
+        "docker_image_digest": {"type": "string"},
+        "network_disabled": {"type": "boolean"},
+        "cpu_limit": {"type": "number", "exclusiveMinimum": 0},
+        "memory_limit_gib": {"type": "number", "exclusiveMinimum": 0},
+        "peak_memory_mib": {"type": "number", "minimum": 0},
+        "sqlite_integrity_ok": {"type": "boolean"},
+        "archived_files_verified": {"type": "integer", "minimum": 0},
+        "exposure_disjointness_verified": {"type": "boolean"},
+        "duplicate_exposures_count": {"type": "integer", "minimum": 0},
+        "evidence": {"$ref": "#/$defs/evidence_ref"},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {
+            "properties": {
+              "network_disabled": {"const": true},
+              "sqlite_integrity_ok": {"const": true},
+              "exposure_disjointness_verified": {"const": true},
+              "archived_files_verified": {"minimum": 1},
+              "duplicate_exposures_count": {"const": 0}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "then": {
+            "required": [
+              "status",
+              "docker_image_digest",
+              "network_disabled",
+              "cpu_limit",
+              "memory_limit_gib",
+              "peak_memory_mib",
+              "sqlite_integrity_ok",
+              "archived_files_verified",
+              "exposure_disjointness_verified",
+              "duplicate_exposures_count",
+              "evidence"
+            ]
+          },
+          "else": {
+            "required": ["reason"],
+            "if": {"properties": {"status": {"const": "SKIPPED"}}},
+            "then": {"maxProperties": 2},
+            "else": {"required": ["evidence"]}
+          }
+        },
+        {"if": {"properties": {"status": {"const": "WARN"}}},"then": {"required": ["reason"]}}
+      ]
+    },
+    "stage_1_hygiene": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"$ref": "#/$defs/gate_status"},
+        "time_scale": {"const": "BJD_TDB_MIDPOINT"},
+        "bjd_converted_count": {"type": "integer", "minimum": 0},
+        "total_exposures_count": {"type": "integer", "minimum": 1},
+        "min_edge_margin_px": {"type": "number", "minimum": 0},
+        "saturation_or_persistence_flagged": {"type": "boolean"},
+        "detrending_scatter_check": {
+          "type": "object",
+          "required": ["baseline_scatter_pct", "corrected_scatter_pct", "improved_or_equal"],
+          "additionalProperties": false,
+          "properties": {
+            "baseline_scatter_pct": {"type": "number", "minimum": 0},
+            "corrected_scatter_pct": {"type": "number", "minimum": 0},
+            "improved_or_equal": {"type": "boolean"}
+          }
+        },
+        "subpixel_correlation_p": {"type": ["number", "null"],"minimum": 0,"maximum": 1},
+        "comparison_stars_shared_power_count": {"type": "integer", "minimum": 0},
+        "window_function_alias_flagged": {"type": "boolean"},
+        "evidence": {"$ref": "#/$defs/evidence_ref"},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {
+            "properties": {
+              "saturation_or_persistence_flagged": {"const": false},
+              "window_function_alias_flagged": {"const": false},
+              "comparison_stars_shared_power_count": {"const": 0},
+              "detrending_scatter_check": {"properties": {"improved_or_equal": {"const": true}}}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "then": {
+            "required": [
+              "status",
+              "time_scale",
+              "bjd_converted_count",
+              "total_exposures_count",
+              "min_edge_margin_px",
+              "saturation_or_persistence_flagged",
+              "detrending_scatter_check",
+              "subpixel_correlation_p",
+              "comparison_stars_shared_power_count",
+              "window_function_alias_flagged",
+              "evidence"
+            ]
+          },
+          "else": {
+            "required": ["reason"],
+            "if": {"properties": {"status": {"const": "SKIPPED"}}},
+            "then": {"maxProperties": 2},
+            "else": {"required": ["evidence"]}
+          }
+        },
+        {"if": {"properties": {"status": {"const": "WARN"}}},"then": {"required": ["reason"]}}
+      ]
+    },
+    "stage_2_persistence": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"$ref": "#/$defs/gate_status"},
+        "discovery_exposures": {"type": "integer", "minimum": 1},
+        "holdout_exposures": {"type": "integer", "minimum": 0},
+        "per_detector_fits": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "detector",
+              "usable_exposures",
+              "period_hr",
+              "semiamplitude_pct",
+              "residual_scatter_pct",
+              "amplitude_snr"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "detector": {"type": "string"},
+              "usable_exposures": {"type": "integer", "minimum": 1},
+              "period_hr": {"$ref": "#/$defs/value_with_err"},
+              "semiamplitude_pct": {"$ref": "#/$defs/value_with_err"},
+              "residual_scatter_pct": {"type": "number", "minimum": 0},
+              "amplitude_snr": {"type": "number", "minimum": 0}
+            }
+          }
+        },
+        "cross_detector_period_sigma_diff": {"type": ["number", "null"],"minimum": 0},
+        "split_window_passed": {"type": "boolean"},
+        "null_test_draws": {"type": "integer", "minimum": 0},
+        "null_test_exceedances": {"type": "integer", "minimum": 0},
+        "trials_factor_n": {"type": "integer", "minimum": 1},
+        "withheld_model_rms_pp": {
+          "type": "object",
+          "required": ["single_frequency"],
+          "additionalProperties": false,
+          "properties": {
+            "single_frequency": {"type": "number", "minimum": 0},
+            "two_frequency": {"type": ["number", "null"],"minimum": 0},
+            "time_varying_waveform": {"type": ["number", "null"],"minimum": 0}
+          }
+        },
+        "selected_complexity_model": {"type": "string", "enum": ["single_frequency", "two_frequency", "time_varying_waveform"]},
+        "evidence": {"$ref": "#/$defs/evidence_ref"},
+        "cross_detector_amplitude_sigma_diff": {"type": ["number", "null"],"minimum": 0},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {
+            "properties": {
+              "null_test_draws": {"minimum": 8192},
+              "holdout_exposures": {"minimum": 1},
+              "split_window_passed": {"const": true}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "then": {
+            "required": [
+              "status",
+              "discovery_exposures",
+              "holdout_exposures",
+              "per_detector_fits",
+              "cross_detector_period_sigma_diff",
+              "split_window_passed",
+              "null_test_draws",
+              "null_test_exceedances",
+              "trials_factor_n",
+              "withheld_model_rms_pp",
+              "selected_complexity_model",
+              "evidence"
+            ]
+          },
+          "else": {
+            "required": ["reason"],
+            "if": {"properties": {"status": {"const": "SKIPPED"}}},
+            "then": {"maxProperties": 2},
+            "else": {"required": ["evidence"]}
+          }
+        },
+        {"if": {"properties": {"status": {"const": "WARN"}}},"then": {"required": ["reason"]}}
+      ]
+    },
+    "stage_3_localization": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"$ref": "#/$defs/gate_status"},
+        "per_detector_dia": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/dia"},
+              {
+                "properties": {
+                  "detector": {"type": "string", "minLength": 1},
+                  "artificial_source_max_bias_px": {"type": ["number", "null"],"minimum": 0},
+                  "jackknife_stable": {"type": ["boolean", "null"]}
+                },
+                "required": ["detector", "artificial_source_max_bias_px", "jackknife_stable"]
+              }
+            ],
+            "unevaluatedProperties": false
+          }
+        },
+        "aperture_sweep_amplitude_range_pct": {"type": "array", "items": {"type": "number"},"minItems": 2,"maxItems": 2},
+        "neighbor_10pct_injection_bleed_pp": {"type": ["number", "null"],"minimum": 0},
+        "neighbors_favoring_waveform_count": {"type": "integer", "minimum": 0},
+        "strict_mask_check": {
+          "type": "object",
+          "required": ["performed", "shifted_period_hr", "alias_cycle_offset", "min_snr"],
+          "additionalProperties": false,
+          "properties": {
+            "performed": {"type": "boolean"},
+            "shifted_period_hr": {"type": ["number", "null"]},
+            "alias_cycle_offset": {"type": ["number", "null"]},
+            "min_snr": {"type": ["number", "null"],"minimum": 0},
+            "injection_recovery_explains_shift": {"type": ["boolean", "null"]}
+          }
+        },
+        "evidence": {"$ref": "#/$defs/evidence_ref"},
+        "cross_detector_dia_to_dia": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "allOf": [
+                {"$ref": "#/$defs/dia"},
+                {
+                  "properties": {
+                    "from_detector": {"type": "string", "minLength": 1},
+                    "to_detector": {"type": "string", "minLength": 1},
+                    "reference_stars": {"type": "integer", "minimum": 3}
+                  },
+                  "required": ["from_detector", "to_detector", "reference_stars"]
+                }
+              ],
+              "unevaluatedProperties": false
+            }
+          ]
+        },
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "description": "Apply both tests independently to every detector and the direct tie. No scalar radial veto.",
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {
+            "properties": {
+              "per_detector_dia": {"items": {"properties": {"passed": {"const": true},"jackknife_stable": {"const": true}}}},
+              "cross_detector_dia_to_dia": {"properties": {"passed": {"const": true}}},
+              "neighbors_favoring_waveform_count": {"const": 0}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "then": {
+            "required": [
+              "status",
+              "per_detector_dia",
+              "cross_detector_dia_to_dia",
+              "aperture_sweep_amplitude_range_pct",
+              "neighbor_10pct_injection_bleed_pp",
+              "neighbors_favoring_waveform_count",
+              "strict_mask_check",
+              "evidence"
+            ]
+          },
+          "else": {
+            "required": ["reason"],
+            "if": {"properties": {"status": {"const": "SKIPPED"}}},
+            "then": {"maxProperties": 2},
+            "else": {"required": ["evidence"]}
+          }
+        },
+        {"if": {"properties": {"status": {"const": "WARN"}}},"then": {"required": ["reason"]}}
+      ]
+    },
+    "stage_4_timing_gp": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"$ref": "#/$defs/gate_status"},
+        "kernel_name": {"type": "string"},
+        "gp_hyperparameters_by_detector": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["detector", "sigma_gp", "rho_gp_hr", "sigma_white"],
+            "additionalProperties": false,
+            "properties": {
+              "detector": {"type": "string"},
+              "sigma_gp": {"type": "number", "minimum": 0},
+              "rho_gp_hr": {"type": "number", "exclusiveMinimum": 0},
+              "sigma_white": {"type": "number", "minimum": 0}
+            }
+          }
+        },
+        "gp_timescale_degenerate_with_period": {"type": "boolean"},
+        "phase_consistency_cycles": {"$ref": "#/$defs/value_with_err"},
+        "binary_2p_odd_even_diff_pp": {"$ref": "#/$defs/value_with_err"},
+        "alias_hypotheses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["period_hr", "primary_weight", "strict_mask_weight"],
+            "additionalProperties": false,
+            "properties": {
+              "period_hr": {"type": "number", "exclusiveMinimum": 0},
+              "alias_index_k": {"type": "integer"},
+              "primary_weight": {"type": "number", "minimum": 0,"maximum": 1},
+              "strict_mask_weight": {"type": ["number", "null"],"minimum": 0,"maximum": 1}
+            }
+          }
+        },
+        "weights_are_conditional_only": {"const": true},
+        "evidence": {"$ref": "#/$defs/evidence_ref"},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "then": {
+            "required": [
+              "status",
+              "kernel_name",
+              "gp_hyperparameters_by_detector",
+              "gp_timescale_degenerate_with_period",
+              "phase_consistency_cycles",
+              "binary_2p_odd_even_diff_pp",
+              "alias_hypotheses",
+              "weights_are_conditional_only",
+              "evidence"
+            ]
+          },
+          "else": {
+            "required": ["reason"],
+            "if": {"properties": {"status": {"const": "SKIPPED"}}},
+            "then": {"maxProperties": 2},
+            "else": {"required": ["evidence"]}
+          }
+        },
+        {"if": {"properties": {"status": {"const": "WARN"}}},"then": {"required": ["reason"]}}
+      ]
+    },
+    "stage_5_multiband_physics": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"$ref": "#/$defs/gate_status"},
+        "scene_components_count": {"type": "integer", "minimum": 1},
+        "joint_multidither_forced_astrometry": {"type": "boolean"},
+        "oversampled_psf_used": {"type": "boolean"},
+        "filter_measurements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "filter",
+              "ab_mag",
+              "total_err_mag",
+              "photon_sky_err_mag",
+              "neighbor_cov_err_mag",
+              "psf_sys_err_mag",
+              "phase_offset_err_mag",
+              "detected"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "filter": {"type": "string", "pattern": "^F[0-9]{3}$"},
+              "ab_mag": {"type": ["number", "null"]},
+              "total_err_mag": {"type": ["number", "null"],"minimum": 0},
+              "photon_sky_err_mag": {"type": ["number", "null"],"minimum": 0},
+              "neighbor_cov_err_mag": {"type": ["number", "null"],"minimum": 0},
+              "psf_sys_err_mag": {"type": ["number", "null"],"minimum": 0},
+              "phase_offset_err_mag": {"type": ["number", "null"],"minimum": 0},
+              "detected": {"type": "boolean"}
+            },
+            "allOf": [
+              {
+                "if": {"properties": {"detected": {"const": true}}},
+                "then": {
+                  "properties": {
+                    "ab_mag": {"type": "number"},
+                    "total_err_mag": {"type": "number", "exclusiveMinimum": 0},
+                    "photon_sky_err_mag": {"type": "number", "minimum": 0},
+                    "neighbor_cov_err_mag": {"type": "number", "minimum": 0},
+                    "psf_sys_err_mag": {"type": "number", "minimum": 0},
+                    "phase_offset_err_mag": {"type": "number", "minimum": 0}
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 1
+        },
+        "excluded_neighbor_catalog_photometry": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["catalog", "separation_arcsec", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "catalog": {"type": "string"},
+              "separation_arcsec": {"type": "number", "minimum": 0},
+              "reason": {"type": "string"}
+            }
+          }
+        },
+        "hst_jwst_archive_overlap": {"type": "boolean"},
+        "excluded_physical_classes": {"type": "array", "items": {"type": "string"}},
+        "viable_physical_classes": {"type": "array", "items": {"type": "string"}},
+        "evidence": {"$ref": "#/$defs/evidence_ref"},
+        "n_exposures_per_filter": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"type": "string", "pattern": "^F[0-9]{3}$"},
+          "additionalProperties": {"type": "integer", "minimum": 0},
+          "description": "Distinct usable target exposures after quality cuts, including zeros for attempted bands."
+        },
+        "key_color_filters": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^F[0-9]{3}$"},
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "exposure_count_ceiling": {
+          "type": "boolean",
+          "description": "True if any predeclared key filter has one usable exposure. The reporting gate recomputes this from the counts."
+        },
+        "evaluation_mode": {"enum": ["FULL_SED", "STANDARD"]},
+        "sed_fit": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "model_id": {"type": "string", "minLength": 1},
+                "filters": {
+                  "type": "array",
+                  "items": {"type": "string", "pattern": "^F[0-9]{3}$"},
+                  "minItems": 2,
+                  "uniqueItems": true
+                },
+                "chi2": {"type": "number", "minimum": 0},
+                "dof": {"type": "integer", "minimum": 1},
+                "offset_mag": {"type": "number"}
+              },
+              "required": ["model_id", "filters", "chi2", "dof", "offset_mag"]
+            }
+          ]
+        },
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["exposure_count_ceiling"],"properties": {"exposure_count_ceiling": {"const": true}}},
+          "then": {
+            "properties": {"evaluation_mode": {"const": "FULL_SED"}},
+            "if": {"properties": {"status": {"const": "PASS"}}},
+            "then": {"properties": {"sed_fit": {"type": "object"}}}
+          },
+          "else": {"properties": {"evaluation_mode": {"const": "STANDARD"}}}
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "then": {
+            "required": [
+              "status",
+              "scene_components_count",
+              "joint_multidither_forced_astrometry",
+              "oversampled_psf_used",
+              "filter_measurements",
+              "excluded_neighbor_catalog_photometry",
+              "hst_jwst_archive_overlap",
+              "excluded_physical_classes",
+              "viable_physical_classes",
+              "evidence",
+              "n_exposures_per_filter",
+              "key_color_filters",
+              "exposure_count_ceiling",
+              "evaluation_mode",
+              "sed_fit"
+            ]
+          },
+          "else": {
+            "required": ["reason"],
+            "if": {"properties": {"status": {"const": "SKIPPED"}}},
+            "then": {"maxProperties": 2},
+            "else": {"required": ["evidence"]}
+          }
+        },
+        {"if": {"properties": {"status": {"const": "WARN"}}},"then": {"required": ["reason"]}}
+      ]
+    },
+    "stage_6_catalog_novelty": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"$ref": "#/$defs/gate_status"},
+        "catalogs_queried_count": {"type": "integer", "minimum": 1},
+        "association_cone_arcsec": {"type": "number", "exclusiveMinimum": 0},
+        "context_cone_arcsec": {"type": "number", "exclusiveMinimum": 0},
+        "known_variable_matches_within_association_cone": {"type": "integer", "minimum": 0},
+        "nearest_catalog_source_arcsec": {"type": ["number", "null"],"minimum": 0},
+        "period_or_2p_match_in_context_cone": {"type": "boolean"},
+        "evidence": {"$ref": "#/$defs/evidence_ref"},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {
+            "properties": {
+              "association_cone_arcsec": {"maximum": 2},
+              "context_cone_arcsec": {"const": 5},
+              "period_or_2p_match_in_context_cone": {"const": false},
+              "known_variable_matches_within_association_cone": {"const": 0}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "then": {
+            "required": [
+              "status",
+              "catalogs_queried_count",
+              "association_cone_arcsec",
+              "context_cone_arcsec",
+              "known_variable_matches_within_association_cone",
+              "nearest_catalog_source_arcsec",
+              "period_or_2p_match_in_context_cone",
+              "evidence"
+            ]
+          },
+          "else": {
+            "required": ["reason"],
+            "if": {"properties": {"status": {"const": "SKIPPED"}}},
+            "then": {"maxProperties": 2},
+            "else": {"required": ["evidence"]}
+          }
+        },
+        {"if": {"properties": {"status": {"const": "WARN"}}},"then": {"required": ["reason"]}}
+      ]
+    },
+    "stage_7_decision": {
+      "type": "object",
+      "required": [
+        "tier",
+        "publication_ready",
+        "blocking_gates",
+        "preregistration_commit_sha",
+        "preregistration_file_sha256",
+        "recommended_next_action"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tier": {
+          "type": "string",
+          "enum": ["TIER_1_CONFIRMED", "TIER_2_PRIORITY_HOLD", "TIER_3_EXPLORATORY", "TIER_4_REJECTED"]
+        },
+        "publication_ready": {"type": "boolean"},
+        "blocking_gates": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "stage_0_provenance",
+              "stage_1_hygiene",
+              "stage_2_persistence",
+              "stage_3_localization",
+              "stage_4_timing_gp",
+              "stage_5_multiband_physics",
+              "stage_6_catalog_novelty"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "preregistration_commit_sha": {"type": ["string", "null"],"pattern": "^[a-f0-9]{7,40}$"},
+        "preregistration_file_sha256": {"type": ["string", "null"],"pattern": "^[a-f0-9]{64}$"},
+        "recommended_next_action": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"tier": {"const": "TIER_1_CONFIRMED"}}},
+          "then": {"properties": {"publication_ready": {"const": true},"blocking_gates": {"maxItems": 0}}},
+          "else": {"properties": {"publication_ready": {"const": false},"blocking_gates": {"minItems": 1}}}
+        },
+        {
+          "if": {"properties": {"tier": {"const": "TIER_2_PRIORITY_HOLD"}}},
+          "then": {
+            "properties": {
+              "preregistration_commit_sha": {"type": "string"},
+              "preregistration_file_sha256": {"type": "string"},
+              "blocking_gates": {"maxItems": 2}
+            }
+          }
+        }
+      ]
+    }
+  },
+  "description": "A final receipt for one Roman candidate. Also run the offline semantic checks for measured statistics, coverage, evidence hashes and tier consistency.",
+  "allOf": [
+    {
+      "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_1_CONFIRMED"}}}}},
+      "then": {
+        "properties": {
+          "stage_0_provenance": {"properties": {"status": {"const": "PASS"}}},
+          "stage_1_hygiene": {"properties": {"status": {"const": "PASS"}}},
+          "stage_2_persistence": {"properties": {"status": {"const": "PASS"}}},
+          "stage_3_localization": {"properties": {"status": {"const": "PASS"}}},
+          "stage_4_timing_gp": {"properties": {"status": {"const": "PASS"}}},
+          "stage_5_multiband_physics": {"properties": {"status": {"const": "PASS"}}},
+          "stage_6_catalog_novelty": {"properties": {"status": {"const": "PASS"}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_2_PRIORITY_HOLD"}}}}},
+      "then": {
+        "properties": {
+          "stage_0_provenance": {"properties": {"status": {"const": "PASS"}}},
+          "stage_1_hygiene": {"properties": {"status": {"const": "PASS"}}},
+          "stage_2_persistence": {"properties": {"status": {"const": "PASS"}}},
+          "stage_6_catalog_novelty": {"properties": {"status": {"const": "PASS"}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"stage_0_provenance": {"not": {"properties": {"status": {"const": "PASS"}}}}}},
+      "then": {
+        "properties": {
+          "stage_1_hygiene": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_2_persistence": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_3_localization": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_4_timing_gp": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_5_multiband_physics": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_6_catalog_novelty": {"properties": {"status": {"const": "SKIPPED"}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"stage_1_hygiene": {"properties": {"status": {"const": "FAIL"}}}}},
+      "then": {
+        "properties": {
+          "stage_2_persistence": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_3_localization": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_4_timing_gp": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_5_multiband_physics": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_6_catalog_novelty": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_7_decision": {"properties": {"tier": {"const": "TIER_4_REJECTED"}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"stage_2_persistence": {"properties": {"status": {"const": "FAIL"}}}}},
+      "then": {
+        "properties": {
+          "stage_3_localization": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_4_timing_gp": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_5_multiband_physics": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_6_catalog_novelty": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_7_decision": {"properties": {"tier": {"const": "TIER_4_REJECTED"}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"stage_3_localization": {"properties": {"status": {"const": "FAIL"}}}}},
+      "then": {
+        "properties": {
+          "stage_4_timing_gp": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_5_multiband_physics": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_6_catalog_novelty": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_7_decision": {"properties": {"tier": {"const": "TIER_4_REJECTED"}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"stage_6_catalog_novelty": {"properties": {"status": {"const": "FAIL"}}}}},
+      "then": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_4_REJECTED"}}}}}
+    }
+  ]
+}
