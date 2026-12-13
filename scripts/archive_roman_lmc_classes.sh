@@ -13,6 +13,7 @@ docker volume inspect "$volume" >/dev/null
 mkdir -p "$work" "$(dirname "$out")"
 dest="$(mktemp -d "$work/verified-XXXXXXXX")"
 docker run --rm -i --read-only --network none --cpus 1.5 --memory 2g --memory-swap 2g \
+  -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 \
   --workdir /output --mount "type=volume,src=$volume,dst=/output,readonly" \
   --entrypoint python "$image" - <<'PY' | tar -xf - -C "$dest"
 import csv, hashlib, io, json, pathlib, sqlite3, sys, tarfile
@@ -22,12 +23,19 @@ from contextlib import closing
 root=pathlib.Path('.')
 summary=json.loads((root/'summary.json').read_text())
 a3=summary.get('after',{}).get('sprint')=='A3'
+production=summary.get('sprint')=='B'
 with closing(sqlite3.connect('file:progress.sqlite3?mode=ro&immutable=1',uri=True)) as db:
     assert db.execute('pragma integrity_check').fetchall()==[('ok',)]
     assert not db.execute('pragma foreign_key_check').fetchall()
     states = dict(db.execute('select job,status from runs order by id'))
     v2 = 'roman-class-v2-ingest_dedup' in states
-    if v2:
+    if production:
+        assert states=={'roman-class-sprint-b':'succeeded'}
+        events = dict(db.execute('SELECT stage,status FROM events'))
+        for stage in ('provenance','dry_run','periodic_eclipse_replay','phased_pixel_triage','catalog_triage','report'):
+            assert events[stage]=='succeeded', stage
+        assert not db.execute("SELECT stage FROM events WHERE status='failed'").fetchall()
+    elif v2:
         stages=('ingest_dedup','dry_run','noise_and_canary','class_scan','holdout_gate','pixels_v2','report_v2')
         for stage in stages:
             attempts=db.execute('SELECT status FROM runs WHERE job=? ORDER BY id',('roman-class-v2-'+stage,)).fetchall()
@@ -43,7 +51,18 @@ with closing(sqlite3.connect('file:progress.sqlite3?mode=ro&immutable=1',uri=Tru
         for stage in ('scan','pixels','repeat','long','shape','aperture_check','catalog','review',
                       'supplement','flare_check','pulse_pixels','report'):
             assert states['roman-class-'+stage]=='succeeded',stage
-if v2:
+if production:
+    assert summary['ready'] and summary['flares_status']=='experimental_off' and summary['catalog_requests']==0
+    dry=json.loads((root/'dry_run.json').read_text())
+    assert dry['stars']==200 and dry['shuffled_controls']==20 and dry['shuffled_alerts']==0
+    recall=json.loads((root/'canary_recall.json').read_text())
+    assert recall['exact_replay_parity'] and len(recall['trials'])==100
+    assert recall['flares_status']=='experimental_off'
+    assert recall['positive_flare_triggers']==recall['sign_reversed_flare_triggers']==0
+    shortlist=json.loads((root/'shortlist.json').read_text())
+    assert len(shortlist)==summary['shortlist'] and all(r['verification_protocol']=='v2026.2' for r in shortlist)
+    assert (root/'README.md').is_file() and (root/'survey_config.json').is_file()
+elif v2:
     for name in ('summary.json','canary_recall.json','benchmark_recovery.json','shortlist.csv','README.md'):
         assert (root/name).is_file(), name
     assert summary['catalog_mode']=='offline_cache_only' and summary['catalog_requests']==0

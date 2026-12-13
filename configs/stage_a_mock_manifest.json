@@ -1,0 +1,18 @@
+[
+  {
+    "tile_id": "lmc-dataset-m",
+    "program_id": "1018",
+    "data_uri": "mock://dataset-m-overlap",
+    "utc": "2026-11-17T01:00:00Z",
+    "filter": "F146",
+    "header_wcs_overlaps": true
+  },
+  {
+    "tile_id": "lmc-dataset-m",
+    "program_id": "1018",
+    "data_uri": "mock://dataset-m-outside",
+    "utc": "2026-11-29T01:00:00Z",
+    "filter": "F146",
+    "header_wcs_overlaps": false
+  }
+]

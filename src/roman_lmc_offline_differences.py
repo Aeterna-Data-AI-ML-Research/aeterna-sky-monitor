@@ -13,6 +13,35 @@ from validate_source import csv_output
 
 STATES = ('target_supported','neighbor_supported','unresolved','insufficient_usable_stamps')
 GRID = np.mgrid[-7:8,-7:8]
+MINIMUM_RIVAL_SNR = 3.
+
+
+def detected_rivals(contrast, score, source, maximum_rival_fraction):
+    rivals = (np.abs(contrast) > maximum_rival_fraction*abs(contrast[source])) & (
+        np.abs(score) >= MINIMUM_RIVAL_SNR)
+    rivals[source] = False
+    return np.flatnonzero(rivals)
+
+
+def pixel_winner(contrast, score, maximum_rival_fraction):
+    eligible = np.r_[0, detected_rivals(contrast, score, 0, maximum_rival_fraction)]
+    return int(eligible[np.argmax(score[eligible])])
+
+
+def pixel_gate(contrast, score, winner, split, dipole, *, minimum_target_snr,
+               maximum_rival_fraction, minimum_split_snr, maximum_dipole_px):
+    reasons = []
+    if score[winner] < minimum_target_snr:
+        reasons.append('low_source_snr')
+    rivals = detected_rivals(contrast, score, winner, maximum_rival_fraction)
+    if len(rivals):
+        reasons.append('significant_rival')
+    if any(s is None or s < minimum_split_snr for s in split):
+        reasons.append('temporal_split')
+    if winner == 0 and (dipole is None or dipole > maximum_dipole_px):
+        reasons.append('target_dipole')
+    status = 'unresolved' if reasons else ('target_supported' if winner == 0 else 'neighbor_supported')
+    return status, reasons, rivals
 
 
 def groups_for(row, times, flux):
@@ -183,15 +212,13 @@ def localize(stamps,high,low,sign,pixels,source,neighbors,psf,*,audit_pixels=Fal
     size=len(sources)
     fits=fit[:size]
     score=fit[:size]/err[:size]
-    strongest=int(np.argmax(score))
-    rival=max(np.delete(np.abs(fits),strongest),default=0.)
+    strongest=pixel_winner(fits,score,.75)
     split=[float(split[0][strongest]/split[1][strongest]) if split is not None else None for split in halves]
-    localized=score[strongest]>=4 and rival<.75*fits[strongest] and all(s is not None and s>=1. for s in split)
     # A large first-order dipole at the target warns against mistaking misregistration for variability.
     drift=np.linalg.norm(fit[size:size+2])/max(abs(fits[0]),1e-15)
-    if localized and strongest==0 and drift>.45:
-        localized=False
-    result.update(status=STATES[0 if strongest==0 else 1] if localized else STATES[2],
+    status,reasons,rivals=pixel_gate(fits,score,strongest,split,drift,minimum_target_snr=4.,
+                                     maximum_rival_fraction=.75,minimum_split_snr=1.,maximum_dipole_px=.45)
+    result.update(status=status, failure_reasons=reasons, significant_rivals=[sources[i] for i in rivals],
                   high_visits=len(groups[0]),low_visits=len(groups[1]),best_source=sources[strongest],
                   source_ids=sources,contrasts=fits.tolist(),uncertainties=err[:size].tolist(),
                   significance=score.tolist(),temporal_split_significance=split,

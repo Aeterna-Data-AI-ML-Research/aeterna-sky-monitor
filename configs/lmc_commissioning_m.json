@@ -1,0 +1,110 @@
+{
+  "survey_id": "roman_lmc_commissioning_m",
+  "field_name": "Large Magellanic Cloud Dataset M",
+  "filters": [
+    "F146"
+  ],
+  "nominal_cadence_s": 120,
+  "exposure_time_s": 66.41188,
+  "provenance_metadata": {
+    "romancal_version": "1.2.0",
+    "crds_context": "roman_0104.pmap",
+    "reference_epoch_utc": "2026-11-30T00:00:00Z"
+  },
+  "split_policy": {
+    "multi_epoch_gap_h": 24,
+    "contiguous_training_fraction": 0.6,
+    "gp_buffer_h": 0.5,
+    "short_patch_span_h": 6,
+    "short_patch_training_fraction": 0.5,
+    "short_patch_buffer_h": 0.25
+  },
+  "periodic_policy": {
+    "minimum_recall": 0.85,
+    "minimum_discovery_snr": 5,
+    "minimum_holdout_snr": 4.5,
+    "minimum_trend_delta_bic": 10,
+    "multiepoch_max_p": 0.01
+  },
+  "eclipse_policy": {
+    "minimum_detectable_recall": 0.7,
+    "theoretical_paired_snr": 7,
+    "minimum_box_merit": 4.5,
+    "minimum_paired_snr": 5,
+    "widths_frames": [
+      5,
+      6,
+      8,
+      10,
+      12,
+      15
+    ]
+  },
+  "pixel_vet_policy": {
+    "minimum_target_snr": 4,
+    "maximum_rival_fraction": 0.75,
+    "minimum_split_snr": 1,
+    "maximum_dipole_px": 0.45,
+    "minimum_visits_per_quadrature": 3,
+    "registration_uncertainty_factor": 1.4
+  },
+  "classes": {
+    "periodic": {
+      "enabled": true
+    },
+    "eclipse": {
+      "enabled": true
+    },
+    "flares": {
+      "enabled": false,
+      "mode": "experimental_off"
+    }
+  },
+  "stage_a_fetch": {
+    "program_ids": [
+      "1018"
+    ],
+    "sky_tiles": [
+      {
+        "tile_id": "lmc-dataset-m",
+        "ra_deg": 80.24,
+        "dec_deg": -69.37,
+        "radius_arcmin": 20
+      }
+    ],
+    "date_range_utc": {
+      "start": "2026-11-17T00:00:00Z",
+      "end": "2026-12-01T00:00:00Z"
+    },
+    "header_first_wcs": true,
+    "byte_range_cutout": {
+      "width_px": 51,
+      "height_px": 51,
+      "bytes_per_pixel": 12,
+      "metadata_bytes": 65536
+    },
+    "max_local_disk_gb": 4
+  },
+  "stage_b": {
+    "canonical": "outputs/roman-lmc-class-search/20261213T174013Z",
+    "pixel_training": "outputs/roman-lmc-class-search/20261213T184714Z",
+    "source_820_catalogs": "roman-sweep/source-820-catalogs/20261212T034700Z",
+    "pair_catalogs": "outputs/roman-lmc-pair-audit/20261212T120650Z",
+    "source_58529_catalogs": "outputs/roman-lmc-new-leads/20261213T013838Z",
+    "calibration_header": "roman-sweep/20261211T134603Z/detectors/WFI01/headers/0101802001001003149.asdf",
+    "calibration_manifest": "roman-sweep/20261211T134603Z/RUN_SHA256SUMS",
+    "mounts": {
+      "data": "data",
+      "previous": "tmp/roman-lmc-discovery",
+      "fresh": "tmp/roman-lmc-discovery/fresh-patch",
+      "evidence": "outputs/roman-lmc-discovery",
+      "metadata": "outputs/roman-independent-transits/metadata",
+      "original": "outputs/roman-lmc-holdout/20261211T044638Z",
+      "native": "tmp/roman-lmc-holdout/20261211T044638Z/micro-stamps",
+      "sweep": "roman-sweep/20261211T134603Z",
+      "vet": "roman-sweep/detector-vetting/20261211T231125Z",
+      "precision": "roman-sweep/precision-holdout/20261212T013414Z",
+      "precision-pixels": "roman-work/precision-holdout/20261212T013414Z/search"
+    }
+  }
+}

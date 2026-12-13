@@ -199,7 +199,7 @@ def class_scan(t,visits,y,arms):
     return dict(status='scored',train=periodic,discovery_boxes=dips,noise=dict(sigma_diff=diff))
 
 
-def holdout_gate(t,visits,y,arms,scanned):
+def holdout_gate(t,visits,y,arms,scanned,*,flares_enabled=True):
     view=model_view(t,visits,y,arms)
     train,held=view['train_mask'],view['holdout_mask']
     td,yd=view['t'][train],view['centered'][train]
@@ -211,5 +211,5 @@ def holdout_gate(t,visits,y,arms,scanned):
         dip=eclipse_holdout(scanned['discovery_boxes'],eclipse_boxes(th,vh,yh/n),yd/n)
     else:
         dip=None
-    flare,reverse=(flare_scan(th,vh,sign*yh) for sign in (1,-1))
+    flare,reverse=tuple(flare_scan(th,vh,sign*yh) for sign in (1,-1)) if flares_enabled else (None,None)
     return dict(status='scored',periodic=periodic,dip=dip,flare=flare,reverse=reverse,noise=scanned['noise'])

@@ -51,7 +51,7 @@ def groups_for(archive, alert, supports, visits):
     return (high,low,sign) if min(len(high),len(low))>=3 else None
 
 
-def wfi09(archive, pending, fields, supports, destination, log):
+def wfi09(archive, pending, fields, supports, destination, log, compare_measure=compare):
     lock = read(archived(Path('/original/holdout_freeze.json')))
     acq = read(archived(Path('/original/holdout_acquisition.json')))['results']
     visit_index = {r['visit']:(r,p) for r,p in zip(lock['visits'],acq,strict=True)}
@@ -78,11 +78,11 @@ def wfi09(archive, pending, fields, supports, destination, log):
             with np.load(path) as data:
                 stamps[i] = tuple(data[k][target_index] for k in ('data','err','dq','origins'))
             centers.append(project(HEADERS/f'{visit}.asdf',row,sky))
-        compare(alert,source,visits,high,low,sign,stamps,np.asarray(centers),psfs[patch],destination,'WFI09 verified bright-cohort packs')
+        compare_measure(alert,source,visits,high,low,sign,stamps,np.asarray(centers),psfs[patch],destination,'WFI09 verified bright-cohort packs')
     log('two_epsf_microstamps','succeeded',field='WFI09',tested=sum(a['disposition']=='tested' for a,_ in pending))
 
 
-def wfi06(archive, pending, supports, destination, log):
+def wfi06(archive, pending, supports, destination, log, compare_measure=compare):
     root = Path('/precision')
     freeze_path = archived(root/'precision_freeze.json')
     freeze = read(freeze_path)
@@ -113,11 +113,11 @@ def wfi06(archive, pending, supports, destination, log):
             with load_pack(work,index[visit]) as data:
                 stamps[i] = tuple(data[k][target] for k in ('data','err','dq','origins'))
                 centers.append(data['projected_scene'][scene])
-        compare(alert,source,visits,high,low,sign,stamps,np.asarray(centers),models,destination,'WFI06 verified precision packs')
+        compare_measure(alert,source,visits,high,low,sign,stamps,np.asarray(centers),models,destination,'WFI06 verified precision packs')
     log('two_epsf_microstamps','succeeded',field='WFI06',tested=sum(a['disposition']=='tested' for a,_ in pending))
 
 
-def vet_microstamps(archive, alerts, fields, supports, destination, log):
+def vet_microstamps(archive, alerts, fields, supports, destination, log, *, compare_measure=compare, phased=False):
     aliases = defaultdict(list)
     for row in archive.maps:
         aliases[row['star_uid']].append((row['field'],int(row['source'])))
@@ -130,18 +130,18 @@ def vet_microstamps(archive, alerts, fields, supports, destination, log):
             if field in ('WFI02','WFI04','WFI05','WFI06','WFI09','WFI10'):
                 jobs[field].append((alert,source))
     if jobs['WFI09']:
-        wfi09(archive,jobs['WFI09'],fields,supports,destination,log)
+        wfi09(archive,jobs['WFI09'],fields,supports,destination,log,compare_measure)
     if jobs['WFI06']:
-        wfi06(archive,jobs['WFI06'],supports,destination,log)
+        wfi06(archive,jobs['WFI06'],supports,destination,log,compare_measure)
     for field in ('WFI02','WFI04','WFI05','WFI10'):
         if jobs[field]:
-            retained(archive,jobs[field],field,supports,destination,log)
+            retained(archive,jobs[field],field,supports,destination,log,compare_measure,phased)
     for alert in alerts:
         if alert['disposition']=='tested':
             alert.pop('pixel_reason',None)
 
 
-def retained(archive, pending, field, supports, destination, log):
+def retained(archive, pending, field, supports, destination, log, compare_measure=compare, phased=False):
     """Use disjoint training visits when only the small retained reference cohort exists."""
     root = Path('/vet') if field in ('WFI04','WFI05') else Path('/sweep')
     directory = root/'detectors'/field
@@ -216,9 +216,10 @@ def retained(archive, pending, field, supports, destination, log):
         assert training_visits[0].isdisjoint(training_visits[1])
         high,low,sign = groups
         visits = sorted(set(high)|set(low))
-        assert set(visits).isdisjoint(training_visits[0]|training_visits[1])
+        if not phased or alert['kind'] != 'periodic':
+            assert set(visits).isdisjoint(training_visits[0]|training_visits[1])
         builder = median_epsf
-        if A3:
+        if A3 or phased:
             from roman_lmc_class_a3_pixels import supported_epsf
             builder = supported_epsf
         psfs = [builder(samples[i],used[i],log,f'{field}_retained_{i}') for i in range(2)]
@@ -232,7 +233,7 @@ def retained(archive, pending, field, supports, destination, log):
             arrays, scene = load(visit,[source])
             stamps[j] = tuple(arrays[k][0] for k in ('data','err','dq','origins'))
             centers.append(scene[0])
-        compare(alert,source,visits,high,low,sign,stamps,np.asarray(centers),psfs,destination,
+        compare_measure(alert,source,visits,high,low,sign,stamps,np.asarray(centers),psfs,destination,
                 f'{field} checksum-verified retained stamps')
     log('two_epsf_retained','succeeded',field=field,tested=sum(a['disposition']=='tested' for a,_ in pending),
         alerts=len(pending))

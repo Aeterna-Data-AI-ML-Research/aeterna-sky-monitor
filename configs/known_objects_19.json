@@ -1,0 +1,31 @@
+{
+  "validation": "roman_known_objects_19",
+  "phase_a_run": "20261213T205947Z",
+  "program_id": "1018",
+  "filter": "F146",
+  "aliases": [
+    "VAL-01",
+    "VAL-02",
+    "VAL-03",
+    "VAL-04",
+    "VAL-05",
+    "VAL-06",
+    "VAL-07",
+    "VAL-08",
+    "VAL-09",
+    "VAL-10",
+    "VAL-11",
+    "VAL-12",
+    "VAL-13",
+    "VAL-14",
+    "VAL-15",
+    "VAL-16",
+    "VAL-17",
+    "VAL-18",
+    "VAL-19"
+  ],
+  "blind_input": "outputs/roman-known-objects-validation/20261213T205947Z/phase_a/blind_stage_b",
+  "canonical_sha256": "9ed5e4f691a949afd05f689ef7d0f58e159d28ed6198c4bb10c95bd13740895e",
+  "required_catalog_groups": 25,
+  "inherited_scoring_config": "configs/lmc_commissioning_m.json"
+}

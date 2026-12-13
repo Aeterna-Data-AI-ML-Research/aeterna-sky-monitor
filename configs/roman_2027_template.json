@@ -1,0 +1,87 @@
+{
+  "survey_id": "roman_2027_template",
+  "field_name": "Replace with the approved Roman field",
+  "filters": [
+    "F146"
+  ],
+  "nominal_cadence_s": 120,
+  "exposure_time_s": 66.41188,
+  "provenance_metadata": {
+    "romancal_version": "REPLACE_FROM_LEVEL2_HEADER",
+    "crds_context": "REPLACE_FROM_LEVEL2_HEADER",
+    "reference_epoch_utc": "2027-01-01T00:00:00Z"
+  },
+  "split_policy": {
+    "multi_epoch_gap_h": 24,
+    "contiguous_training_fraction": 0.6,
+    "gp_buffer_h": 0.5,
+    "short_patch_span_h": 6,
+    "short_patch_training_fraction": 0.5,
+    "short_patch_buffer_h": 0.25
+  },
+  "periodic_policy": {
+    "minimum_recall": 0.85,
+    "minimum_discovery_snr": 5,
+    "minimum_holdout_snr": 4.5,
+    "minimum_trend_delta_bic": 10,
+    "multiepoch_max_p": 0.01
+  },
+  "eclipse_policy": {
+    "minimum_detectable_recall": 0.7,
+    "theoretical_paired_snr": 7,
+    "minimum_box_merit": 4.5,
+    "minimum_paired_snr": 5,
+    "widths_frames": [
+      5,
+      6,
+      8,
+      10,
+      12,
+      15
+    ]
+  },
+  "pixel_vet_policy": {
+    "minimum_target_snr": 4,
+    "maximum_rival_fraction": 0.75,
+    "minimum_split_snr": 1,
+    "maximum_dipole_px": 0.45,
+    "minimum_visits_per_quadrature": 3,
+    "registration_uncertainty_factor": 1.4
+  },
+  "classes": {
+    "periodic": {
+      "enabled": true
+    },
+    "eclipse": {
+      "enabled": true
+    },
+    "flares": {
+      "enabled": false,
+      "mode": "experimental_off"
+    }
+  },
+  "stage_a_fetch": {
+    "program_ids": [],
+    "sky_tiles": [
+      {
+        "tile_id": "replace-with-survey-tile",
+        "ra_deg": 0,
+        "dec_deg": 0,
+        "radius_arcmin": 1
+      }
+    ],
+    "date_range_utc": {
+      "start": "2027-01-01T00:00:00Z",
+      "end": "2027-02-01T00:00:00Z"
+    },
+    "header_first_wcs": true,
+    "byte_range_cutout": {
+      "width_px": 51,
+      "height_px": 51,
+      "bytes_per_pixel": 12,
+      "metadata_bytes": 65536
+    },
+    "max_local_disk_gb": 4
+  },
+  "stage_b": null
+}

@@ -4,7 +4,7 @@
 
 **WFI09-180283** has the strongest evidence of a repeating short-period signal. The [two-epoch refit](WFI09-180283/joint/README.md) finds a variation near 1.68 h on both WFI08 and WFI09. The exact cycle count remains sensitive to neighbor masking. The [two-source audit](PAIR_AUDIT.md) found a nearby EROS-2 variable and a plausible alias for **WFI05-83636**. Its identity remains unresolved. Neither has a secure stellar subtype. The binary search identified three systems worth checking for eclipses. No flare passed the pixel checks. None of these results establishes a new object or first publication of its variability.
 
-[Shortlist with ICRS coordinates](shortlist.csv) · [Phase plots](phase_folds.svg) · [Sprint A4 release-gate audit](SPRINT_A4.md)
+[Shortlist with ICRS coordinates](shortlist.csv) · [Phase plots](phase_folds.svg) · [Sprint A4 release-gate audit](SPRINT_A4.md) · [Sprint B production replay](SPRINT_B.md) · [19-object validation replay](KNOWN_OBJECTS_PHASE_B.md)
 
 ## Which sources deserve follow-up?
 
