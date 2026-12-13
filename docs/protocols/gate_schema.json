@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/docs/protocols/gate_schema.json",
-  "title": "Roman Discovery Verification Gate Receipt (v2026.1)",
+  "title": "Roman Discovery Verification Gate Receipt (v2026.1 and v2026.2)",
   "type": "object",
   "required": [
     "schema_version",
@@ -18,7 +18,89 @@
   ],
   "additionalProperties": false,
   "$defs": {
-    "gate_status": {"type": "string", "enum": ["PASS", "WARN", "FAIL", "UNAVAILABLE", "SKIPPED"]},
+    "block_null": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "occupied_blocks",
+        "active_blocks",
+        "minimum_blocks",
+        "method",
+        "draws",
+        "exceedances",
+        "alpha",
+        "modes",
+        "minimum_adjusted_p",
+        "p",
+        "adjusted_p",
+        "outcome",
+        "block_width_h"
+      ],
+      "properties": {
+        "occupied_blocks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "active_blocks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimum_blocks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "method": {
+          "enum": [
+            "EXACT",
+            "MONTE_CARLO"
+          ]
+        },
+        "draws": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "exceedances": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "alpha": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "modes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minimum_adjusted_p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "adjusted_p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNDERPOWERED"
+          ]
+        },
+        "block_width_h": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "gate_status": {"type": "string", "enum": ["PASS", "WARN", "FAIL", "UNAVAILABLE", "SKIPPED", "UNDERPOWERED"]},
     "evidence_ref": {
       "type": "object",
       "required": ["artifact_path", "sha256", "sqlite_run_id"],
@@ -73,6 +155,7 @@
         "chi2_2d": {"type": "number", "minimum": 0},
         "p_2d": {"type": "number", "minimum": 0,"maximum": 1},
         "inconsistent_with_zero": {"type": "boolean"},
+        "radial_clear": {"type": "boolean"},
         "neighbor_projections": {"type": "array", "items": {"$ref": "#/$defs/neighbor_projection"},"minItems": 0},
         "points_toward_bright_neighbor": {"type": "boolean"},
         "passed": {"type": "boolean"}
@@ -105,17 +188,164 @@
           "else": {"properties": {"points_toward_bright_neighbor": {"const": false}}}
         },
         {
+          "if": {"required": ["radial_clear"]},
+          "then": {
+            "if": {"properties": {"offset_px": {"maximum": 0.15}}},
+            "then": {"properties": {"radial_clear": {"const": true}}},
+            "else": {"properties": {"radial_clear": {"const": false}}}
+          }
+        },
+        {
           "if": {
-            "properties": {"inconsistent_with_zero": {"const": false},"points_toward_bright_neighbor": {"const": false}}
+            "properties": {"points_toward_bright_neighbor": {"const": false}},
+            "anyOf": [
+              {"properties": {"inconsistent_with_zero": {"const": false}}},
+              {"required": ["radial_clear"], "properties": {"radial_clear": {"const": true}, "offset_px": {"maximum": 0.15}}}
+            ]
           },
           "then": {"properties": {"passed": {"const": true}}},
           "else": {"properties": {"passed": {"const": false}}}
         }
       ]
+    },
+    "clean_history_check": {
+      "type": "object",
+      "required": ["cohort", "full_amplitude_pp", "clean_amplitude_pp", "training_visits", "holdout_visits", "block_test"],
+      "additionalProperties": false,
+      "properties": {
+        "cohort": {"type": "integer", "minimum": 1},
+        "full_amplitude_pp": {"type": "number", "minimum": 0},
+        "clean_amplitude_pp": {"type": "number", "minimum": 0},
+        "training_visits": {"type": "integer", "minimum": 1},
+        "holdout_visits": {"type": "integer", "minimum": 1},
+        "block_test": {"$ref": "#/$defs/block_null"},
+        "amplitude_difference_se_pp": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "alias_weights": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["period_hr", "full_weight", "clean_weight"],
+            "properties": {
+              "period_hr": {"type": "number", "exclusiveMinimum": 0},
+              "full_weight": {"type": "number", "minimum": 0, "maximum": 1},
+              "clean_weight": {"type": "number", "minimum": 0, "maximum": 1}
+            }
+          }
+        }
+      }
+    },
+    "persistence_history": {
+      "type": "object",
+      "required": ["lookback_minutes", "expected_checks", "verified_checks", "coverage_fraction",
+        "prior_saturation_hits", "prior_persistence_hits", "current_saturation_hits", "current_persistence_hits",
+        "clean_history_checks", "clean_history_passed"],
+      "additionalProperties": false,
+      "properties": {
+        "lookback_minutes": {"const": 30},
+        "expected_checks": {"type": "integer", "minimum": 0},
+        "verified_checks": {"type": "integer", "minimum": 0},
+        "coverage_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+        "prior_saturation_hits": {"type": "integer", "minimum": 0},
+        "prior_persistence_hits": {"type": "integer", "minimum": 0},
+        "current_saturation_hits": {"type": "integer", "minimum": 0},
+        "current_persistence_hits": {"type": "integer", "minimum": 0},
+        "clean_history_checks": {"type": "array", "items": {"$ref": "#/$defs/clean_history_check"}},
+        "clean_history_passed": {"type": "boolean"}
+      }
+    },
+    "morphology_baseline": {
+      "type": "object", "additionalProperties": false,
+      "required": ["baseline_chi2", "residual_dof", "n_effective", "baseline_chi2_nu"],
+      "properties": {
+        "baseline_chi2": {"type": "number", "minimum": 0},
+        "residual_dof": {"type": "number", "exclusiveMinimum": 0},
+        "n_effective": {"type": "number", "minimum": 2},
+        "baseline_chi2_nu": {"type": "number", "minimum": 0}
+      }
+    },
+    "morphology_delta": {
+      "type": "object", "additionalProperties": false,
+      "required": ["raw_delta_chi2", "delta_parameters", "scaled_delta_chi2_eff", "raw_delta_bic", "scaled_delta_bic_eff"],
+      "properties": {
+        "raw_delta_chi2": {"type": "number"},
+        "delta_parameters": {"type": "integer", "minimum": 1},
+        "scaled_delta_chi2_eff": {"type": "number"},
+        "raw_delta_bic": {"type": "number"},
+        "scaled_delta_bic_eff": {"type": "number"}
+      }
+    },
+    "morphology_scene_scaling": {
+      "type": "object", "additionalProperties": false,
+      "required": ["stamp", "core", "held_out_baseline_core_chi2_nu", "point_prediction_stable", "alternatives",
+        "controls", "matched_controls_count", "min_controls_for_p05", "control_power_sufficient", "verdict"],
+      "properties": {
+        "stamp": {"$ref": "#/$defs/morphology_baseline"},
+        "core": {"$ref": "#/$defs/morphology_baseline"},
+        "held_out_baseline_core_chi2_nu": {"type": "number", "minimum": 0},
+        "point_prediction_stable": {"type": "boolean"},
+        "alternatives": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["model", "stamp", "core", "same_filter_stable", "cross_filter_stable", "alternate_epsf_stable",
+              "geometry_resolved", "held_out_core_delta_chi2", "scaled_held_out_core_delta_chi2", "empirical_tail_p", "target_control_percentile"],
+            "properties": {
+              "model": {"enum": ["B", "C"]},
+              "stamp": {"$ref": "#/$defs/morphology_delta"},
+              "core": {"$ref": "#/$defs/morphology_delta"},
+              "same_filter_stable": {"type": "boolean"},
+              "cross_filter_stable": {"type": "boolean"},
+              "alternate_epsf_stable": {"type": "boolean"},
+              "geometry_resolved": {"type": "boolean"},
+              "held_out_core_delta_chi2": {"type": "number"},
+              "scaled_held_out_core_delta_chi2": {"type": "number"},
+              "empirical_tail_p": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+              "target_control_percentile": {"type": ["number", "null"], "minimum": 0, "maximum": 100}
+            }
+          }
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["control_id", "baseline_core_chi2_nu", "model_B_held_out_core_delta_chi2", "model_C_held_out_core_delta_chi2"],
+            "properties": {
+              "control_id": {"type": "string", "minLength": 1},
+              "baseline_core_chi2_nu": {"type": "number", "minimum": 0},
+              "model_B_held_out_core_delta_chi2": {"type": "number"},
+              "model_C_held_out_core_delta_chi2": {"type": "number"}
+            }
+          }
+        },
+        "matched_controls_count": {"type": "integer", "minimum": 0},
+        "min_controls_for_p05": {"const": 25},
+        "control_power_sufficient": {"type": "boolean"},
+        "verdict": {"enum": ["POINT_SOURCE", "RESOLVED_OR_MARGINAL_BLEND", "EXTENDED_NONSTELLAR", "INCONCLUSIVE_PSF_LIMITED"]}
+      },
+      "allOf": [{
+        "if": {"properties": {"control_power_sufficient": {"const": true}}},
+        "then": {"properties": {"matched_controls_count": {"minimum": 25}, "controls": {"minItems": 25}}},
+        "else": {"properties": {"matched_controls_count": {"maximum": 24}, "controls": {"maxItems": 24},
+          "verdict": {"const": "INCONCLUSIVE_PSF_LIMITED"}}}
+      }]
+    },
+    "neighbor_constraint": {
+      "type": "object",
+      "required": ["neighbor_id", "period_hr", "transfer_coeff", "neighbor_95pct_ul_pp", "actual_induced_leakage_pp"],
+      "additionalProperties": false,
+      "properties": {
+        "neighbor_id": {"type": "string", "minLength": 1},
+        "period_hr": {"type": "number", "exclusiveMinimum": 0},
+        "transfer_coeff": {"type": ["number", "null"], "minimum": 0},
+        "neighbor_95pct_ul_pp": {"type": ["number", "null"], "minimum": 0},
+        "actual_induced_leakage_pp": {"type": ["number", "null"], "minimum": 0}
+      }
     }
   },
   "properties": {
-    "schema_version": {"const": "2026.1"},
+    "schema_version": {"enum": ["2026.1", "2026.2"]},
+    "policy_revision": {"enum": ["2026.2.1", "2026.2.2"]},
+    "requires_morphology": {"type": "boolean"},
     "candidate_id": {"type": "string", "minLength": 1},
     "icrs_coords": {
       "type": "object",
@@ -196,6 +426,7 @@
         "total_exposures_count": {"type": "integer", "minimum": 1},
         "min_edge_margin_px": {"type": "number", "minimum": 0},
         "saturation_or_persistence_flagged": {"type": "boolean"},
+        "persistence_history": {"$ref": "#/$defs/persistence_history"},
         "detrending_scatter_check": {
           "type": "object",
           "required": ["baseline_scatter_pct", "corrected_scatter_pct", "improved_or_equal"],
@@ -285,6 +516,11 @@
         },
         "cross_detector_period_sigma_diff": {"type": ["number", "null"],"minimum": 0},
         "split_window_passed": {"type": "boolean"},
+        "block_null_tests": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/block_null"}
+        },
         "null_test_draws": {"type": "integer", "minimum": 0},
         "null_test_exceedances": {"type": "integer", "minimum": 0},
         "trials_factor_n": {"type": "integer", "minimum": 1},
@@ -308,7 +544,7 @@
           "if": {"properties": {"status": {"const": "PASS"}}},
           "then": {
             "properties": {
-              "null_test_draws": {"minimum": 8192},
+              "block_null_tests": {"items": {"properties": {"outcome": {"const": "PASS"}}}},
               "holdout_exposures": {"minimum": 1},
               "split_window_passed": {"const": true}
             }
@@ -347,6 +583,7 @@
       "required": ["status"],
       "additionalProperties": false,
       "properties": {
+        "morphology_scene_scaling": {"$ref": "#/$defs/morphology_scene_scaling"},
         "status": {"$ref": "#/$defs/gate_status"},
         "per_detector_dia": {
           "type": "array",
@@ -366,8 +603,30 @@
             "unevaluatedProperties": false
           }
         },
-        "aperture_sweep_amplitude_range_pct": {"type": "array", "items": {"type": "number"},"minItems": 2,"maxItems": 2},
+        "additional_mode_dia": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {"$ref": "#/$defs/dia"},
+              {
+                "properties": {
+                  "detector": {"type": "string", "minLength": 1},
+                  "period_hr": {"type": "number", "exclusiveMinimum": 0},
+                  "artificial_source_max_bias_px": {"type": ["number", "null"], "minimum": 0},
+                  "jackknife_stable": {"type": ["boolean", "null"]}
+                },
+                "required": ["detector", "period_hr", "artificial_source_max_bias_px", "jackknife_stable"]
+              }
+            ],
+            "unevaluatedProperties": false
+          }
+        },
+        "aperture_sweep_amplitude_range_pct": {"type": ["array", "null"], "items": {"type": "number"},"minItems": 2,"maxItems": 2},
         "neighbor_10pct_injection_bleed_pp": {"type": ["number", "null"],"minimum": 0},
+        "target_semiamplitude_pp": {"type": "number", "exclusiveMinimum": 0},
+        "required_neighbor_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "merged_neighbor_ids": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+        "neighbor_constraints": {"type": "array", "items": {"$ref": "#/$defs/neighbor_constraint"}},
         "neighbors_favoring_waveform_count": {"type": "integer", "minimum": 0},
         "strict_mask_check": {
           "type": "object",
@@ -463,7 +722,7 @@
         },
         "gp_timescale_degenerate_with_period": {"type": "boolean"},
         "phase_consistency_cycles": {"$ref": "#/$defs/value_with_err"},
-        "binary_2p_odd_even_diff_pp": {"$ref": "#/$defs/value_with_err"},
+        "binary_2p_odd_even_diff_pp": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/value_with_err"}]},
         "alias_hypotheses": {
           "type": "array",
           "minItems": 1,
@@ -475,11 +734,16 @@
               "period_hr": {"type": "number", "exclusiveMinimum": 0},
               "alias_index_k": {"type": "integer"},
               "primary_weight": {"type": "number", "minimum": 0,"maximum": 1},
-              "strict_mask_weight": {"type": ["number", "null"],"minimum": 0,"maximum": 1}
+              "strict_mask_weight": {"type": ["number", "null"],"minimum": 0,"maximum": 1},
+              "sensitivity_weight": {"type": "number", "minimum": 0,"maximum": 1},
+              "clean_history_weight": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+              "subpixel_corrected_weight": {"type": ["number", "null"], "minimum": 0, "maximum": 1}
             }
           }
         },
         "weights_are_conditional_only": {"const": true},
+        "alias_periods_to_report_hr": {"type": "array", "uniqueItems": true,
+          "items": {"type": "number", "exclusiveMinimum": 0}},
         "evidence": {"$ref": "#/$defs/evidence_ref"},
         "reason": {"type": "string", "minLength": 1}
       },
@@ -596,6 +860,8 @@
           "description": "True if any predeclared key filter has one usable exposure. The reporting gate recomputes this from the counts."
         },
         "evaluation_mode": {"enum": ["FULL_SED", "STANDARD"]},
+        "sed_slope_ab_per_um": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/value_with_err"}]},
+        "best_template_delta_chi2": {"type": ["number", "null"]},
         "sed_fit": {
           "oneOf": [
             {"type": "null"},
@@ -726,9 +992,11 @@
       "properties": {
         "tier": {
           "type": "string",
-          "enum": ["TIER_1_CONFIRMED", "TIER_2_PRIORITY_HOLD", "TIER_3_EXPLORATORY", "TIER_4_REJECTED"]
+          "enum": ["TIER_1_CONFIRMED", "TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY",
+            "TIER_2_PRIORITY_HOLD", "TIER_3_EXPLORATORY", "TIER_4_REJECTED"]
         },
         "publication_ready": {"type": "boolean"},
+        "classification_ready": {"type": "boolean"},
         "blocking_gates": {
           "type": "array",
           "items": {
@@ -750,7 +1018,8 @@
       },
       "allOf": [
         {
-          "if": {"properties": {"tier": {"const": "TIER_1_CONFIRMED"}}},
+          "if": {"properties": {"tier": {"enum": ["TIER_1_CONFIRMED",
+            "TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY"]}}},
           "then": {"properties": {"publication_ready": {"const": true},"blocking_gates": {"maxItems": 0}}},
           "else": {"properties": {"publication_ready": {"const": false},"blocking_gates": {"minItems": 1}}}
         },
@@ -769,6 +1038,123 @@
   },
   "description": "A final receipt for one Roman candidate. Also run the offline semantic checks for measured statistics, coverage, evidence hashes and tier consistency.",
   "allOf": [
+    {
+      "if": {"properties": {"schema_version": {"const": "2026.2"}}},
+      "then": {
+        "properties": {
+          "stage_2_persistence": {
+            "if": {"properties": {"status": {"enum": ["PASS", "UNDERPOWERED"]}}},
+            "then": {"required": ["block_null_tests", "holdout_exposures", "discovery_exposures"]}
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "stage_2_persistence": {
+            "if": {"properties": {"status": {"const": "PASS"}}},
+            "then": {"properties": {"null_test_draws": {"minimum": 8192}}}
+          }
+        }
+      }
+    },
+    {
+      "if": {"required": ["policy_revision"]},
+      "then": {
+        "properties": {
+          "schema_version": {"const": "2026.2"},
+          "stage_1_hygiene": {
+            "if": {"properties": {"status": {"const": "PASS"}}},
+            "then": {
+              "required": ["persistence_history"],
+              "properties": {"persistence_history": {"properties": {
+                "coverage_fraction": {"minimum": 0.95},
+                "prior_saturation_hits": {"const": 0}, "prior_persistence_hits": {"const": 0},
+                "current_saturation_hits": {"const": 0},
+                "current_persistence_hits": {"const": 0}, "clean_history_passed": {"const": true},
+                "clean_history_checks": {"minItems": 1}
+              }}}
+            }
+          },
+          "stage_3_localization": {
+            "if": {"properties": {"status": {"const": "PASS"}}},
+            "then": {
+              "required": ["target_semiamplitude_pp", "required_neighbor_ids", "neighbor_constraints"],
+              "properties": {"neighbor_constraints": {"items": {"properties": {
+                "transfer_coeff": {"type": "number"}, "neighbor_95pct_ul_pp": {"type": "number"},
+                "actual_induced_leakage_pp": {"type": "number"}
+              }}}}
+            }
+          },
+          "stage_4_timing_gp": {
+            "if": {"properties": {"status": {"const": "PASS"}}},
+            "then": {"required": ["alias_periods_to_report_hr"],
+              "properties": {"alias_periods_to_report_hr": {"minItems": 1}}}
+          },
+          "stage_7_decision": {"properties": {"tier": {"not": {"const": "TIER_1_CONFIRMED"}}}}
+        }
+      },
+      "else": {"properties": {"stage_7_decision": {"properties": {"tier": {"not": {
+        "enum": ["TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY"]
+      }}}}}}
+    },
+    {
+      "if": {"required": ["policy_revision"], "properties": {"policy_revision": {"const": "2026.2.2"}}},
+      "then": {"required": ["requires_morphology"], "properties": {
+        "stage_1_hygiene": {
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {"properties": {"persistence_history": {"properties": {"clean_history_checks": {"items": {
+            "required": ["alias_weights"], "properties": {"alias_weights": {"minItems": 1}}
+          }}}}}}
+        },
+        "stage_2_persistence": {"properties": {"block_null_tests": {"items": {
+          "if": {"properties": {"method": {"const": "MONTE_CARLO"}}},
+          "then": {"properties": {"draws": {"minimum": 16384}}}
+        }}}},
+        "stage_3_localization": {
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {"properties": {"morphology_scene_scaling": {"properties": {
+            "control_power_sufficient": {"const": true}, "verdict": {"enum": ["POINT_SOURCE", "RESOLVED_OR_MARGINAL_BLEND"]}
+          }}}}
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_1A_CONFIRMED_VARIABLE"}}}}},
+          "then": {"properties": {"stage_5_multiband_physics": {"properties": {"status": {"enum": ["WARN", "UNAVAILABLE"]}}}}}
+        },
+        {
+          "if": {"properties": {"requires_morphology": {"const": true},
+            "stage_3_localization": {"properties": {"status": {"const": "PASS"}}}}},
+          "then": {"properties": {"stage_3_localization": {"required": ["morphology_scene_scaling"]}}}
+        }
+      ]
+      }
+    },
+    {
+      "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"enum": [
+        "TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY"
+      ]}}}}},
+      "then": {
+        "properties": {
+          "stage_0_provenance": {"properties": {"status": {"const": "PASS"}}},
+          "stage_1_hygiene": {"properties": {"status": {"const": "PASS"}}},
+          "stage_2_persistence": {"properties": {"status": {"const": "PASS"}}},
+          "stage_3_localization": {"properties": {"status": {"const": "PASS"}}},
+          "stage_4_timing_gp": {"properties": {"status": {"const": "PASS"}}},
+          "stage_6_catalog_novelty": {"properties": {"status": {"const": "PASS"}}},
+          "stage_7_decision": {"required": ["classification_ready"]}
+        },
+        "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_1B_CLASSIFIED_DISCOVERY"}}}}},
+        "then": {"properties": {
+          "stage_5_multiband_physics": {"properties": {"status": {"const": "PASS"}}},
+          "stage_7_decision": {"properties": {"classification_ready": {"const": true}}}
+        }},
+        "else": {"properties": {
+          "stage_5_multiband_physics": {"properties": {"status": {"not": {"const": "PASS"}}}},
+          "stage_7_decision": {"properties": {"classification_ready": {"const": false}}}
+        }}
+      }
+    },
     {
       "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_1_CONFIRMED"}}}}},
       "then": {

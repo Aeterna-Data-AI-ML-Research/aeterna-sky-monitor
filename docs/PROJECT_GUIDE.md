@@ -24,6 +24,10 @@ On 300 fresh WFI09 stars selected before acquisition, the frozen studentized sea
 
 The WFI09 follow-up identified four OGLE RR Lyrae alerts, then validated a WCS-centered aperture and physical vetoes on 76 previously unsearched reserves. Covered 1% recovery rose from 51.1% to 60.9% on those stars, with one unmodified alert after vetting. [Recovery and alert audit](ROMAN_LMC_WFI09_FOLLOWUP.md)
 
+The later WFI04/WFI05 benchmark recovered 85.30% of covered 1% transits and raised one alert among 60 unmodified controls. A readiness audit identified the major recovery losses, tested precision selection on separate development stars, and checked unused Dataset M visits before acquisition. [Research readiness results and Docker replay](ROMAN_LMC_RESEARCH_READINESS.md)
+
+The WFI06 prospective precision test recovered 25.02% of covered 1% dips and flagged seven of 21 unmodified stars, so the release gates remain open. The archived stellar search identified a WFI01 short-period variable candidate for classification and verified a WFI03 association with an OGLE binary. [Prospective transit holdout](ROMAN_LMC_PRECISION_HOLDOUT.md) · [Stellar discovery evidence](ROMAN_LMC_STELLAR_SEARCH.md)
+
 Transit-protected pixel-phase and common-mode correction recovered 32.8% of covered native-pixel injections on 24 new WFI09 stars, versus 33.1% for the existing search. Separate Dataset M follow-up reproduced the periodic signals in 212287 and 184508. [Native injection and six-lead report](ROMAN_WFI09_PHASE_AND_LEADS.md)
 
 The offline two-source follow-up found a 10.07-hour signal in blue source 212287 and two signals at 2.64 and 2.31 hours in source 184508. Both survived native-pixel neighbor fitting. The Dataset Q colors leave their subtypes open. [Period aliases, blend checks, colors, and replay](discoveries/variable-stars/PERIODS_AND_BLEND_CHECKS.md)

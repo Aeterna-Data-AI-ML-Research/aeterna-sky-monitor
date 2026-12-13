@@ -1,0 +1,27 @@
+catalog,table,query_utc,radius_arcsec,selection,retained,within_2as,nearest_id,nearest_arcsec,nearest_px,periods_h,P,twice_P,receipt,sha256
+ogle_ocvs,ogle.objects_all,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle-ocvs-0.json,cfde6e77545f8252bdb91f76b5853e84869567fe5cf013e921ba2d2d04bb50f6
+simbad,simbad,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,simbad-0.json,5a527012621cf225f056620cebed4acf66f3c09719cf0185b81a049a11f9517b
+vsx,vsx,2026-12-12T12:09:34.596388+00:00,2,position,0,0,,,,,no_position,no_position,WFI09-180283-aavso.json,4e56070a5a5ac2468026c109b966425382ded7e8af6a71303be6f72e2a9eaec9
+ogle_iii_1,J/AcA/59/239,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle_iii_1-0.json,9086c25abfb58ec17ceb1545fbb9f57db517c7047c11be9795193142eae8229f
+ogle_iii_2,J/AcA/61/103,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle_iii_2-0.json,1d7355c50291520ff0b6a76dee9ec4b27489089ddc29e62b1be8dc34af339883
+ogle_iii_3,J/AcA/60/1,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle_iii_3-0.json,8de85ef327112a469ab825a5de464573080b65bca5152e7a79505e04d6545d8d
+ogle_iii_4,J/AcA/59/1,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle_iii_4-0.json,1359ef3127af88a238800953d3bd403b0b09c9fe8326eb7ab9358122609e8724
+ogle_iii_5,J/AcA/58/163,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle_iii_5-0.json,07fa4883c4d8c17ba5fadeac1adf790d861cba5ecb7c68519ef8ae0ce8d58b31
+ogle_iii_6,J/AcA/58/293,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle_iii_6-0.json,756497f0f736fe1036689525afd3b9aa7b7a5efbe754305b3306973e46fc06fa
+ogle_iii_7,J/AcA/60/179,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle_iii_7-0.json,9ebcfb337e7282b3aa376a393941f81c6d334880deed14abe4ab3bec5f9d6bf6
+ogle_iii_8,J/AcA/59/335,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,ogle_iii_8-0.json,34c5e1a01ef9bcbf87831548d433a73a4f96f175607398b0d5c9929965377838
+macho_variables,II/247,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,macho_variables-0.json,07549927391b41dd0965a83e1ad6789224a28050543a94a81564e696d8b65d33
+macho_eclipsing,J/ApJ/663/249,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,macho_eclipsing-0.json,e478fce6686dd30ddb4902c9720bb79ec39678a182e0b11a5e176b330d676e79
+eros2,J/A+A/566/A43,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,eros2-0.json,c9213d41cdc88979b4ba55a325375ec8132f94bb0803fa5d5e59d3a2249d3d5f
+asas_sn,II/366/catv2021,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,asas_sn-0.json,fb0667f0b9570cdb036e19c77beb1a6435acb404a418a30f9f94a2dd395c00ad
+vsx_vizier,B/vsx/vsx,2026-12-12T12:09:34.596388+00:00,10,position,0,0,,,,,no_position,no_position,vsx_vizier-0.json,d01c95a4e39a6bb0df4feb4f96f9322845713fb45081a50efdf20da9f65d6486
+vista_vmc,II/375/vmc_dr6,2026-12-12T12:09:34.596388+00:00,10,position,21,2,558384944123,0.846982146941949,7.699837699472263,,no_period,no_period,vista_vmc-0.json,e132e888e62276b4444499126c5e88e625f905665c47b3103ad125a93644b8a9
+gaia_dr3,gaia_source,2026-12-12T12:09:34.596388+00:00,30,2026.9 where PM known,237,2,4658273979738377984,0.9399026175117474,8.544569250106795,,no_period,no_period,gaia_dr3-0.json,56523bf64e4a1e0c3f66dd32707ffa244e90b60182621b549e24f2a541e98cee
+gaia_summary,vari_summary,2026-12-12T12:09:34.596388+00:00,30,2026.9 where PM known,1,0,4658273223793090560,13.326056186518493,121.14596533198629,,no_position,no_position,gaia_dr3-0.json,56523bf64e4a1e0c3f66dd32707ffa244e90b60182621b549e24f2a541e98cee
+gaia_vari_classifier_result,vari_classifier_result,2026-12-12T12:09:34.596388+00:00,10,IDs in prior 10 arcsec subset,0,0,,,,,no_position,no_position,gaia-vari_classifier_result-0.json,8981b56854004218347f18607f02fc54cbe2c7b30d1fa13daaea6b2b25a2711c
+gaia_vari_eclipsing_binary,vari_eclipsing_binary,2026-12-12T12:09:34.596388+00:00,10,IDs in prior 10 arcsec subset,0,0,,,,,no_position,no_position,gaia-vari_eclipsing_binary-0.json,1d834fc5371c683b2b8351296c72487cb42190c12be12b51a7726a43ae8da499
+gaia_vari_short_timescale,vari_short_timescale,2026-12-12T12:09:34.596388+00:00,10,IDs in prior 10 arcsec subset,0,0,,,,,no_position,no_position,gaia-vari_short_timescale-0.json,93a05e194439b4e2ce852338971eebb8aaba333f6f7982d4fb394bf7518febed
+gaia_vari_ms_oscillator,vari_ms_oscillator,2026-12-12T12:09:34.596388+00:00,10,IDs in prior 10 arcsec subset,0,0,,,,,no_position,no_position,gaia-vari_ms_oscillator-0.json,b5f5209de0895c1f1ec4404c5e9f753d1a22ccecda745cd8a33c4cdfa7a66560
+gaia_vari_long_period_variable,vari_long_period_variable,2026-12-12T12:09:34.596388+00:00,10,IDs in prior 10 arcsec subset,0,0,,,,,no_position,no_position,gaia-vari_long_period_variable-0.json,26e39f730f6a5859debe54ad3375b45f55c13d2e5b6940efc98a7222ab4150c1
+gaia_vari_rrlyrae,vari_rrlyrae,2026-12-12T12:09:34.596388+00:00,10,IDs in prior 10 arcsec subset,0,0,,,,,no_position,no_position,gaia-vari_rrlyrae-0.json,83c4b4f3d5034f1d809c75c37c074a1bf5f8a803e94e638d11c6d7e4d9d3187a
+gaia_vari_cepheid,vari_cepheid,2026-12-12T12:09:34.596388+00:00,10,IDs in prior 10 arcsec subset,0,0,,,,,no_position,no_position,gaia-vari_cepheid-0.json,24f8870a0fb4707ca3d3e064e4e0c32ca6750a3c728b81ec16f0a9453bccbed0

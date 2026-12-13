@@ -10,6 +10,7 @@ from unittest.mock import patch
 from jsonschema import ValidationError
 
 import roman_verification as gate
+from roman_block_null import block_sign_test
 from progress import SCHEMA
 
 
@@ -151,6 +152,164 @@ class Verification(unittest.TestCase):
         self.stages = self.stages[:1]
         self.stages[0]["holdout_visit_ids"] = ["a"]
         self.assertEqual(self.execute()[gate.STAGES[0]]["status"], "FAIL")
+
+    def test_exact_resolution_boundaries(self):
+        for blocks, modes, wanted in [(4, 1, "UNDERPOWERED"), (7, 1, "PASS"),
+                                      (7, 2, "UNDERPOWERED"), (8, 2, "PASS")]:
+            fit = block_sign_test(list(range(blocks)), [1.]*blocks, modes=modes)
+            self.assertEqual(fit["outcome"], wanted)
+            self.assertEqual(fit["draws"], 2**blocks)
+            self.assertEqual(fit["p"], 2**-blocks)
+        fit = block_sign_test(list(range(8)), [1.]*7+[0.], modes=2)
+        self.assertEqual(fit["outcome"], "UNDERPOWERED")
+        self.assertEqual(fit["active_blocks"], 7)
+
+    def test_v2_underpowered_receipt(self):
+        self.plan["schema_version"] = "2026.2"
+        s = self.stages[2]
+        s.update(block_null_tests=[block_sign_test(list(range(4)), [1.]*4)],
+                 null_test_draws=16, null_test_exceedances=1)
+        g = self.execute()
+        self.assertEqual(g[gate.STAGES[2]]["status"], "UNDERPOWERED")
+        self.assertFalse(g["stage_7_decision"]["publication_ready"])
+
+    def test_v2_exact_pass_below_8192_draws(self):
+        self.plan["schema_version"] = "2026.2"
+        self.stages[2].update(block_null_tests=[block_sign_test(list(range(7)), [1.]*7)],
+                              null_test_draws=128, null_test_exceedances=1)
+        self.assertEqual(self.execute()[gate.STAGES[2]]["status"], "PASS")
+
+    def revised_input(self):
+        self.plan.update(schema_version="2026.2", policy_revision="2026.2.1")
+        null = block_sign_test(list(range(7)), [1.]*7)
+        self.stages[2].update(block_null_tests=[null], null_test_draws=128, null_test_exceedances=1)
+        self.stages[1]["persistence_history"] = dict(
+            lookback_minutes=30, expected_checks=100, verified_checks=95, prior_saturation_hits=0,
+            prior_persistence_hits=0,
+            current_saturation_hits=0, current_persistence_hits=0, clean_history_checks=[
+                dict(cohort=1, full_amplitude_pp=1., clean_amplitude_pp=.90, training_visits=20,
+                     holdout_visits=20, block_test=null)])
+        self.stages[4]["alias_hypotheses"] = [
+            dict(period_hr=1., primary_weight=.91, strict_mask_weight=.90),
+            dict(period_hr=1.02, primary_weight=.09, strict_mask_weight=.10)]
+        loc = self.stages[3]
+        loc["per_detector_dia"][0].update(dx_px=-.14, sigma_x_px=.01)
+        loc.update(neighbor_10pct_injection_bleed_pp=5., target_semiamplitude_pp=1.,
+                   required_neighbor_ids=["east"], neighbor_constraints=[
+                       dict(neighbor_id="east", period_hr=p, transfer_coeff=.1, neighbor_95pct_ul_pp=.9)
+                       for p in (1., 1.02)])
+
+    def current_input(self):
+        self.revised_input()
+        self.plan["policy_revision"] = gate.POLICY_REVISION
+        check = self.stages[1]["persistence_history"]["clean_history_checks"][0]
+        check.update(clean_amplitude_pp=.97, alias_weights=[dict(period_hr=1., full_weight=1., clean_weight=1.)])
+
+    def morphology_input(self, n):
+        self.current_input()
+        self.plan["requires_morphology"] = True
+        self.stages[3]["morphology_scene_scaling"] = dict(
+            stamp=dict(baseline_chi2=1000., residual_dof=100, n_effective=120),
+            core=dict(baseline_chi2=300., residual_dof=30, n_effective=40),
+            held_out_baseline_core_chi2_nu=10., point_prediction_stable=True,
+            alternatives=[dict(model=model, stamp=dict(raw_delta_chi2=stamp, delta_parameters=2),
+                               core=dict(raw_delta_chi2=core, delta_parameters=2),
+                               held_out_core_delta_chi2=held, same_filter_stable=True,
+                               cross_filter_stable=True, alternate_epsf_stable=True, geometry_resolved=True)
+                          for model, stamp, core, held in [("B", -500., -200., -90.), ("C", -20., -10., -5.)]],
+            controls=[dict(control_id=str(i), baseline_core_chi2_nu=2., model_B_held_out_core_delta_chi2=-5.,
+                           model_C_held_out_core_delta_chi2=-5.) for i in range(n)])
+
+    def test_current_crowded_scene_scaling_and_small_control_veto(self):
+        self.morphology_input(13)
+        receipt = self.execute()
+        stage = receipt[gate.STAGES[3]]
+        audit = stage["morphology_scene_scaling"]
+        self.assertEqual(stage["status"], "WARN")
+        self.assertFalse(audit["control_power_sufficient"])
+        self.assertEqual(audit["verdict"], "INCONCLUSIVE_PSF_LIMITED")
+        b = audit["alternatives"][0]
+        self.assertAlmostEqual(b["stamp"]["scaled_delta_bic_eff"], -50 + 2*math.log(120))
+        self.assertAlmostEqual(b["core"]["scaled_delta_bic_eff"], -20 + 2*math.log(40))
+        self.assertEqual(b["scaled_held_out_core_delta_chi2"], -9.)
+        self.assertAlmostEqual(b["empirical_tail_p"], 1/14)
+        self.assertIn("Crowded-scene morphology", (self.out/"summary.md").read_text())
+
+    def test_current_crowded_scene_uses_matched_control_tail(self):
+        self.morphology_input(25)
+        stage = self.execute()[gate.STAGES[3]]
+        audit = stage["morphology_scene_scaling"]
+        self.assertTrue(audit["control_power_sufficient"])
+        self.assertEqual(audit["verdict"], "RESOLVED_OR_MARGINAL_BLEND")
+        self.assertAlmostEqual(audit["alternatives"][0]["empirical_tail_p"], 1/26)
+        self.assertEqual(stage["status"], "PASS")
+
+    def test_current_clean_history_alias_shift_warns_and_discloses_subpixel_alias(self):
+        self.current_input()
+        check = self.stages[1]["persistence_history"]["clean_history_checks"][0]
+        check["alias_weights"] = [dict(period_hr=1., full_weight=.90, clean_weight=.87),
+                                  dict(period_hr=1.02, full_weight=.10, clean_weight=.13)]
+        self.stages[4]["alias_hypotheses"] = [dict(period_hr=1., primary_weight=.94, strict_mask_weight=.94,
+                                                   subpixel_corrected_weight=.89),
+                                            dict(period_hr=1.02, primary_weight=.06, strict_mask_weight=.06,
+                                                 subpixel_corrected_weight=.11)]
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[1]]["status"], "WARN")
+        self.assertEqual(receipt[gate.STAGES[4]]["alias_periods_to_report_hr"], [1., 1.02])
+
+    def test_current_requires_morphology_when_frozen(self):
+        self.current_input()
+        self.plan["requires_morphology"] = True
+        self.assertEqual(self.execute()[gate.STAGES[3]]["status"], "WARN")
+
+    def test_current_null_draw_floor(self):
+        self.current_input()
+        self.stages[2]["block_null_tests"] = [block_sign_test(list(range(15)), [1.]*15, draws=8192)]
+        with self.assertRaisesRegex(ValueError, "Incorrect null enumeration"):
+            self.execute()
+
+    def test_revised_tier_1a_centroid_path_and_alias_disclosure(self):
+        self.revised_input()
+        self.stages[5].update(status="UNAVAILABLE", reason="Classification precision limited.")
+        receipt = self.execute()
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_1A_CONFIRMED_VARIABLE")
+        self.assertFalse(receipt["stage_7_decision"]["classification_ready"])
+        row = receipt[gate.STAGES[3]]["per_detector_dia"][0]
+        self.assertTrue(row["passed"] and row["inconsistent_with_zero"])
+        self.assertEqual(receipt[gate.STAGES[4]]["alias_periods_to_report_hr"], [1., 1.02])
+        self.assertIn("1.02000000 h", (self.out/"summary.md").read_text())
+
+    def test_revised_tier_1b(self):
+        self.revised_input()
+        receipt = self.execute()
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_1B_CLASSIFIED_DISCOVERY")
+        self.assertTrue(receipt["stage_7_decision"]["classification_ready"])
+
+    def test_revised_coverage_below_95_percent(self):
+        self.revised_input()
+        self.stages[1]["persistence_history"]["verified_checks"] = 94
+        self.assertEqual(self.execute()[gate.STAGES[1]]["status"], "WARN")
+
+    def test_revised_missing_alias_limit(self):
+        self.revised_input()
+        self.stages[3]["neighbor_constraints"].pop()
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[3]]["status"], "WARN")
+        self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
+
+    def test_revised_leakage_equal_to_budget_preserves_priority_hold(self):
+        self.revised_input()
+        self.stages[3]["neighbor_constraints"][0]["neighbor_95pct_ul_pp"] = 1.
+        self.stages[5].update(status="UNAVAILABLE", reason="Classification precision limited.")
+        self.plan.update(preregistration_commit_sha="1234567", preregistration_file_sha256="a"*64)
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[3]]["status"], "WARN")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_2_PRIORITY_HOLD")
+
+    def test_revised_catalog_veto_precedes_split_tier(self):
+        self.revised_input()
+        self.stages[6]["known_variable_matches_within_association_cone"] = 1
+        self.assertEqual(self.execute()["stage_7_decision"]["tier"], "TIER_4_REJECTED")
 
     def test_clean_exit_missing_model(self):
         self.plan.pop("sed_template")

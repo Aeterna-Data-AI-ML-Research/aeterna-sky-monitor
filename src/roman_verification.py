@@ -1,4 +1,4 @@
-"""Offline finalizer for Roman v2026.1 candidate verification runs."""
+"""Offline finalizer for Roman candidate verification runs."""
 
 import argparse
 import hashlib
@@ -19,6 +19,10 @@ STAGES = ("stage_0_provenance", "stage_1_hygiene", "stage_2_persistence",
           "stage_3_localization", "stage_4_timing_gp", "stage_5_multiband_physics",
           "stage_6_catalog_novelty")
 KILL = {1, 2, 3, 6}
+POLICY_REVISION = "2026.2.2"
+REVISED_POLICIES = {"2026.2.1", POLICY_REVISION}
+MIN_MORPHOLOGY_CONTROLS = 25
+CORE_GATES = tuple(k for i, k in enumerate(STAGES) if i != 5)
 
 
 def require(ok, message):
@@ -53,7 +57,7 @@ def save(path, data):
     os.replace(tmp, path)
 
 
-def dia(row):
+def dia(row, revised=False):
     """Use diagonal errors for the requested chi-square, full covariance for projections."""
     x, y = row["dx_px"], row["dy_px"]
     sx, sy = row["sigma_x_px"], row["sigma_y_px"]
@@ -79,9 +83,12 @@ def dia(row):
         n.update(parallel_px=shift, sigma_parallel_px=sigma, z=z,
                  flagged=shift > 0.15 and z > 2)
     toward = any(n["flagged"] for n in row["neighbor_projections"])
+    if revised:
+        row["radial_clear"] = radius <= .15
     row.update(offset_px=radius, offset_err_px=projected_error(x/radius, y/radius) if radius else None,
                chi2_2d=chi2, p_2d=p, inconsistent_with_zero=p < 0.0027,
-               points_toward_bright_neighbor=toward, passed=p >= 0.0027 and not toward)
+               points_toward_bright_neighbor=toward,
+               passed=(p >= 0.0027 or (revised and radius <= .15)) and not toward)
 
 
 def mark(stage, status, reason):
@@ -91,7 +98,7 @@ def mark(stage, status, reason):
     stage["reason"] = " ".join(filter(None, [stage.get("reason"), reason]))
 
 
-def localize(stage):
+def localize(stage, revised=False):
     rows = stage["per_detector_dia"]
     detectors = {r["detector"] for r in rows}
     require(len(rows) == len(detectors), "Duplicate DIA detector")
@@ -105,19 +112,23 @@ def localize(stage):
                 "Direct tie lacks a known bright neighbor")
     elif len(rows) > 1:
         mark(stage, "WARN", "Missing direct variable-centroid tie.")
-    for row in rows + ([tie] if tie is not None else []):
-        dia(row)
+    secondary = stage.get("additional_mode_dia", [])
+    require(all(r["detector"] in detectors for r in secondary), "Unknown detector for additional mode")
+    for row in rows + secondary + ([tie] if tie is not None else []):
+        dia(row, revised)
         name = row.get("detector") or f"{row['from_detector']} to {row['to_detector']}"
+        if "period_hr" in row:
+            name += f" ({row['period_hr']:.5g} h)"
         flagged = [n["neighbor_id"] for n in row["neighbor_projections"] if n["flagged"]]
         if flagged:
             mark(stage, "FAIL", f"{name} significant displacement toward {', '.join(flagged)}.")
-        elif row["inconsistent_with_zero"]:
+        elif not row["passed"]:
             mark(stage, "WARN", f"{name} inconsistent with zero. Review localization.")
     if stage["neighbors_favoring_waveform_count"]:
         mark(stage, "FAIL", "Stronger waveform support on a neighbor.")
-    if any(r["jackknife_stable"] is not True or r["artificial_source_max_bias_px"] is None for r in rows):
+    if any(r["jackknife_stable"] is not True or r["artificial_source_max_bias_px"] is None for r in rows+secondary):
         mark(stage, "WARN", "Unresolved centroid bias or deletion sensitivity.")
-    if (any(r["neighbor_projections"] for r in rows)
+    if (not revised and any(r["neighbor_projections"] for r in rows)
             and stage["neighbor_10pct_injection_bleed_pp"] is None):
         mark(stage, "WARN", "Missing bright-neighbor injection.")
 
@@ -153,12 +164,193 @@ def multiband(stage, key_filters, template):
         mark(stage, "WARN", "All-band SED exceeds the frozen chi-square limit. Stop.")
 
 
+def audit_block_tests(stage, minimum_draws=8192):
+    tests = stage.get("block_null_tests", [])
+    for test in tests:
+        n, b, active = test["draws"], test["occupied_blocks"], test["active_blocks"]
+        exceed, alpha, modes = test["exceedances"], test["alpha"], test["modes"]
+        require(0 <= active <= b and 0 <= exceed <= n and n > 0, "Inconsistent block counts")
+        exact = b <= 14
+        require(test["method"] == ("EXACT" if exact else "MONTE_CARLO")
+                and (n == 2**b if exact else n >= minimum_draws), "Incorrect null enumeration")
+        floor = min(1., math.ldexp(float(modes), -active))
+        p = exceed/n if exact else (exceed+1)/(n+1)
+        adjusted = min(1., modes*p)
+        outcome = "UNDERPOWERED" if floor >= alpha else "PASS" if adjusted < alpha else "FAIL"
+        require(test["minimum_blocks"] == math.floor(math.log2(modes/alpha))+1
+                and all(math.isclose(test[key],v) for key,v in
+                        (("minimum_adjusted_p",floor),("p",p),("adjusted_p",adjusted)))
+                and test["outcome"] == outcome, "Incorrect block-null probabilities or outcome")
+    if any(t["outcome"] == "UNDERPOWERED" for t in tests):
+        require(stage["status"] != "FAIL", "A powerless null test cannot reject a candidate")
+        mark(stage, "UNDERPOWERED", "The attainable adjusted null probability exceeds the acceptance limit.")
+    if stage["status"] == "PASS":
+        require(tests and all(t["outcome"] == "PASS" for t in tests), "Missing passing block-null tests")
+
+
+def clean_history_stable(row):
+    aliases = row.get("alias_weights", [])
+    if not aliases:
+        return False
+    require(len({r["period_hr"] for r in aliases}) == len(aliases), "Duplicate clean-history alias")
+    for key in ("full_weight", "clean_weight"):
+        require(all(0 <= a[key] <= 1 for a in aliases)
+                and math.isclose(math.fsum(a[key] for a in aliases), 1., abs_tol=1e-6),
+                "Unnormalized clean-history alias weights")
+    shift = abs(row["clean_amplitude_pp"] - row["full_amplitude_pp"])
+    error = row.get("amplitude_difference_se_pp")
+    alias_shift = max(abs(a["clean_weight"] - a["full_weight"]) for a in aliases)
+    return ((shift <= .05 * row["full_amplitude_pp"] or (error is not None and shift < error))
+            and alias_shift <= .02 + 1e-12)
+
+
+def predecessor_gate(stage, current=False):
+    history = stage.get("persistence_history")
+    if not history:
+        mark(stage, "WARN", "Missing predecessor coverage and clean-history sensitivity.")
+        return
+    expected, verified = history["expected_checks"], history["verified_checks"]
+    require(0 <= verified <= expected, "Invalid predecessor counts")
+    history["coverage_fraction"] = verified / expected if expected else 0.
+    checks = history["clean_history_checks"]
+    require(len({r["cohort"] for r in checks}) == len(checks), "Duplicate clean-history cohort")
+    tests = [r["block_test"] for r in checks]
+    audit_block_tests(dict(status="WARN", block_null_tests=tests), 16384 if current else 8192)
+    history["clean_history_passed"] = bool(checks) and all(
+        r["block_test"]["outcome"] == "PASS" and r["full_amplitude_pp"] > 0
+        and (clean_history_stable(r) if current else r["clean_amplitude_pp"] >= .90 * r["full_amplitude_pp"])
+        for r in checks)
+    if history["current_saturation_hits"] or history["current_persistence_hits"]:
+        mark(stage, "FAIL", "Current target saturation or persistence.")
+    elif (20 * verified < 19 * expected or not expected
+          or history["prior_saturation_hits"] or history["prior_persistence_hits"]
+          or not history["clean_history_passed"]):
+        mark(stage, "WARN", "Predecessor coverage, prior saturation or clean-history retention needs review.")
+
+
+def morphology_gate(stage, required):
+    """Scale model improvements using the single-PSF baseline on the same pixels."""
+    audit = stage.get("morphology_scene_scaling")
+    if audit is None:
+        if required and stage["status"] == "PASS":
+            mark(stage, "WARN", "Missing required crowded-scene morphology comparison.")
+        return
+    models = audit["alternatives"]
+    require(sorted(r["model"] for r in models) == ["B", "C"], "Expected one blend and one extended model")
+    controls = audit["controls"]
+    require(len({r["control_id"] for r in controls}) == len(controls), "Duplicate morphology control")
+    n = len(controls)
+    audit.update(matched_controls_count=n, min_controls_for_p05=MIN_MORPHOLOGY_CONTROLS,
+                 control_power_sufficient=n >= MIN_MORPHOLOGY_CONTROLS)
+    for region in ("stamp", "core"):
+        baseline = audit[region]
+        require(baseline["baseline_chi2"] >= 0 and baseline["residual_dof"] > 0
+                and baseline["n_effective"] >= 2, "Invalid morphology baseline")
+        baseline["baseline_chi2_nu"] = baseline["baseline_chi2"] / baseline["residual_dof"]
+        for row in models:
+            metric = row[region]
+            require(metric["delta_parameters"] > 0, "Expected a more complex morphology alternative")
+            penalty = metric["delta_parameters"] * math.log(baseline["n_effective"])
+            delta = metric["raw_delta_chi2"]
+            scaled = delta / max(1., baseline["baseline_chi2_nu"])
+            metric.update(scaled_delta_chi2_eff=scaled, raw_delta_bic=delta+penalty,
+                          scaled_delta_bic_eff=scaled+penalty)
+    base = audit["held_out_baseline_core_chi2_nu"]
+    require(base >= 0, "Invalid predictive morphology baseline")
+    supported = []
+    for row in models:
+        model = row["model"]
+        delta = row["held_out_core_delta_chi2"] / max(1., base)
+        scores = []
+        for ctrl in controls:
+            scale = ctrl["baseline_core_chi2_nu"]
+            require(scale >= 0, "Invalid control predictive baseline")
+            scores.append(ctrl[f"model_{model}_held_out_core_delta_chi2"] / max(1., scale))
+        p = (1 + sum(score <= delta for score in scores)) / (n + 1)
+        row.update(scaled_held_out_core_delta_chi2=delta, empirical_tail_p=p,
+                   target_control_percentile=100 * sum(score > delta for score in scores) / n if n else None)
+        if (audit["control_power_sufficient"] and delta < 0 and p < .05
+                and row["core"]["scaled_delta_bic_eff"] < 0 and row["stamp"]["scaled_delta_bic_eff"] < 0
+                and all(row[k] for k in ("same_filter_stable", "cross_filter_stable", "alternate_epsf_stable",
+                                         "geometry_resolved"))):
+            supported.append(model)
+    verdict = "INCONCLUSIVE_PSF_LIMITED"
+    if len(supported) == 1:
+        verdict = "RESOLVED_OR_MARGINAL_BLEND" if supported[0] == "B" else "EXTENDED_NONSTELLAR"
+    elif (not supported and audit["control_power_sufficient"] and audit["point_prediction_stable"]
+          and all(r["core"]["scaled_delta_bic_eff"] > 0 and r["stamp"]["scaled_delta_bic_eff"] > 0
+                  and r["empirical_tail_p"] >= .05 for r in models)):
+        verdict = "POINT_SOURCE"
+    audit["verdict"] = verdict
+    if stage["status"] in {"PASS", "WARN"} and verdict in {"INCONCLUSIVE_PSF_LIMITED", "EXTENDED_NONSTELLAR"}:
+        mark(stage, "WARN", "Crowded-scene morphology does not support a stable point-source interpretation.")
+
+
+def neighbor_leakage_gate(stage, aliases, current=False):
+    if stage["status"] != "PASS" and not current:
+        return
+    constraints = stage.get("neighbor_constraints", [])
+    keys = {(r["neighbor_id"], r["period_hr"]): r for r in constraints}
+    require(len(keys) == len(constraints), "Duplicate neighbor and alias")
+    for row in constraints:
+        coefficient, upper_limit = row["transfer_coeff"], row["neighbor_95pct_ul_pp"]
+        row["actual_induced_leakage_pp"] = None if None in (coefficient, upper_limit) else coefficient * upper_limit
+    if stage["status"] != "PASS":
+        return
+    neighbors = {n["neighbor_id"] for r in stage["per_detector_dia"] for n in r["neighbor_projections"]}
+    required = set(stage.get("required_neighbor_ids", []))
+    merges = stage.get("merged_neighbor_ids", {})
+    require(set(merges.values()) <= required, "Invalid duplicate neighbor mapping")
+    target_amp = stage.get("target_semiamplitude_pp")
+    if (not aliases or target_amp is None or target_amp <= 0
+            or not (neighbors - merges.keys()) <= required
+            or any((n, p) not in keys for n in required for p in aliases)):
+        mark(stage, "WARN", "Missing bright-neighbor limits for one or more retained aliases.")
+    for r in constraints:
+        leakage = r["actual_induced_leakage_pp"]
+        if leakage is None or target_amp is None or leakage >= .10 * target_amp:
+            mark(stage, "WARN", f"{r['neighbor_id']} at {r['period_hr']:.6g} h has insufficient leakage clearance.")
+
+
+def disclose_aliases(stage, current=False):
+    aliases = stage.get("alias_hypotheses", [])
+    columns = ["primary_weight", "strict_mask_weight"]
+    if any("sensitivity_weight" in r for r in aliases):
+        require(all(r.get("sensitivity_weight") is not None for r in aliases),
+                "Incomplete sensitivity alias weights")
+        columns.append("sensitivity_weight")
+    if current:
+        columns.extend(name for name in ("clean_history_weight", "subpixel_corrected_weight")
+                       if any(r.get(name) is not None for r in aliases))
+    require(len({r["period_hr"] for r in aliases}) == len(aliases), "Duplicate alias period")
+    result = [r["period_hr"] for r in aliases if
+              any(r.get(name) is not None and r[name] >= .10 for name in columns)]
+    stage["alias_periods_to_report_hr"] = result
+    if stage["status"] in {"PASS", "WARN"}:
+        for name in columns:
+            weights = [r.get(name) for r in aliases]
+            if None in weights:
+                mark(stage, "WARN", "Incomplete alias weights.")
+            else:
+                require(math.isclose(math.fsum(weights), 1., abs_tol=1e-6), "Unnormalized alias weights")
+        if not result:
+            mark(stage, "WARN", "No alias with reportable conditional weight.")
+
+
 def assess(i, stage, plan):
     """Derive mechanical gates from signed-off stage metrics, never upgrade a warning."""
     require(stage["status"] in {"PASS", "WARN", "UNAVAILABLE", "FAIL"}, "Unexpected stage status")
+    current = plan.get("policy_revision") == POLICY_REVISION
+    if i == 2 and plan.get("schema_version") == "2026.2":
+        audit_block_tests(stage, 16384 if current else 8192)
     require(i != 3 or stage["status"] != "FAIL",
             "Supply DIA measurements. Localization vetoes are computed, never supplied.")
-    if stage["status"] in {"UNAVAILABLE", "FAIL"}:
+    revised = plan.get("policy_revision") in REVISED_POLICIES
+    if revised and i == 4:
+        disclose_aliases(stage, current)
+    if current and i == 3:
+        morphology_gate(stage, plan.get("requires_morphology", False))
+    if stage["status"] in {"UNAVAILABLE", "FAIL", "UNDERPOWERED"}:
         return
     if i == 0:
         discovery = stage.pop("discovery_visit_ids")
@@ -185,9 +377,12 @@ def assess(i, stage, plan):
                 mark(stage, "FAIL", k)
         if not scatter["improved_or_equal"]:
             mark(stage, "FAIL", "Selected detrending increases scatter.")
+        if revised:
+            predecessor_gate(stage, current)
     elif i == 2:
         require(stage["null_test_exceedances"] <= stage["null_test_draws"], "Invalid null counts")
-        if not stage["holdout_exposures"] or stage["null_test_draws"] < 8192:
+        if (not stage["holdout_exposures"] or
+                (plan.get("schema_version") != "2026.2" and stage["null_test_draws"] < 8192)):
             mark(stage, "WARN", "Insufficient holdout or null draws.")
         if not stage["split_window_passed"]:
             mark(stage, "FAIL", "Split-window persistence failed.")
@@ -197,8 +392,8 @@ def assess(i, stage, plan):
             require(rms.get(choice) is not None and rms[choice] < rms["single_frequency"],
                     "Model extension failed the withheld-RMS test")
     elif i == 3:
-        localize(stage)
-    elif i == 4:
+        localize(stage, revised)
+    elif i == 4 and not revised:
         for name in ("primary_weight", "strict_mask_weight"):
             weights = [r[name] for r in stage["alias_hypotheses"]]
             if None in weights:
@@ -216,10 +411,21 @@ def assess(i, stage, plan):
 
 def decide(receipt, plan):
     blockers = [k for k in STAGES if receipt[k]["status"] != "PASS"]
+    revised = plan.get("policy_revision") in REVISED_POLICIES
+    current = plan.get("policy_revision") == POLICY_REVISION
     commit = plan.get("preregistration_commit_sha")
     lock = plan.get("preregistration_file_sha256")
     if any(receipt[STAGES[i]]["status"] == "FAIL" for i in KILL):
         tier, action = "TIER_4_REJECTED", "Archive the rejection and the specific cause."
+    elif (revised and not any(k in CORE_GATES for k in blockers)
+          and (not current or receipt[STAGES[5]]["status"] in {"PASS", "WARN", "UNAVAILABLE"})):
+        classified = not blockers
+        tier = "TIER_1B_CLASSIFIED_DISCOVERY" if classified else "TIER_1A_CONFIRMED_VARIABLE"
+        action = ("Refer the discovery for human review before external release." if classified
+                  else "Refer the confirmed variability for human review with subtype provisional.")
+        return dict(tier=tier, publication_ready=True, classification_ready=classified, blocking_gates=[],
+                    preregistration_commit_sha=commit, preregistration_file_sha256=lock,
+                    recommended_next_action=action)
     elif not blockers:
         tier, action = "TIER_1_CONFIRMED", "Refer for human review before any external release."
     elif (len(blockers) <= 2 and all(k in STAGES[3:6] for k in blockers)
@@ -244,8 +450,17 @@ def read_inputs(root, log):
         return path
 
     plan = decode(checked("run.json").read_text())
-    receipt = dict(schema_version="2026.1", candidate_id=plan["candidate_id"],
+    receipt = dict(schema_version=plan.get("schema_version", "2026.1"), candidate_id=plan["candidate_id"],
                    icrs_coords=plan["icrs_coords"])
+    revised = "policy_revision" in plan
+    if revised:
+        require(plan["policy_revision"] in REVISED_POLICIES and receipt["schema_version"] == "2026.2",
+                "Unsupported verification policy revision")
+        receipt["policy_revision"] = plan["policy_revision"]
+    if plan.get("policy_revision") == POLICY_REVISION:
+        required = plan.get("requires_morphology", False)
+        require(isinstance(required, bool), "requires_morphology must be a frozen boolean")
+        receipt["requires_morphology"] = required
     ledger = checked("progress.sqlite3")
     require(not (root/"progress.sqlite3-wal").exists(), "Use a checkpointed SQLite snapshot")
     with closing(sqlite3.connect(ledger.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
@@ -274,9 +489,15 @@ def read_inputs(root, log):
                         "Stage 2 counts differ from the frozen split")
             assess(i, stage, plan)
             receipt[key] = stage
-            log(key, "succeeded", outcome=stage["status"], evidence=stage["evidence"])
+            if not revised or i != 3:
+                log(key, "succeeded", outcome=stage["status"], evidence=stage["evidence"])
             if (i == 0 and stage["status"] != "PASS") or (i in KILL and stage["status"] == "FAIL"):
                 stop = key
+    if revised and "evidence" in receipt[STAGES[3]]:
+        loc = receipt[STAGES[3]]
+        neighbor_leakage_gate(loc, receipt[STAGES[4]].get("alias_periods_to_report_hr"),
+                              plan["policy_revision"] == POLICY_REVISION)
+        log(STAGES[3], "succeeded", outcome=loc["status"], evidence=loc["evidence"])
     receipt["stage_7_decision"] = decide(receipt, plan)
     return receipt
 
@@ -290,7 +511,29 @@ def summary(receipt):
         s = receipt[k]
         reason = s.get("reason", "").replace("|", " / ").replace("\n", " ")
         lines.append(f"| {k} | {s['status']} | {reason} |")
+    aliases = receipt[STAGES[4]]
+    if aliases.get("alias_periods_to_report_hr"):
+        lines.extend(["", "## Aliases with at least 10% conditional GP weight", ""])
+        for row in aliases["alias_hypotheses"]:
+            if row["period_hr"] in aliases["alias_periods_to_report_hr"]:
+                weights = ", ".join(f"{label} {row[key]:.2%}" for key, label in (
+                    ("primary_weight", "primary"), ("strict_mask_weight", "strict mask"),
+                    ("sensitivity_weight", "sensitivity"), ("clean_history_weight", "clean history"),
+                    ("subpixel_corrected_weight", "subpixel corrected")) if row.get(key) is not None)
+                lines.append(f"- {row['period_hr']:.8f} h · {weights}")
     loc = receipt[STAGES[3]]
+    if audit := loc.get("morphology_scene_scaling"):
+        lines.extend(["", "## Crowded-scene morphology", "", audit["verdict"], "",
+                      f"Single-point reduced χ² {audit['stamp']['baseline_chi2_nu']:.3f} in the stamp "
+                      f"and {audit['core']['baseline_chi2_nu']:.3f} in the core.",
+                      f"Matched controls {audit['matched_controls_count']} of at least {audit['min_controls_for_p05']} required.",
+                      "", "| Model | Stamp ΔBIC raw / scaled | Core ΔBIC raw / scaled | Scaled held-out core Δχ² | Empirical p |",
+                      "| --- | ---: | ---: | ---: | ---: |"])
+        for row in audit["alternatives"]:
+            stamp, core = row["stamp"], row["core"]
+            lines.append(f"| {row['model']} | {stamp['raw_delta_bic']:.3f} / {stamp['scaled_delta_bic_eff']:.3f} | "
+                         f"{core['raw_delta_bic']:.3f} / {core['scaled_delta_bic_eff']:.3f} | "
+                         f"{row['scaled_held_out_core_delta_chi2']:.3f} | {row['empirical_tail_p']:.4f} |")
     if "per_detector_dia" in loc:
         lines.extend(["", "## Difference centroids", ""])
         for row in loc["per_detector_dia"] + ([loc["cross_detector_dia_to_dia"]]
@@ -316,7 +559,7 @@ def verify(root, out):
     require(not out.is_relative_to(root), "Use a separate output directory")
     out.mkdir(parents=True, exist_ok=False)
     ledger = out / "progress.sqlite3"
-    with progress_run(ledger, "roman-verification-2026.1") as log:
+    with progress_run(ledger, "roman-verification") as log:
         log("validator", "started", image=os.getenv("ROMAN_VALIDATOR_DIGEST"),
             code_sha256=digest(Path(__file__)))
         schema = decode(SCHEMA.read_text())

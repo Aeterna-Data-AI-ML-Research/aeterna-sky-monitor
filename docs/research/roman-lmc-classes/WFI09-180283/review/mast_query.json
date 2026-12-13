@@ -1,0 +1,50 @@
+[
+  {
+    "utc": "2026-12-12T14:17:55.472338+00:00",
+    "collection": "HST",
+    "query": "SELECT TOP 10000 * FROM ivoa.obscore WHERE 1=INTERSECTS(s_region,CIRCLE('ICRS',80.24307168737056,-69.22948787725444,0.00005556)) AND obs_collection='HST'",
+    "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync",
+    "http": 400,
+    "error": "HTTPError: 400 Client Error: Bad Request for url: https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+10000+%2A+FROM+ivo"
+  },
+  {
+    "utc": "2026-12-12T14:17:56.322710+00:00",
+    "collection": "HST",
+    "query": "SELECT TOP 10000 * FROM ivoa.obscore WHERE 1=CONTAINS(POINT('ICRS',s_ra,s_dec),CIRCLE('ICRS',80.24307168737056,-69.22948787725444,0.12)) AND obs_collection='HST'",
+    "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync",
+    "error": "ReadTimeout: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Read timed out. (read timeout=65)"
+  },
+  {
+    "utc": "2026-12-12T14:19:02.054201+00:00",
+    "collection": "HST",
+    "query": "SELECT TOP 10000 * FROM ivoa.obscore WHERE s_ra BETWEEN 79.89307168737056 AND 80.59307168737055 AND s_dec BETWEEN -69.34948787725445 AND -69.10948787725444 AND obs_collection='HST'",
+    "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync",
+    "http": 200,
+    "count": 499,
+    "sha256": "d77da8cae67b6c0ba400fa1895006df296414594e4dfceb151dcc4c4ba1f1af1"
+  },
+  {
+    "utc": "2026-12-12T14:19:04.838211+00:00",
+    "collection": "JWST",
+    "query": "SELECT TOP 10000 * FROM ivoa.obscore WHERE 1=INTERSECTS(s_region,CIRCLE('ICRS',80.24307168737056,-69.22948787725444,0.00005556)) AND obs_collection='JWST'",
+    "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync",
+    "http": 400,
+    "error": "HTTPError: 400 Client Error: Bad Request for url: https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+10000+%2A+FROM+ivo"
+  },
+  {
+    "utc": "2026-12-12T14:19:05.673064+00:00",
+    "collection": "JWST",
+    "query": "SELECT TOP 10000 * FROM ivoa.obscore WHERE 1=CONTAINS(POINT('ICRS',s_ra,s_dec),CIRCLE('ICRS',80.24307168737056,-69.22948787725444,0.12)) AND obs_collection='JWST'",
+    "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync",
+    "error": "ReadTimeout: HTTPSConnectionPool(host='mast.stsci.edu', port=443): Read timed out. (read timeout=65)"
+  },
+  {
+    "utc": "2026-12-12T14:20:11.372193+00:00",
+    "collection": "JWST",
+    "query": "SELECT TOP 10000 * FROM ivoa.obscore WHERE s_ra BETWEEN 79.89307168737056 AND 80.59307168737055 AND s_dec BETWEEN -69.34948787725445 AND -69.10948787725444 AND obs_collection='JWST'",
+    "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync",
+    "http": 200,
+    "count": 58,
+    "sha256": "096ff9fbb1200a6dcbb897dd9301d88a7723ee7912a119bec3069304c2722a8f"
+  }
+]

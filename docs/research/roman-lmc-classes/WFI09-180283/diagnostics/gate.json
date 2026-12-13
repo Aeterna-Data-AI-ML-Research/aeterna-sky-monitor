@@ -1,0 +1,35 @@
+{
+  "target": "WFI09-180283",
+  "visits": {
+    "WFI08": 129,
+    "WFI09": 569
+  },
+  "checks": {
+    "direct_DIA_lt_0p10_px": false,
+    "color_sigma_le_half_review": false,
+    "abs_color_over_error_gt_3": false,
+    "F062_snr_ge_3_both_masks": true
+  },
+  "direct_DIA_px": 0.17684670997008897,
+  "direct_DIA_radial_se_px": 0.08552129804027521,
+  "previous_color_error_mag": 0.37448924068918704,
+  "half_error_mag": 0.18724462034459352,
+  "new_color": {
+    "color_ab": -0.6897307558369548,
+    "error_mag": 0.4004728285403231,
+    "abs_z": 1.7222910187214027,
+    "flux_z": 1.431911410113659,
+    "both_single_dither": true
+  },
+  "F062_snr": 3.978989440104171,
+  "F062_all_good_core_snr": 3.969892196162938,
+  "status": "retain candidate",
+  "scope": "Retrospective two-epoch diagnostics only. No automatic confirmation, publication or novelty claim.",
+  "future_epoch": {
+    "commit": "941be4a",
+    "sha256": "22c650653b8b6ece5b4480f97041f5f74c7c80062308d4a104d77a0f24d6056b",
+    "verified_input_hashes": 8,
+    "hypotheses": 6,
+    "applied": false
+  }
+}

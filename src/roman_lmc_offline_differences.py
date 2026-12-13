@@ -124,18 +124,46 @@ def fit_difference(high,low,sign):
     return fit,uncertainty,signal,variance,valid,chi
 
 
-def localize(stamps,high,low,sign,pixels,source,neighbors,psf):
+def pixel_audit(stamp, positions, epoch, group, usable):
+    from roman_datamodels.dqflags import pixel
+    record = dict(index=int(epoch),group='high' if group==0 else 'low',used=usable)
+    if stamp is None or not np.isfinite(positions).all():
+        return dict(record,mask_status='missing_stamp_or_position')
+    image,error,dq,origin = stamp
+    q = positions-origin
+    yy,xx = np.indices(image.shape)
+    target = np.hypot(xx-q[0,0],yy-q[0,1])<=2
+    neighbor = np.zeros(image.shape,dtype=bool)
+    for x,y in q[1:]:
+        neighbor |= np.hypot(xx-x,yy-y)<=2
+    saturated = (dq & int(pixel.SATURATED))!=0
+    invalid = (dq!=0)|~np.isfinite(image)|~np.isfinite(error)|(error<=0)
+    return dict(record,mask_status='measured',saturated_pixels=int(saturated.sum()),
+                target_core_saturated_pixels=int((target&saturated).sum()),
+                target_core_masked_pixels=int((target&invalid).sum()),
+                neighbor_core_masked_pixels=int((neighbor&invalid).sum()),
+                neighbor_core_saturated_pixels=int((neighbor&saturated).sum()),
+                modeled_neighbors=len(q)-1)
+
+
+def localize(stamps,high,low,sign,pixels,source,neighbors,psf,*,audit_pixels=False):
     frames=[]
+    masks=[]
     sources=[source,*neighbors]
     factor=pixels['factor']
     for group,visits in enumerate((high,low)):
         for epoch in sorted(visits):
-            if int(epoch) in stamps:
-                frame=native_inputs(stamps[int(epoch)],pixels['centers'][epoch,sources],psf,factor[epoch])
-                if frame is not None:
-                    frames.append((group,frame))
+            stamp=stamps.get(int(epoch))
+            positions=pixels['centers'][epoch,sources]
+            frame=native_inputs(stamp,positions,psf,factor[epoch]) if stamp is not None else None
+            if frame is not None:
+                frames.append((group,frame))
+            if audit_pixels:
+                masks.append(pixel_audit(stamp,positions,epoch,group,frame is not None))
     counts=[sum(group==i for group,_ in frames) for i in (0,1)]
     result=dict(high_visits=counts[0],low_visits=counts[1],status=STATES[3])
+    if audit_pixels:
+        result['visit_masks']=masks
     if min(counts)<3:
         return result,None
     design=np.vstack([f[-2] for _,f in frames])
@@ -168,6 +196,10 @@ def localize(stamps,high,low,sign,pixels,source,neighbors,psf):
                   source_ids=sources,contrasts=fits.tolist(),uncertainties=err[:size].tolist(),
                   significance=score.tolist(),temporal_split_significance=split,
                   target_apparent_dipole_pixels=float(drift),reduced_chi2=chi)
+    if audit_pixels:
+        # T(x-dx,y-dy) has first derivatives -dx*dT/dx and -dy*dT/dy.
+        offset = -fit[size:size+2]/fits[0] if abs(fits[0])>1e-15 else None
+        result['signed_target_dipole_px']=offset.tolist() if offset is not None else None
     return result,dict(difference=img,variance=var,valid=good)
 
 

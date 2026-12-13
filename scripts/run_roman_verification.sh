@@ -2,10 +2,10 @@
 # Build once. Only the validator and protocol are included, never the science archive.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-image=roman-verification:2026.1
+image=roman-verification:2026.2
 if [[ ${1:-} == build ]]; then
     COPYFILE_DISABLE=1 tar --format=ustar -cf - docs/protocols/{Dockerfile,requirements.txt,gate_schema.json} \
-        src/{progress,roman_verification}.py tests/test_roman_verification.py |
+        src/{progress,roman_verification,roman_block_null}.py tests/test_roman_verification.py |
         docker build --file docs/protocols/Dockerfile -t "$image" -
     exit
 fi

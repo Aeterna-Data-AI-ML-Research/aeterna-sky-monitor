@@ -55,7 +55,7 @@
       </div>
       <div class="article-summary">
         <div class="article-summary-copy">
-          <p><strong>Status</strong> · Independently repeated periodic signal. The v2026.2.1 verification receipt classifies WFI01-820 as <strong>Tier 3 (exploratory)</strong> because the upper limits on neighbor contamination remain inconclusive. The colors and waveform favor a δ Scuti-like pulsator. The exact period, subtype, and LMC membership remain open.</p>
+          <p><strong>Status</strong> · <strong>Tier 3 (exploratory)</strong> in the <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json">v2026.2.1 receipt for run <code>20261212T174900Z-policy</code></a>. The periodic signal repeated independently, and its phased difference-image centroid is consistent with the target. Stage 3 remains a warning. The saturated giant OGLE-LMC-LPV-45339 has no wing leakage bound supported by both empirical PSFs, and source 931 exceeds the leakage budget at both aliases. Stage 3 blocks Tier 1A. Stage 5 remains open for subtype classification. <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-SHA256SUMS">Verification SHA-256 manifest</a></p>
 <div class="article-table" role="region" aria-label="Measurements" tabindex="0">
 <table>
 <thead>
@@ -70,8 +70,12 @@
 <td>RA 80.374084443°, Dec −69.532266847°</td>
 </tr>
 <tr>
-<td>F146 period from 646 visits</td>
-<td><strong>1.59982 h</strong> or <strong>1.59142 h</strong>. After subpixel correction, the two aliases carry 59.81% and 40.16% conditional weight.</td>
+<td>Verified F146 visits</td>
+<td>646 total. 242 discovery and 404 holdout visits (114 sealed independent plus 290 additional late visits).</td>
+</tr>
+<tr>
+<td>F146 period aliases across 12.6 days</td>
+<td><strong>1.5998245 h</strong> and <strong>1.5914158 h</strong>. Their conditional GP alias weights are 76.83% and 23.10% in the primary fit, and 59.81% and 40.16% after subpixel correction.</td>
 </tr>
 <tr>
 <td>Flux semiamplitude</td>
@@ -79,7 +83,7 @@
 </tr>
 <tr>
 <td>Phased difference-image centroid</td>
-<td>Offset of 0.030 native pixels (3.3 mas) from the target centroid.</td>
+<td>Offset of 0.030 native pixels (3.3 mas) from the target centroid, with 2D p = 0.926.</td>
 </tr>
 <tr>
 <td>Correlated-noise comparison</td>
@@ -91,18 +95,19 @@
 </tr>
 <tr>
 <td>Catalog checks</td>
-<td>Zero matches within 2 arcsec in 25 catalog checks.</td>
+<td>Zero known variable matches within 2.0″ across 25 catalog checks. No catalog period matches the photometric or doubled period within 5.0″.</td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>The locked 1.59096-hour waveform repeated in 114 usable visits held out of the original search (p = 1.22 × 10⁻⁴). The 646-visit audit found two plausible periods because the roughly 12.6-day gap leaves the number of elapsed cycles uncertain. A separate 290-visit test of the weak 1.249-hour feature gave 0.18 ± 0.15 pp (p = 0.186) after correcting for frame gain and neighbor 806. The secondary period remains unconfirmed.</p>
+<p><strong>Nearby catalog sources</strong> · OGLE-LMC-LPV-45339 lies 2.76″ northeast. OGLE classifies it as an oxygen-rich AGB OSARG and lists a 72.06-day primary period with an I-band amplitude of 0.070 mag. The current OGLE table gives intensity-mean I = 14.292 mag and V = 16.749 mag. The archived VizieR row gives I = 14.259 mag. The 12.6-day Roman gap spans about 17.5% of the primary cycle, so the giant’s brightness can change the PSF-wing baseline across epochs. The archived SIMBAD cone also contains OGLE J052130.48-693156.9 (<code>Be?</code>), a distinct source at 3.744″ (about 34 WFI pixels), beyond the 2.0″ association radius. <a href="https://www.astrouw.edu.pl/ogle/ogle3/OIII-CVS/lmc/lpv/ident.dat">OGLE identification table</a> · <a href="https://www.astrouw.edu.pl/ogle/ogle3/OIII-CVS/lmc/lpv/OSARGs.dat">OGLE OSARG parameters</a></p>
 <h2 id="files">Files</h2>
 <ul>
 <li><a href="../../../docs/discoveries/variable-stars/wfi01-820/files/card_WFI01_820.png">F146 finder image and phase-folded light curve</a></li>
 <li><a href="../../../docs/discoveries/variable-stars/wfi01-820/files/measurements.json">Original source measurements and follow-up results</a></li>
 <li><a href="../../../docs/discoveries/variable-stars/wfi01-820/files/light_curves.csv">F146 light curves for both follow-up samples</a></li>
-<li><a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json">Validated v2026.2.1 gate receipt</a></li>
+<li><a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json">Validated v2026.2.1 gate receipt for 20261212T174900Z-policy</a></li>
 <li><a href="../../../docs/discoveries/variable-stars/wfi01-820/files/detector-history.csv">646-visit detector history</a></li>
 <li><a href="../../../docs/discoveries/variable-stars/wfi01-820/files/psf-wing-injections.csv">Native-pixel PSF wing injection results</a></li>
 <li><a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-SHA256SUMS">SHA-256 checksums for the verification downloads</a></li>
@@ -120,8 +125,8 @@
 <p><strong>Keywords</strong> · Variable stars — Delta Scuti variable stars — Large Magellanic Cloud — Space telescopes — Time series analysis — Photometry</p>
 <h3 id="abstract">Abstract</h3>
 <p>We report an independently repeated short-period signal near WFI01-820, a candidate variable at (α, δ) ICRS = (80.374084443°, −69.532266847°) in the Large Magellanic Cloud (LMC) field. After excluding all 338 F146 exposures requested in the original Dataset M (Program 1018) search, we locked a schedule of 118 previously unused visits on 2026 November 30. In 114 usable measurements spanning 15.55 hr, the predeclared 1.59095854 hr waveform repeats at a semiamplitude of 4.16 ± 0.27 percentage points (pp) using a 34-star comparison ensemble (4.24 ± 0.26 pp before ensemble normalization). The fixed-period sign-flip test gave p = 1.22 × 10⁻⁴. Odd and even minima at twice the trial period agree within uncertainty (−0.76 ± 0.93 pp).</p>
-<p>A joint 646-visit audit on barycentric mid-exposure timestamps favors a periodic model over a Matérn-3/2 noise-only model by Δ(2 ln L) = 164.41. Two cycle counts across the roughly 12.6-day baseline remain viable, giving periods of 1.5998245 and 1.5914158 hr and conditional weights of 59.81% and 40.16% after subpixel correction. The phased difference-image centroid lies 0.030 native pixels (3.3 mas) from WFI01-820. Detector history coverage was 99.43%, with zero observed saturation or persistence flags in the tested target pixels. Empirical PSF wing fits leave contamination from the nearby saturated giant and other companions insufficiently bounded. The v2026.2.1 receipt therefore retains Tier 3 (exploratory).</p>
-<p>The 25 catalog checks returned zero matches within 2.0″. Four Dataset Q bands (Program 1006) give a blue optical-to-near-infrared slope (F106 − F213 = −1.38 ± 0.19 AB mag). Synthetic Wesenheit magnitudes of 19.58–19.98 mag are compatible with the tested LMC δ Scuti ridges. Single-exposure F106 coverage and the incomplete phase and scene error budget leave both subtype and LMC membership open. A 290-visit test of the weak 1.249 hr signal gave 0.18 ± 0.15 pp (p = 0.186) after correcting for frame gain and neighbor 806, leaving the secondary period unconfirmed.</p>
+<p>A joint audit of 242 discovery and 404 holdout visits on barycentric mid-exposure timestamps favors a periodic model over a Matérn-3/2 noise-only model by Δ(2 ln L) = 164.41. Two cycle counts across the roughly 12.6-day baseline remain viable, giving periods of 1.5998245 and 1.5914158 hr and conditional GP alias weights of 59.81% and 40.16% after subpixel correction. The phased difference-image centroid lies 0.030 native pixels (3.3 mas) from WFI01-820. Detector history coverage was 99.43%, with zero observed saturation or persistence flags in the tested target pixels. Stage 3 remains a warning because the saturated giant lacks a wing bound supported by both empirical PSFs and the bound for companion 931 exceeds the leakage budget. The <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json">v2026.2.1 receipt for run <code>20261212T174900Z-policy</code></a> retains Tier 3 (exploratory).</p>
+<p>The 25 catalog checks returned zero known variable matches within 2.0″. Four Dataset Q bands (Program 1006) give a blue optical-to-near-infrared slope (F106 − F213 = −1.38 ± 0.19 AB mag). Synthetic Wesenheit magnitudes of 19.58–19.98 mag are compatible with the tested LMC δ Scuti ridges. Single-exposure F106 coverage and the incomplete phase and scene error budget leave both subtype and LMC membership open. A 290-visit test of the weak 1.249 hr signal gave 0.18 ± 0.15 pp (p = 0.186) after correcting for frame gain and neighbor 806, leaving the secondary period unconfirmed.</p>
 <h3 id="1-introduction">1. Introduction</h3>
 <p>Long-baseline ground-based monitoring by the Optical Gravitational Lensing Experiment (OGLE; Soszyński et al. 2023), MACHO, EROS-2 (Kim et al. 2014), and the VISTA survey of the Magellanic Clouds (VMC), supplemented by all-sky photometry from Gaia Data Release 3 (DR3; Gaia Collaboration et al. 2023), has produced comprehensive catalogs of short-period pulsators and eclipsing binaries across the Large Magellanic Cloud (LMC), including 15,256 cataloged δ Scuti stars in OGLE-IV alone. Even so, crowded fields in the LMC bar harbor significant blind spots within 1″–3″ of bright evolved red giants and long-period variables (LPVs). Under typical 1.0″–1.5″ ground-based seeing, a 20th-magnitude variable star situated ~2.5″–3.0″ from a luminous AGB or RGB star can lie in the point-spread function (PSF) halo of the bright neighbor. Crowding can also reduce the completeness of Gaia astrometry and photometry in dense scenes.</p>
 <p>The Wide Field Instrument (WFI) aboard the Nancy Grace Roman Space Telescope provides native images of such crowded scenes across a wide near-infrared and optical bandpass (F062–F213, 0.62–2.13 μm) at a native pixel scale of 0.11″ pixel⁻¹. During commissioning in November 2026, Roman executed high-cadence wideband F146 (0.93–2.00 μm) time-series observations (Dataset M) and eight-filter multiband imaging (Dataset Q) toward the LMC. An initial variability search on detector WFI01 identified a strong 1.59096 hr periodic candidate, WFI01-820, at (α, δ) ICRS = (80.374084443°, −69.532266847°) (05h 21m 29.780s, −69°31′56.16″). Here we present an out-of-sample confirmation and physical characterization of WFI01-820 using previously untouched commissioning exposures, multi-detector multiband photometry, 25-catalog astrometric vetting, synthetic LMC Period–Luminosity modeling, and prewhitened secondary-mode completeness tests.</p>
@@ -241,8 +246,8 @@
 <tr>
 <td>OGLE-III LMC Collections (8 tables)</td>
 <td>0</td>
-<td>OGLE-LMC-LPV-45339 at 2.76″</td>
-<td>Long-period variable (P = 72.06, 73.88, 109.25 d)</td>
+<td>OGLE-LMC-LPV-45339 at 2.76″ NE</td>
+<td>Oxygen-rich AGB OSARG (P = 72.06, 73.88, 109.25 d)</td>
 </tr>
 <tr>
 <td>Gaia DR3 gaia_source (epoch-projected)</td>
@@ -263,6 +268,12 @@
 <td>Same LPV neighbor (P = 72.809513 d)</td>
 </tr>
 <tr>
+<td>SIMBAD context</td>
+<td>0</td>
+<td>OGLE J052130.48-693156.9 at 3.744″</td>
+<td><code>Be?</code> candidate, about 34 WFI pixels from WFI01-820</td>
+</tr>
+<tr>
 <td>MACHO / ASAS-SN</td>
 <td>0</td>
 <td>None within 2.0″</td>
@@ -277,7 +288,8 @@
 </tbody>
 </table>
 </div>
-<p>Table 2 confirms that WFI01-820 has zero cataloged counterparts within 2.0″ and zero matching short periods within 5.0″. The nearby sources show that the object lies in a crowded scene: WFI01-820 sits 2.51″ from Gaia DR3 4657986350039991936 and 2.76″–2.82″ from the luminous evolved long-period variable OGLE-LMC-LPV-45339 (EROS-2 lm0012m17224), alongside three faint scene neighbors modeled inside our Dataset Q stamps. At this separation, ground-based photometry can be affected by the wings of a bright giant’s PSF. Roman's 0.11″ pixel⁻¹ focal plane separates OGLE-LMC-LPV-45339 by 25.1 native pixels from WFI01-820 (and by at least 2.75″ from all three modeled close scene stars, none of which favored the 1.591 hr model in Table 1).</p>
+<p>Stage 6 records zero known variable matches within 2.0″ and no published period matching the Roman photometric or doubled period within 5.0″. The nearest Gaia DR3 catalog source is 4657986350039991936 at 2.51″. The OGLE identification table classifies OGLE-LMC-LPV-45339 as an oxygen-rich AGB OSARG. The current OGLE parameter table gives intensity-mean I = 14.292 mag, V = 16.749 mag, a primary period of 72.06 days, and a catalog I-band amplitude of 0.070 mag. The VizieR row in the <code>20261212T034700Z</code> catalog archive gives I = 14.259 mag. OGLE documents a 2011 I-band correction. The Roman 12.6-day gap spans about 17.5% of the giant’s primary cycle, so its flux can contribute an epoch-dependent wing background. The historical optical ephemeris supplies context for that variability. An F146 leakage bound at the Roman aliases requires measurements from the Roman epochs. <a href="https://www.astrouw.edu.pl/ogle/ogle3/OIII-CVS/lmc/lpv/">OGLE catalog documentation</a> · <a href="https://www.astrouw.edu.pl/ogle/ogle3/OIII-CVS/lmc/lpv/OSARGs.dat">OGLE OSARG parameters</a></p>
+<p>The raw SIMBAD cone also returned the distinct source OGLE J052130.48-693156.9 at 3.744″ with type <code>Be?</code>. The Stage 6 assessment retains it in the context cone, beyond the 2.0″ association radius, and its type falls outside the variable-record whitelist.</p>
 <h3 id="5-multiband-spectral-slope-and-lmc-periodluminosity-test">5. Multiband Spectral Slope and LMC Period–Luminosity Test</h3>
 <h4 id="51-dataset-q-fluxes-and-temperature-constraints">5.1 Dataset Q Fluxes and Temperature Constraints</h4>
 <p>Combining the qualified WFI11 and WFI01 cutouts yields four multiband detections above 3σ (Table 3, Panel A). In F062, WFI11 provides a 3.09σ detection (27.82 ± 9.00 μJy, AB = 20.289 ± 0.351 mag), and two DQ-flagged core pixels prevented a measured flux in the WFI01 retry stamp. In F213, independent extractions on WFI11 (4.94 ± 0.55 μJy) and WFI01 (6.22 ± 1.12 μJy) agree within 1.03 combined standard errors, combining to 5.58 ± 0.64 μJy (AB = 22.034 ± 0.125 mag). In F158, the PSF-subtracted weighted 3-pixel scene aperture gives 15.18 ± 2.67 μJy, while an independent 3–4 to 6 pixel growth-curve aperture check yields 11.05 ± 1.51 μJy (a 1.35σ difference retained explicitly in our sensitivity budget).</p>
@@ -495,9 +507,9 @@
 <p>We trained first-order subpixel harmonics outside each chronological test window, leaving a 30-minute buffer on either side. The correction reduced residual RMS from 1.718 to 1.432 pp and from 1.778 to 1.582 pp. The respective semiamplitudes changed from 4.181 to 4.131 pp and from 4.332 to 4.372 pp. No alerts survived trials correction in 99 evaluable comparison-star tests at P, 2P, or the cadence diagnostic.</p>
 <h4 id="73-difference-images-and-psf-wing-contamination">7.3 Difference images and PSF wing contamination</h4>
 <p>The phased difference-image centroid was 0.030 native pixels from the static target centroid (2D p = 0.926). Native-pixel injections then tested the response to hypothetical 10% neighbor variations using two empirical PSFs and fixed aperture and sky masks. For saturated OGLE-LMC-LPV-45339, 25.1 px from WFI01-820, 18 usable PSF-by-visit fits gave 2.71 pp median induced leakage and 3.77 pp maximum. These injections measure the response to an assumed variation.</p>
-<p>A separate wing fit measured neighbor variability at both retained aliases using unsaturated, unflagged pixels in 404 late visits. One empirical PSF gave the giant a 95% semiamplitude upper limit of 7.90–8.12 pp, equivalent to a conditional 2.71–2.79 pp leakage limit at the target. The other PSF could not establish a reliable flux scale. For source 931, the more conservative fit gave a target leakage limit of 0.432–0.433 pp, just above the 0.411 pp budget. Sources 833, 871, and 930 also lacked usable limits from both PSFs. These bounds leave the extent of neighbor contamination unresolved. The phased centroid passes, and Stage 3 remains a warning.</p>
+<p>A separate wing fit used unsaturated, unflagged pixels in 404 late visits. One empirical PSF gave the giant a 95% semiamplitude upper limit of 7.90–8.12 pp, equivalent to a conditional 2.71–2.79 pp leakage limit at the target. The other PSF lacked a reliable flux scale, so the receipt leaves the giant’s leakage bound blank at both aliases. The conservative bounds for source 931 are 0.433201 pp at 1.5998245 hr and 0.432001 pp at 1.5914158 hr, both above the 0.410668 pp budget. Sources 833, 871, and 930 also lack the required leakage clearance at both aliases. The phased centroid passes its consistency test, and Stage 3 remains a warning.</p>
 <h4 id="74-multiband-uncertainty-and-verification-decision">7.4 Multiband uncertainty and verification decision</h4>
-<p>Dataset Q supplies one usable F106 exposure and two F213 exposures. With archived diagonal errors, the four bands give χ² = 94.99 for three degrees of freedom against a flat AB spectrum. Tested cool templates fit poorly under the stated extinction assumptions. The non-simultaneous exposures and incomplete joint phase and scene uncertainty keep the subtype and LMC membership provisional. The verification receipt records passes for provenance, detector hygiene, independent repeat, correlated-noise timing, and catalog vetting. The unresolved blend constraint leaves WFI01-820 at Tier 3 (exploratory).</p>
+<p>Dataset Q supplies one usable F106 exposure and two F213 exposures. With archived diagonal errors, the four bands give χ² = 94.99 for three degrees of freedom against a flat AB spectrum. Tested cool templates fit poorly under the stated extinction assumptions. The non-simultaneous exposures and incomplete joint phase and scene uncertainty keep the subtype and LMC membership provisional. Run <code>20261212T174900Z-policy</code> records Stage 0 PASS, Stage 1 PASS, Stage 2 PASS, Stage 3 WARN, Stage 4 PASS, Stage 5 UNAVAILABLE, and Stage 6 PASS. Stage 3 blocks Tier 1A. Stage 5 limits classification. The receipt records <code>TIER_3_EXPLORATORY</code>. <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json">Gate receipt</a> · <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-SHA256SUMS">SHA-256 manifest</a></p>
 <h3 id="8-conclusions">8. Conclusions</h3>
 <ol>
 <li>The photometric signal repeated at the locked 1.59096 hr trial period in the 114-visit holdout. The joint analysis leaves two candidate periods near 1.60 hr. The difference centroid is consistent with WFI01-820, and the upper bounds on neighbor leakage leave source attribution open.</li>
@@ -505,7 +517,7 @@
 <li>Operational guidelines for Roman cutout follow-up: Five-minute cadence thinning reduced Dataset M archive byte-range traffic to 1.21 GB without losing phase resolution across 12 orbital bins, while larger Dataset Q cutouts of 481 × 481 pixels provided more local reference stars for this source.</li>
 </ol>
 <h3 id="data-and-code-availability">Data and Code Availability</h3>
-<p>Roman WFI Level 2 commissioning exposures are publicly available through <a href="https://mast.stsci.edu/">MAST</a> as part of <a href="https://roman-docs.stsci.edu/roman-news-hub/roman-commissioning-datasets">Datasets M and Q</a> (program IDs 1018 and 1006). The <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/measurements.json">derived measurements</a> and <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/light_curves.csv">F146 light curves</a> are published with this manuscript. The original SQLite analysis records cover runs 78–97. The <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json">v2026.2.1 gate receipt</a>, <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/detector-history.csv">detector history</a>, and <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/psf-wing-injections.csv">wing injection results</a> accompany the verification update. The checksum-verified working archives contain cutout receipts, source photometry, catalog queries, period–luminosity comparisons, and injection results. The <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables">repository</a> holds the manuscript and the published derived data. Analysis used a pinned Docker image with a 1.5-CPU limit, 2 GiB memory and memory-plus-swap limits, and one numerical thread. The offline stages ran with networking disabled.</p>
+<p>Roman WFI Level 2 commissioning exposures are publicly available through <a href="https://mast.stsci.edu/">MAST</a> as part of <a href="https://roman-docs.stsci.edu/roman-news-hub/roman-commissioning-datasets">Datasets M and Q</a> (program IDs 1018 and 1006). The <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/measurements.json">derived measurements</a> and <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/light_curves.csv">F146 light curves</a> are published with this manuscript. The original SQLite analysis records cover runs 78–97. The v2026.2.1 verification update uses run <code>20261212T174900Z-policy</code>. The checksum-verified working archives contain cutout receipts, source photometry, catalog queries, period–luminosity comparisons, and injection results. Analysis used a pinned Docker image with a 1.5-CPU limit, 2 GiB memory and memory-plus-swap limits, and one numerical thread. The offline stages ran with networking disabled. <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json">Gate receipt</a> · <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/verification-SHA256SUMS">SHA-256 manifest</a> · <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/detector-history.csv">Detector history</a> · <a href="../../../docs/discoveries/variable-stars/wfi01-820/files/psf-wing-injections.csv">Wing injection results</a></p>
 <h3 id="references">References</h3>
 <ul>
 <li><a href="https://doi.org/10.1086/167900">Cardelli, Clayton, &amp; Mathis (1989), ApJ, 345, 245</a></li>
@@ -517,6 +529,7 @@
 </ul>
 <h3 id="revision-log">Revision Log</h3>
 <ul>
+<li><strong>v2.1 (2026-12-13)</strong> · Identified the archived policy run and exact Stage 3 leakage limits, and distinguished the current OGLE table from the archived VizieR row in the neighbor context.</li>
 <li><strong>v2 (2026-12-12)</strong> · Added the 646-visit barycentric timing audit, both cycle-count aliases, the difference-image centroid, detector history, subpixel checks, and empirical PSF wing limits. Recorded the Tier 3 disposition and clarified the single-exposure F106 and multiband uncertainty limits.</li>
 <li><strong>v1 (2026-12-12)</strong> · Initial 114-visit timing repeat, 25-catalog audit, four-band Dataset Q photometry, Wesenheit analysis, and 290-visit secondary-mode follow-up.</li>
 </ul>

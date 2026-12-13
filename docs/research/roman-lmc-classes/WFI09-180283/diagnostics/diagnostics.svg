@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 438" role="img" aria-labelledby="t d">
+<title id="t">WFI09-180283 • Two-epoch evidence</title>
+<desc id="d">WFI08 offset compared with the two neighbor directions, uncertainty in each band and GP timescale probabilities.</desc>
+<rect width="1180" height="438" fill="#ffffff"/>
+<g font-family="DejaVu Sans, Arial, sans-serif" fill="#172f49">
+<text x="26" y="36" text-anchor="start" font-size="23" font-weight="700" fill="#172f49">WFI09-180283   /   Two-epoch diagnostics</text>
+<text x="26" y="81" text-anchor="start" font-size="17" font-weight="700" fill="#172f49">WFI08 centroid offset</text>
+<text x="398" y="81" text-anchor="start" font-size="17" font-weight="700" fill="#172f49">Dataset Q uncertainty</text>
+<text x="795" y="81" text-anchor="start" font-size="17" font-weight="700" fill="#172f49">GP correlation time</text>
+<text x="26" y="105" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">Variable minus static • native pixels</text>
+<text x="398" y="105" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">Approximate standard error • AB mag</text>
+<text x="795" y="105" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">Posterior mass per log-spaced grid point</text>
+<path d="M375,62 L375,410" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<path d="M771,62 L771,410" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<path d="M89.0,132 L89.0,368" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<path d="M74,355.0 L314,355.0" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="89.0" y="386" text-anchor="middle" font-size="12" font-weight="400" fill="#172f49">-0.3</text>
+<text x="59" y="359.0" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">-0.3</text>
+<path d="M194,132 L194,368" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<path d="M74,250 L314,250" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="194" y="386" text-anchor="middle" font-size="12" font-weight="400" fill="#172f49">0</text>
+<text x="59" y="254" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">0</text>
+<path d="M299.0,132 L299.0,368" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<path d="M74,145.0 L314,145.0" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="299.0" y="386" text-anchor="middle" font-size="12" font-weight="400" fill="#172f49">0.3</text>
+<text x="59" y="149.0" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">0.3</text>
+<text x="324" y="255" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">x</text>
+<text x="202" y="132" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">y</text>
+<path d="M194,250 L102.85433644751348,283.18837169215936" fill="none" stroke="#ac4528" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="86.88035417542821" y="293.00489044233166" text-anchor="middle" font-size="13" font-weight="400" fill="#ac4528">near</text>
+<path d="M194,250 L140.3468299009118,169.1894973514067" fill="none" stroke="#ac4528" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="130.9436969969479" y="159.02683193876663" text-anchor="middle" font-size="13" font-weight="400" fill="#ac4528">far</text>
+<path d="M194,250 L188.57035326609997,184.2993020031904" fill="none" stroke="#00786d" stroke-width="3" stroke-dasharray="none"/>
+<path d="M159.06126920662314,184.2993020031904 L218.0794373255768,184.2993020031904" fill="none" stroke="#00786d" stroke-width="2" stroke-dasharray="none"/>
+<path d="M188.57035326609997,156.0014958718293 L188.57035326609997,212.59710813455152" fill="none" stroke="#00786d" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="188.57035326609997" cy="184.2993020031904" r="5" fill="#00786d"/>
+<text x="26" y="417" text-anchor="start" font-size="12" font-weight="400" fill="#172f49">Crossbars show ±1 SE. Dashes show directions.</text>
+<text x="398" y="148" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">F062</text>
+<path d="M456,144 L626.5420781302867,144" fill="none" stroke="#172f49" stroke-width="10" stroke-dasharray="none"/>
+<path d="M456,144 L616.7143631633011,144" fill="none" stroke="#4ac2ac" stroke-width="6" stroke-dasharray="none"/>
+<text x="747" y="148" text-anchor="end" font-size="13" font-weight="400" fill="#172f49">0.273</text>
+<text x="398" y="177" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">F087</text>
+<path d="M456,173 L635.8704264863343,173" fill="none" stroke="#172f49" stroke-width="10" stroke-dasharray="none"/>
+<path d="M456,173 L618.660002866633,173" fill="none" stroke="#4ac2ac" stroke-width="6" stroke-dasharray="none"/>
+<text x="747" y="177" text-anchor="end" font-size="13" font-weight="400" fill="#172f49">0.288</text>
+<text x="398" y="206" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">F106</text>
+<path d="M456,202 L667.1474193876743,202" fill="none" stroke="#172f49" stroke-width="10" stroke-dasharray="none"/>
+<path d="M456,202 L653.7948944146699,202" fill="none" stroke="#4ac2ac" stroke-width="6" stroke-dasharray="none"/>
+<text x="747" y="206" text-anchor="end" font-size="13" font-weight="400" fill="#172f49">0.338</text>
+<text x="398" y="235" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">F129</text>
+<path d="M456,231 L657.9977918276543,231" fill="none" stroke="#172f49" stroke-width="10" stroke-dasharray="none"/>
+<path d="M456,231 L647.4023351789966,231" fill="none" stroke="#4ac2ac" stroke-width="6" stroke-dasharray="none"/>
+<text x="747" y="235" text-anchor="end" font-size="13" font-weight="400" fill="#172f49">0.323</text>
+<text x="398" y="264" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">F146</text>
+<path d="M456,260 L670.7097267933343,260" fill="none" stroke="#172f49" stroke-width="10" stroke-dasharray="none"/>
+<path d="M456,260 L663.5526421072601,260" fill="none" stroke="#4ac2ac" stroke-width="6" stroke-dasharray="none"/>
+<text x="747" y="264" text-anchor="end" font-size="13" font-weight="400" fill="#172f49">0.344</text>
+<text x="398" y="293" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">F158</text>
+<path d="M456,289 L662.3332790581878,289" fill="none" stroke="#172f49" stroke-width="10" stroke-dasharray="none"/>
+<path d="M456,289 L653.7001825980548,289" fill="none" stroke="#4ac2ac" stroke-width="6" stroke-dasharray="none"/>
+<text x="747" y="293" text-anchor="end" font-size="13" font-weight="400" fill="#172f49">0.330</text>
+<text x="398" y="322" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">F184</text>
+<path d="M456,318 L681.027273312593,318" fill="none" stroke="#172f49" stroke-width="10" stroke-dasharray="none"/>
+<path d="M456,318 L669.950119244306,318" fill="none" stroke="#4ac2ac" stroke-width="6" stroke-dasharray="none"/>
+<text x="747" y="322" text-anchor="end" font-size="13" font-weight="400" fill="#172f49">0.360</text>
+<text x="398" y="351" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">F213</text>
+<path d="M456,347 L590.4046633698733,347" fill="none" stroke="#172f49" stroke-width="10" stroke-dasharray="none"/>
+<path d="M456,347 L571.4603648509951,347" fill="none" stroke="#4ac2ac" stroke-width="6" stroke-dasharray="none"/>
+<text x="747" y="351" text-anchor="end" font-size="13" font-weight="400" fill="#172f49">0.215</text>
+<path d="M399,382 L420,382" fill="none" stroke="#172f49" stroke-width="9" stroke-dasharray="none"/>
+<text x="428" y="387" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">Total</text>
+<path d="M498,382 L519,382" fill="none" stroke="#4ac2ac" stroke-width="7" stroke-dasharray="none"/>
+<text x="527" y="387" text-anchor="start" font-size="13" font-weight="400" fill="#172f49">PSF term alone</text>
+<text x="398" y="417" text-anchor="start" font-size="12" font-weight="400" fill="#172f49">Total uncertainty includes the PSF term.</text>
+<rect x="1060.4595692697958" y="159" width="47.029775591718135" height="187" fill="#f6e6c8"/>
+<text x="824" y="350" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">0%</text>
+<path d="M833,346 L1135,346" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="824" y="313.0" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">10%</text>
+<path d="M833,309.0 L1135,309.0" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="824" y="276.0" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">20%</text>
+<path d="M833,272.0 L1135,272.0" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="824" y="239.0" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">30%</text>
+<path d="M833,235.0 L1135,235.0" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="824" y="202.0" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">40%</text>
+<path d="M833,198.0 L1135,198.0" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="824" y="165.0" text-anchor="end" font-size="12" font-weight="400" fill="#172f49">50%</text>
+<path d="M833,161.0 L1135,161.0" fill="none" stroke="#dae3ed" stroke-width="1" stroke-dasharray="none"/>
+<text x="842.0600547844799" y="368" text-anchor="middle" font-size="12" font-weight="400" fill="#172f49">0.04</text>
+<text x="904.2300364354198" y="368" text-anchor="middle" font-size="12" font-weight="400" fill="#172f49">0.1</text>
+<text x="978.770467165624" y="368" text-anchor="middle" font-size="12" font-weight="400" fill="#172f49">0.3</text>
+<text x="1060.4595692697958" y="368" text-anchor="middle" font-size="12" font-weight="400" fill="#172f49">1</text>
+<text x="1135.0" y="368" text-anchor="middle" font-size="12" font-weight="400" fill="#172f49">3</text>
+<path d="M810,133 L830,133" fill="none" stroke="#ac4528" stroke-width="3" stroke-dasharray="none"/>
+<text x="838" y="138" text-anchor="start" font-size="13" font-weight="400" fill="#ac4528">WFI08</text>
+<polyline points="833.0,333.4721329427893 849.7777777777778,332.82443703734765 866.5555555555555,331.3242837654108 883.3333333333334,329.29876616749374 900.1111111111111,326.9192562819096 916.8888888888889,324.6612864646819 933.6666666666666,323.3139056807417 950.4444444444445,323.3229318983807 967.2222222222222,324.419042646045 984.0,325.9431701954624 1000.7777777777778,327.20649968562356 1017.5555555555555,327.75008356565303 1034.3333333333333,327.50226583607935 1051.111111111111,326.6883528878441 1067.888888888889,325.6278165572746 1084.6666666666667,324.57757401070256 1101.4444444444443,323.69170866561615 1118.2222222222222,323.01479850390393 1135.0,322.44168720704" stroke="#ac4528" stroke-width="2.5" fill="none"/>
+<path d="M938,133 L958,133" fill="none" stroke="#00786d" stroke-width="3" stroke-dasharray="none"/>
+<text x="966" y="138" text-anchor="start" font-size="13" font-weight="400" fill="#00786d">WFI09</text>
+<polyline points="833.0,343.5178116680436 849.7777777777778,339.9702563709642 866.5555555555555,335.21840017813724 883.3333333333334,327.59751896978355 900.1111111111111,311.9405421597654 916.8888888888889,282.2722780060022 933.6666666666666,250.08826202913087 950.4444444444445,256.94906717862125 967.2222222222222,305.0630384120979 984.0,338.0891236212393 1000.7777777777778,345.33804421125114 1017.5555555555555,345.9631600769104 1034.3333333333333,345.99672478826267 1051.111111111111,345.9989282354651 1067.888888888889,345.99924596193773 1084.6666666666667,345.9993478013648 1101.4444444444443,345.99939665982885 1118.2222222222222,345.9994221440085 1135.0,345.9994315271852" stroke="#00786d" stroke-width="2.5" fill="none"/>
+<text x="984" y="390" text-anchor="middle" font-size="13" font-weight="400" fill="#172f49">Correlation time (hours)</text>
+<text x="795" y="417" text-anchor="start" font-size="12" font-weight="400" fill="#172f49">Shading marks 1–2 h. The signal is near 1.68 h.</text></g></svg>

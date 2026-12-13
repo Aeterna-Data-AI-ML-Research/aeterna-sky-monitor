@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "LMC1272-field-58 native-pixel morphology audit",
+  "type": "object",
+  "required": ["schema_version", "run_id", "candidate", "icrs_deg", "program_id", "seed", "image", "tier", "verdict", "input_visits", "usable_visits", "target", "target_alternate_epsf", "controls", "control_calibration", "decision_criteria", "sed", "exposures_downloaded"],
+  "properties": {
+    "schema_version": {"enum": ["1.0"]},
+    "run_id": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
+    "candidate": {"enum": ["LMC1272-field-58"]},
+    "icrs_deg": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "program_id": {"enum": [1006]},
+    "seed": {"enum": [20261213]},
+    "image": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+    "tier": {"enum": ["TIER_3_EXPLORATORY"]},
+    "verdict": {"enum": ["POINT_SOURCE", "RESOLVED_OR_MARGINAL_BLEND", "EXTENDED_NONSTELLAR", "INCONCLUSIVE_PSF_LIMITED"]},
+    "input_visits": {"type": "array", "minItems": 4, "items": {"$ref": "#/definitions/input"}},
+    "usable_visits": {"type": "integer", "minimum": 4},
+    "exposures_downloaded": {"enum": [0]},
+    "target": {"$ref": "#/definitions/object_test"},
+    "target_alternate_epsf": {"$ref": "#/definitions/object_test"},
+    "controls": {"type": "array", "minItems": 10, "maxItems": 15, "items": {"$ref": "#/definitions/object_test"}},
+    "control_calibration": {
+      "type": "object", "required": ["B", "C"],
+      "properties": {"B": {"$ref": "#/definitions/calibration"}, "C": {"$ref": "#/definitions/calibration"}}
+    },
+    "decision_criteria": {"type": "object", "required": ["A", "B", "C"], "additionalProperties": {"type": "object", "additionalProperties": {"type": "boolean"}}},
+    "sed": {"type": "object", "required": ["status", "reason"],
+            "properties": {"status": {"enum": ["not_run", "computed"]}, "reason": {"type": "string"}}}
+  },
+  "definitions": {
+    "input": {
+      "type": "object", "required": ["band", "visit_id", "product", "sha256", "status"],
+      "properties": {
+        "band": {"pattern": "^F[0-9]{3}$", "type": "string"},
+        "visit_id": {"type": "string", "pattern": "^01006[0-9]{14}$"},
+        "product": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "status": {"enum": ["usable", "field_registration_unavailable", "core_flagged_or_insufficient_margin"]}
+      }
+    },
+    "object_test": {
+      "type": "object", "required": ["id", "bands", "combined", "cross_band", "blue_loeo"],
+      "properties": {
+        "id": {"type": "string"},
+        "bands": {"type": "object", "required": ["F062", "F087"], "additionalProperties": {"$ref": "#/definitions/band_test"}},
+        "combined": {"$ref": "#/definitions/band_test"},
+        "cross_band": {"type": "object", "required": ["F062_to_F087", "F087_to_F062"], "additionalProperties": {"$ref": "#/definitions/predict"}},
+        "blue_loeo": {"$ref": "#/definitions/predict"}
+      }
+    },
+    "band_test": {
+      "type": "object", "required": ["in_sample", "loeo"],
+      "properties": {
+        "in_sample": {"type": "object", "required": ["A", "B", "C"], "additionalProperties": {
+          "type": "object", "required": ["bic", "reduced_chi2", "delta_bic_vs_A"],
+          "properties": {"bic": {"type": "number"}, "reduced_chi2": {"type": "number", "minimum": 0}, "delta_bic_vs_A": {"type": "number"}}
+        }},
+        "loeo": {"$ref": "#/definitions/predict"}
+      }
+    },
+    "predict": {"type": "object", "required": ["n_folds", "metrics", "folds"], "properties": {
+      "n_folds": {"type": "integer", "minimum": 0}, "folds": {"type": "array"},
+      "metrics": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["A", "B", "C"], "additionalProperties": {
+        "type": "object", "required": ["chi2", "rms_native", "delta_chi2_vs_A", "delta_core_chi2_vs_A"], "properties": {
+          "chi2": {"type": "number", "minimum": 0}, "rms_native": {"type": "number", "minimum": 0},
+          "delta_chi2_vs_A": {"type": "number"}, "delta_core_chi2_vs_A": {"type": "number"}
+        }
+      }}]}
+    }},
+    "calibration": {"type": "object", "required": ["target_improvement", "threshold_95", "percentile", "control_values"],
+      "properties": {"target_improvement": {"type": "number"}, "threshold_95": {"type": "number"},
+                     "percentile": {"type": "number", "minimum": 0, "maximum": 100},
+                     "control_values": {"type": "array", "minItems": 10, "maxItems": 15, "items": {"type": "number"}}}}
+  }
+}

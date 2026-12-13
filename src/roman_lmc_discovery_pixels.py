@@ -60,13 +60,17 @@ def load(path, row, patch):
     return frame, wcs, np.array(bounds[:2])
 
 
-def qualify(paths, rows, patch, time, record):
+def qualify(paths, rows, patch, time, record, *, psf_builder=median_epsf, verify_training=False):
     groups = np.split(np.arange(len(time)), np.flatnonzero(np.diff(time) > 5/60) + 1)
     train = max(groups, key=len)[:30]
     if len(train) < 15:
         train = np.arange(30)
     first = int(train[len(train) // 2])
-    frame, wcs, origin = load(paths[first], rows[first], patch)
+    def training_frame(index):
+        if verify_training and sha(paths[index])!=rows[index]['cutout_sha256']:
+            raise ValueError(f'PSF training input changed: {paths[index]}')
+        return load(paths[index],rows[index],patch)
+    frame, wcs, origin = training_frame(first)
     cat, xy = sources(frame[0], frame[3], frame[4])
     sky = np.array(wcs(*(xy + origin).T))
     brightness = np.maximum(np.asarray(cat['flux'], dtype=float), 0)
@@ -80,7 +84,7 @@ def qualify(paths, rows, patch, time, record):
     if len(bright) < 20:
         raise ValueError('Insufficient isolated qualification stars in ' + patch)
     for i in train[np.linspace(0, len(train)-1, 9, dtype=int)]:
-        frame, wcs, origin = load(paths[i], rows[i], patch)
+        frame, wcs, origin = training_frame(i)
         _, tracked, _ = registered_centers(frame, wcs, {'bounds': origin}, sky[:, bright])
         for j, center in zip(bright, tracked, strict=True):
             if np.isfinite(center).all():
@@ -90,7 +94,7 @@ def qualify(paths, rows, patch, time, record):
                     if role < 2:
                         profiles[role].append(sample)
                         names[role].add(int(j))
-    fitted, truth = [median_epsf(profiles[k], names[k], record, patch + ('_fit' if k == 0 else '_truth'))
+    fitted, truth = [psf_builder(profiles[k], names[k], record, patch + ('_fit' if k == 0 else '_truth'))
                      for k in range(2)]
     ensemble = bright[2::3]
     rng = np.random.default_rng(SEED)

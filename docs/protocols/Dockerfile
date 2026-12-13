@@ -4,6 +4,6 @@ WORKDIR /app
 COPY docs/protocols/requirements.txt .
 RUN python -m pip install --no-cache-dir --no-deps -r requirements.txt && python -m pip check
 COPY docs/protocols/gate_schema.json docs/protocols/
-COPY src/roman_verification.py src/progress.py src/
+COPY src/roman_verification.py src/roman_block_null.py src/progress.py src/
 COPY tests/test_roman_verification.py tests/
 ENTRYPOINT ["python", "/app/src/roman_verification.py"]
