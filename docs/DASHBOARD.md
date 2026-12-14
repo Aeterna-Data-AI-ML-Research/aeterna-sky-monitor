@@ -1,12 +1,12 @@
 # Pipeline data explorer
 
-The [Roman LMC homepage](https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/site/) presents three discovery summaries above the 33-visit research dashboard. `#dashboard` jumps to the dashboard and `#discoveries` jumps to the article summaries. Source explorer links such as `#field?source=1272&visit=16` restore the source, exposure, light curve, and available image stamp. The overview links to the later blend follow-up and transit studies. Visit diagnostics and Pipeline logs show the underlying archived measurements and run history.
+The [Aeterna Sky Monitor homepage](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/) presents five variable-star candidates and three research notes above the 33-visit research dashboard. `#dashboard` jumps to the dashboard and `#discoveries` jumps to the article summaries. Source explorer links such as `#field?source=1272&visit=16` restore the source, exposure, light curve, and available image stamp. The overview links to the later blend follow-up and transit studies. Visit diagnostics and Pipeline logs show the underlying archived measurements and run history.
 
 The project entry point forwards visitors to `site/` and preserves the selected view, source, and visit. The Pages workflow and the Docker image use the same staging script to publish the dashboard, articles, and their data files.
 
 The Pages workflow uploads the staged site in the build job before the separate deploy job starts. The build output identifies the upload by its attempt-specific name. A full rerun uploads under a new name, and a deploy-only rerun uses the preceding build's artifact.
 
-Open [Discoveries](https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/site/#discoveries) to find the articles for WFI09-184508, WFI09-212287, and LMC-1272. Each summary links to its full article, where readers can open the original figure and download the source measurements. The WFI09 articles include the shared period and blend analysis and validation audit in full. The LMC-1272 article includes the complete manuscript draft.
+Open [Discoveries](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/#discoveries) to find the articles for WFI01-820, WFI09-184508, WFI09-212287, LMC-1272 and WFI09-180283. Each summary links to its full article, where readers can open the original figure and download the source measurements. The [Research notes tab](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/#research-notes) covers an exploratory dimming, a null search and a preregistered rejection. The LMC-1272 article includes the complete manuscript draft.
 
 The homepage and discovery articles share the theme and navigation styles in `site/roman-theme.css`. The article layout is in `site/article.css`, with the figures beside the summaries on desktop and below them on mobile.
 

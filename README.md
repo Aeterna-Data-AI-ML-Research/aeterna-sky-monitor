@@ -4,7 +4,7 @@
 
 The central question is whether a change in brightness comes from the target star, a nearby source or the detector. The framework measures light on the original detector pixels, tests signals on separate observations and records the evidence for accepting, deferring or rejecting each claim.
 
-[Explore the sky map and dashboard](https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/site/) · [Read the verification protocol](docs/protocols/VERIFICATION_PROTOCOL.md) · [Browse the documentation](docs/README.md)
+[Explore the sky map and dashboard](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/) · [Read the verification protocol](docs/protocols/VERIFICATION_PROTOCOL.md) · [Browse the documentation](docs/README.md)
 
 ## How the framework works
 
