@@ -62,7 +62,7 @@
       else link.removeAttribute('aria-current');
     }
     const active = links.find(link => link.hasAttribute('aria-current'));
-    document.title = requestedView ? active.textContent + ' · Roman photometry' : homeTitle;
+    document.title = requestedView ? active.textContent + ' · ' + homeTitle : homeTitle;
     dash.refresh();
     if (target) {
       const destination = requestedView && anchor === view ? dashboard : target;

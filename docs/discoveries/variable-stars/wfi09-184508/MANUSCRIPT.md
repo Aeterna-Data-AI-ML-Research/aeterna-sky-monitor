@@ -34,7 +34,9 @@ The combined WFI09 series favors a two-frequency fit. The recentered fit account
 | Locked-repeat block-sign p at 30 / 60 / 120 min | 0.00116 / 0.00421 / 0.01465 | 0.00043 / 0.00134 / 0.00879 | Conditional on the selected periods and noise model |
 | Blind chronological half-to-half search | 2.197 and 2.854 h | No locked repeat | The shorter discovery baseline selected a different pair |
 
-Each chronological half spans about 10.6 h, while the combined-fit periods imply a beat period of about 18.5 h. Locked-phase agreement within WFI09 supports the two-signal interpretation. A separate detector confirmation and an alternating-minima depth measurement are unavailable.
+Each chronological half spans about 10.6 h, while the combined-fit periods imply a beat period of about 18.5 h. Locked-phase agreement within WFI09 supports the two-signal interpretation. A separate detector confirmation remains unavailable.
+
+The [v2026.2.2 timing audit](files/verification-gate-receipt.json) retained 2.62415 h among the primary-period alternatives it tested. That result is conditional on the tested periods and noise model. The two periods in the table come from the original combined fit. At twice the audit period, the odd–even difference was −0.66 ± 0.57 percentage points. This does not establish unequal minima. A longer baseline is needed to check the phase prediction.
 
 ## 4. Multi-Catalog Vetting and Local Crowding Environment
 

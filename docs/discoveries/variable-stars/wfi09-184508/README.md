@@ -1,6 +1,6 @@
 # WFI09-184508
 
-**Status** Candidate multiperiodic pulsator. Its subtype and LMC membership remain open.
+**Tier 3 · Exploratory** Candidate multiperiodic pulsator. Its subtype and LMC membership remain open.
 
 | Measurement | Result |
 | --- | --- |
@@ -8,12 +8,15 @@
 | F146 period | 2.641 and 2.310 hours in the combined fit |
 | Flux semi-amplitude | 0.98% and 0.89% in recentered native-scene photometry |
 | Dataset Q color | F129 − F213 = −0.35 ± 0.43 AB mag |
-| Catalog checks | Zero known variable matches within 2 arcseconds in the queried OGLE-IV, MACHO, and EROS-2 tables. Gaia DR3 counterpart at 0.023″. |
+| Catalog checks | Zero known variable matches within 2″ across 25 checks. Gaia DR3 counterpart at 0.023″. |
 
-The second signal repeated at the predicted phase in 133 additional WFI09 visits. A blind chronological half-to-half test selected a different period pair and failed to repeat it. The native-pixel fits found too little leakage from the two cataloged neighbors to explain the signals.
+The second signal repeated at the predicted phase in 133 additional WFI09 visits interleaved with the original observations. A blind chronological split selected a different pair that failed to repeat. No separate epoch or detector covers the target.
+
+The v2026.2.2 audit passed provenance and catalog checks. The detector history is incomplete, the limits on light from neighboring stars remain open, and the available colors do not establish a stellar class.
 
 ## Files
 
+- [Sealed v2026.2.2 verification receipt · run 20261213T230833Z](files/verification-gate-receipt.json)
 - [F146 finder image and phase-folded light curves](files/card_WFI09_184508.png)
 - [Source measurements and all eight Dataset Q band results](files/measurements.json)
 - [F146 light curve from recentered WFI09 scene fits](files/light_curves.csv)

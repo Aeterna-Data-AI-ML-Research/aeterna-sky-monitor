@@ -151,7 +151,7 @@ def render_article(markdown, slug, name, card):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{name} · Roman Discoveries</title>
+  <title>{name} · Aeterna Roman Sky Monitor</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../dashboard.css">
   <link rel="stylesheet" href="../../roman-theme.css">
@@ -161,15 +161,17 @@ def render_article(markdown, slug, name, card):
 <body class="roman-site">
   <a class="skip" href="#article">Skip to article</a>
   <header class="mast"><div class="mast-inner">
-    <a class="brand" href="../../"><span class="aperture" aria-hidden="true"></span>Roman LMC</a>
+    <a class="brand" href="../../"><span class="aperture" aria-hidden="true"></span>Aeterna Roman Sky Monitor</a>
     <nav class="site-links" aria-label="Main navigation">
-      <a href="../../#discoveries">Discoveries</a>
+      <a href="../../#framework">Framework</a>
+      <a href="../../#discoveries">Candidates</a>
+      <a href="../../#research-notes">Notes</a>
       <a href="../../#dashboard">Dashboard</a>
-      <a class="repo" href="{REPOSITORY}">Repository <span aria-hidden="true">↗</span></a>
+      <a class="repo" href="{REPOSITORY}">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
   <main class="article-page" id="article" tabindex="-1">
-    <p class="article-back"><a href="../../#discoveries">← All discoveries</a></p>
+    <p class="article-back"><a href="../../#discoveries">← Campaign 1 · Large Magellanic Cloud</a></p>
     <article aria-labelledby="article-title">
       <header class="article-head">
         <h1 id="article-title">{name}</h1>
@@ -193,7 +195,7 @@ def render_article(markdown, slug, name, card):
       <section class="article-report" aria-labelledby="manuscript">
 {manuscript_html}</section>
     </article>
-    <footer class="site-foot"><a href="../../#discoveries">← All discoveries</a></footer>
+    <footer class="site-foot"><a href="../../#discoveries">← All candidates</a></footer>
   </main>
 </body>
 </html>

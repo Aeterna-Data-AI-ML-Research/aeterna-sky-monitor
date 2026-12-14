@@ -23,6 +23,7 @@ for asset in "$@" docs/discoveries/variable-stars/files/fig1_lmc_sky_and_detecto
   docs/discoveries/variable-stars/*/files/measurements.json \
   docs/discoveries/variable-stars/*/files/light_curves.csv \
   docs/discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json \
+  docs/discoveries/variable-stars/wfi09-184508/files/verification-gate-receipt.json \
   docs/discoveries/variable-stars/wfi01-820/files/detector-history.csv \
   docs/discoveries/variable-stars/wfi01-820/files/psf-wing-injections.csv \
   docs/discoveries/variable-stars/wfi01-820/files/verification-SHA256SUMS \

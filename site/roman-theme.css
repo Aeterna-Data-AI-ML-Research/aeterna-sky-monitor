@@ -31,16 +31,18 @@
 .site-links .repo { color: var(--sea); }
 .site-links a:hover { text-decoration: underline; }
 
+@media (max-width: 840px) {
+  .roman-site .mast-inner { flex-wrap: wrap; gap: 0; padding-top: 4px; }
+  .roman-site .brand { min-height: 44px; }
+  .site-links { flex-basis: 100%; justify-content: flex-start; }
+}
 @media (max-width: 460px) {
   .roman-site .mast-inner { min-height: 56px; }
   .roman-site .brand { font-size: 16px; gap: 7px; white-space: nowrap; }
   .roman-site .aperture { transform: rotate(-30deg) scale(.76); }
   .site-links a { font-size: 12px; gap: 3px; }
-}
-@media (max-width: 360px) {
-  .roman-site .mast-inner { flex-wrap: wrap; gap: 0; }
-  .roman-site .brand { min-height: 44px; }
-  .site-links { flex-basis: 100%; justify-content: space-between; }
+  .site-links { gap: 6px; justify-content: space-between; flex-wrap: wrap; }
+  .roman-site .site-links a { gap: 2px; }
 }
 .source-animation-control {
   display: inline-flex;
