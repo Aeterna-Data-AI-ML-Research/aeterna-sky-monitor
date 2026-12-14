@@ -157,8 +157,21 @@
       </article>
     </div>
   </section>
-  <section id="research-notes" data-view="research-notes" aria-labelledby="notes-title">
-    <h2 id="notes-title">Research notes &amp; preregistered audits</h2>
+  <section id="dashboard" aria-labelledby="dashboard-title" tabindex="-1">
+    <header class="dashboard-heading">
+      <h2 id="dashboard-title">Research dashboard</h2>
+      <p class="home-label">Program 1018 · WFI09 / F146</p>
+    </header>
+    <nav class="views" aria-label="Research dashboard">
+      <a href="#overview" aria-current="page">Overview</a>
+      <a href="#field">Source explorer</a>
+      <a href="#observations">Visit diagnostics</a>
+      <a href="#operations">Pipeline logs</a>
+      <a href="#research-notes">Research notes</a>
+    </nav>
+    <div class="rl">
+  <section id="research-notes" data-view="research-notes" aria-labelledby="notes-title" hidden>
+    <h3 id="notes-title">Research notes &amp; preregistered audits</h3>
     <ul class="note-list">
       <li><a href="notes/wfi09-156699/">
         <span class="note-status">Exploratory lead</span>
@@ -177,19 +190,6 @@
       </a></li>
     </ul>
   </section>
-  <section id="dashboard" aria-labelledby="dashboard-title" tabindex="-1">
-    <header class="dashboard-heading">
-      <h2 id="dashboard-title">Research dashboard</h2>
-      <p class="home-label">Program 1018 · WFI09 / F146</p>
-    </header>
-    <nav class="views" aria-label="Research dashboard">
-      <a href="#overview" aria-current="page">Overview</a>
-      <a href="#field">Source explorer</a>
-      <a href="#observations">Visit diagnostics</a>
-      <a href="#operations">Pipeline logs</a>
-      <a href="#research-notes">Research notes</a>
-    </nav>
-    <div class="rl">
   <section id="overview" data-view="overview" aria-label="Observation overview">
     <dl class="metrics" aria-label="33-visit baseline sample">
       <div><dt>Measured sources</dt><dd data-draw="measured-count">—</dd></div>
@@ -1068,7 +1068,7 @@ dash.calc('file_totals', {
 })();
 </script>
 
-<script src="workspace.js"></script>
+<script src="workspace.js?v=notes-tab"></script>
 <footer class="site-foot">LMC dashboard snapshot · 9 Dec 2026, 11:33 UTC. Roman WFI Level 2 images from the MAST archive. Built with <a href="https://d3js.org">D3</a>.</footer>
 </div>
 </body>

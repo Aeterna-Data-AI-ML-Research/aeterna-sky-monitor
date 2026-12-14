@@ -205,7 +205,7 @@
 .note-status { color: var(--sea); font: 600 12px/1.4 var(--mono); }
 .note-status.rejected { color: var(--series-2); }
 
-#main-content > #research-notes, #dashboard { margin-top: clamp(36px, 6vw, 76px); padding-top: clamp(24px, 4vw, 45px); border-top: 1px solid var(--hairline); }
+#dashboard { margin-top: clamp(36px, 6vw, 76px); padding-top: clamp(24px, 4vw, 45px); border-top: 1px solid var(--hairline); }
 .dashboard-heading { margin-bottom: 15px; }
 .roman-home .views { gap: clamp(12px, 3vw, 30px); justify-content: flex-start; margin-bottom: 18px; }
 .roman-home .views a { max-width: none; }

@@ -1,6 +1,6 @@
 # Pipeline data explorer
 
-The [Aeterna Sky Monitor homepage](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/) presents five variable-star candidates and three research notes above the 33-visit research dashboard. `#dashboard` jumps to the dashboard and `#discoveries` jumps to the article summaries. Source explorer links such as `#field?source=1272&visit=16` restore the source, exposure, light curve, and available image stamp. The overview links to the later blend follow-up and transit studies. Visit diagnostics and Pipeline logs show the underlying archived measurements and run history.
+The [Aeterna Sky Monitor homepage](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/) presents five variable-star candidates followed by the 33-visit research dashboard. The dashboard opens on Overview. Select **Notes** in the header or **Research notes** in the dashboard to see the three notes and audits. `#dashboard` jumps to the dashboard and `#discoveries` jumps to the article summaries. Source explorer links such as `#field?source=1272&visit=16` restore the source, exposure, light curve, and available image stamp. The overview links to the later blend follow-up and transit studies. Visit diagnostics and Pipeline logs show the underlying archived measurements and run history.
 
 The project entry point forwards visitors to `site/` and preserves the selected view, source, and visit. The Pages workflow and the Docker image use the same staging script to publish the dashboard, articles, and their data files.
 
