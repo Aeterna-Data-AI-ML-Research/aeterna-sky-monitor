@@ -6,6 +6,7 @@
 | --- | --- |
 | ICRS position | RA 80.2072814465°, Dec −69.2161415990° |
 | F146 period | 2.641 and 2.310 hours in the combined fit |
+| v2026.2.2 timing audit | 2.6241 h for the primary signal among the tested periods |
 | Flux semi-amplitude | 0.98% and 0.89% in recentered native-scene photometry |
 | Dataset Q color | F129 − F213 = −0.35 ± 0.43 AB mag |
 | Catalog checks | Zero known variable matches within 2″ across 25 checks. Gaia DR3 counterpart at 0.023″. |

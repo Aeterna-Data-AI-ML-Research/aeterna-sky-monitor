@@ -3,13 +3,17 @@
   const views = [...document.querySelectorAll('[data-view]')];
   const links = [...document.querySelectorAll('.views a')];
   const dashboard = document.getElementById('dashboard');
+  const notes = document.getElementById('research-notes');
   const homeTitle = document.title;
   const state = RL.state;
   state.visit = 1;
   let view = 'overview';
 
   function showSections() {
-    for (const section of views) section.hidden = section.dataset.view !== view;
+    // Keep one copy of the campaign notes and reuse it in the deep-linked dashboard tab.
+    if (view === 'research-notes' && !dashboard.contains(notes)) dashboard.querySelector('.rl').prepend(notes);
+    if (view !== 'research-notes' && dashboard.contains(notes)) dashboard.before(notes);
+    for (const section of views) section.hidden = section !== notes && section.dataset.view !== view;
     for (const el of document.querySelectorAll('[data-source-only]')) {
       el.hidden = Number(el.dataset.sourceOnly) !== state.src || view !== 'field';
     }

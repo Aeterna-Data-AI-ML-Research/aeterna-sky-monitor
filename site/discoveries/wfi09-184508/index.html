@@ -4,23 +4,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WFI09-184508 · Aeterna Roman Sky Monitor</title>
+  <title>WFI09-184508 · Aeterna Sky Monitor</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../dashboard.css">
   <link rel="stylesheet" href="../../roman-theme.css">
   <link rel="stylesheet" href="../../article.css">
+  <script src="../../repository.js" defer></script>
   <script src="../../finder-animation.js" defer></script>
 </head>
 <body class="roman-site">
   <a class="skip" href="#article">Skip to article</a>
   <header class="mast"><div class="mast-inner">
-    <a class="brand" href="../../"><span class="aperture" aria-hidden="true"></span>Aeterna Roman Sky Monitor</a>
+    <a class="brand" href="../../"><span class="aperture" aria-hidden="true"></span>Aeterna Sky Monitor</a>
     <nav class="site-links" aria-label="Main navigation">
       <a href="../../#framework">Framework</a>
       <a href="../../#discoveries">Candidates</a>
       <a href="../../#research-notes">Notes</a>
       <a href="../../#dashboard">Dashboard</a>
-      <a class="repo" href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="repo" href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
   <main class="article-page" id="article" tabindex="-1">
@@ -76,6 +77,10 @@
 <td>2.641 and 2.310 hours in the combined fit</td>
 </tr>
 <tr>
+<td>v2026.2.2 timing audit</td>
+<td>2.6241 h for the primary signal among the tested periods</td>
+</tr>
+<tr>
 <td>Flux semi-amplitude</td>
 <td>0.98% and 0.89% in recentered native-scene photometry</td>
 </tr>
@@ -99,8 +104,8 @@
 <li><a href="../../../docs/discoveries/variable-stars/wfi09-184508/files/measurements.json">Source measurements and all eight Dataset Q band results</a></li>
 <li><a href="../../../docs/discoveries/variable-stars/wfi09-184508/files/light_curves.csv">F146 light curve from recentered WFI09 scene fits</a></li>
 <li><a href="#manuscript">Manuscript</a></li>
-<li><a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/discoveries/variable-stars/PERIODS_AND_BLEND_CHECKS.md#periods-and-blend-checks">Period and blend analysis</a></li>
-<li><a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/discoveries/variable-stars/VALIDATION_AUDIT.md#phase-transfer-on-184508">Phase-transfer audit</a></li>
+<li><a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/discoveries/variable-stars/PERIODS_AND_BLEND_CHECKS.md#periods-and-blend-checks">Period and blend analysis</a></li>
+<li><a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/discoveries/variable-stars/VALIDATION_AUDIT.md#phase-transfer-on-184508">Phase-transfer audit</a></li>
 </ul>
         </div>
         <figure class="article-figure" id="discovery-card">
@@ -168,7 +173,7 @@
 </table>
 </div>
 <p>Each chronological half spans about 10.6 h, while the combined-fit periods imply a beat period of about 18.5 h. Locked-phase agreement within WFI09 supports the two-signal interpretation. A separate detector confirmation remains unavailable.</p>
-<p>The <a href="../../../docs/discoveries/variable-stars/wfi09-184508/files/verification-gate-receipt.json">v2026.2.2 timing audit</a> retained 2.62415 h among the primary-period alternatives it tested. That result is conditional on the tested periods and noise model. The two periods in the table come from the original combined fit. At twice the audit period, the odd–even difference was −0.66 ± 0.57 percentage points. This does not establish unequal minima. A longer baseline is needed to check the phase prediction.</p>
+<p>The <a href="../../../docs/discoveries/variable-stars/wfi09-184508/files/verification-gate-receipt.json">v2026.2.2 timing audit</a> retained 2.6241 h as the primary period among the alternatives it tested. That result is conditional on the tested periods and noise model. The two periods in the table come from the original combined fit. At twice the audit period, the odd–even difference was −0.66 ± 0.57 percentage points. This does not establish unequal minima. A longer baseline is needed to check the phase prediction.</p>
 <h3 id="4-multi-catalog-vetting-and-local-crowding-environment">4. Multi-Catalog Vetting and Local Crowding Environment</h3>
 <div class="article-table" role="region" aria-label="Measurements" tabindex="0">
 <table>
@@ -296,7 +301,7 @@
 <h3 id="6-secondary-signals-and-completeness-limits">6. Secondary Signals and Completeness Limits</h3>
 <p>The second period is 2.310 h in the combined fit and 2.314 h in the original-only fit used for phase transfer. Two frequencies fit the WFI09 data better than a single cadence alias. The phase test is conditional on this target and the observed sampling. The available work does not establish an amplitude-dependent completeness limit for additional modes.</p>
 <h4 id="61-visit-disjoint-check-of-the-2310-h-signal">6.1. Visit-disjoint check of the 2.310 h signal</h4>
-<p>The discovery-only fit used 427 usable aperture visits. It predicted positive second-signal amplitudes in 133 additional visits in both aperture and native-pixel photometry. The visit lists are disjoint, but the analyses reuse the same detector and previously inspected acquisitions. The <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/discoveries/variable-stars/VALIDATION_AUDIT.md#phase-transfer-on-184508">phase-transfer audit</a> provides the freeze, block-null and failed chronological-half results.</p>
+<p>The discovery-only fit used 427 usable aperture visits. It predicted positive second-signal amplitudes in 133 additional visits in both aperture and native-pixel photometry. The visit lists are disjoint, but the analyses reuse the same detector and previously inspected acquisitions. The <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/discoveries/variable-stars/VALIDATION_AUDIT.md#phase-transfer-on-184508">phase-transfer audit</a> provides the freeze, block-null and failed chronological-half results.</p>
 <h3 id="7-conclusions">7. Conclusions</h3>
 <ol>
 <li>WFI09 data support two signals at 2.641 and 2.310 h. The second also repeats in the retrospective locked-phase test.</li>
@@ -304,7 +309,7 @@
 <li>The evidence supports a multiperiodic pulsator candidate. The mode assignments, subtype, and LMC membership remain open.</li>
 </ol>
 <h3 id="data-and-code-availability">Data and Code Availability</h3>
-<p>Roman WFI Level 2 data are available through <a href="https://mast.stsci.edu/">MAST</a> under programs 1018 and 1006. The <a href="../../../docs/discoveries/variable-stars/wfi09-184508/files/measurements.json">measurements</a> include all eight Dataset Q assessments. The <a href="../../../docs/discoveries/variable-stars/wfi09-184508/files/light_curves.csv">F146 light curve</a> gives the usable recentered WFI09 target flux and formal errors relative to the median flux, with archive timestamps and cohort identifiers. The <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/discoveries/variable-stars/PERIODS_AND_BLEND_CHECKS.md">period and blend analysis</a> and <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/discoveries/variable-stars/VALIDATION_AUDIT.md">phase-transfer audit</a> document the archived inputs, SQLite records and offline Docker commands.</p>
+<p>Roman WFI Level 2 data are available through <a href="https://mast.stsci.edu/">MAST</a> under programs 1018 and 1006. The <a href="../../../docs/discoveries/variable-stars/wfi09-184508/files/measurements.json">measurements</a> include all eight Dataset Q assessments. The <a href="../../../docs/discoveries/variable-stars/wfi09-184508/files/light_curves.csv">F146 light curve</a> gives the usable recentered WFI09 target flux and formal errors relative to the median flux, with archive timestamps and cohort identifiers. The <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/discoveries/variable-stars/PERIODS_AND_BLEND_CHECKS.md">period and blend analysis</a> and <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/discoveries/variable-stars/VALIDATION_AUDIT.md">phase-transfer audit</a> document the archived inputs, SQLite records and offline Docker commands.</p>
 <h3 id="references">References</h3>
 <ul>
 <li><a href="https://roman-docs.stsci.edu/roman-news-hub/roman-commissioning-datasets">Roman commissioning datasets</a></li>

@@ -17,6 +17,27 @@ fi
 mkdir "$output"
 cp index.html "$output/"
 cp -R site "$output/site"
+
+# Pages supplies the current owner/repository, even after a rename. Resolve
+# external report links for readers without JavaScript. Local previews derive
+# the project from the mount path in site/repository.js instead.
+if [ -n "${GITHUB_REPOSITORY:-}" ]; then
+  case "$GITHUB_REPOSITORY" in
+    *[!a-zA-Z0-9._/-]*) echo 'Invalid GITHUB_REPOSITORY' >&2; exit 1 ;;
+  esac
+  repo="https://github.com/$GITHUB_REPOSITORY"
+  for page in "$output/site/index.html" "$output"/site/*/*/index.html; do
+    sed -E "s|href=\"https://github.com/[^\"]+\" data-github=\"\"|href=\"$repo\"|g;
+            s|href=\"https://github.com/[^\"]+\" data-github=\"(docs/[^\"]+)\"|href=\"$repo/blob/main/\\1\"|g" \
+      "$page" > "$page.new"
+    if grep -q 'data-github=' "$page.new"; then
+      echo "Unresolved GitHub link in $page" >&2
+      exit 1
+    fi
+    mv "$page.new" "$page"
+  done
+fi
+
 for asset in "$@" docs/discoveries/variable-stars/files/fig1_lmc_sky_and_detector_locations.png \
   docs/discoveries/variable-stars/files/fig1_lmc_sky_and_detector_locations.pdf \
   docs/discoveries/variable-stars/*/files/finder.png \

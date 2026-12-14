@@ -1,8 +1,56 @@
-# Roman LMC variables
+# Aeterna Sky Monitor
 
-Native-pixel Roman crowded-field photometry, variable-star follow-up, and transit-recovery benchmarks.
+**Aeterna Sky Monitor** is an open, reproducible framework for independent researchers studying how the sky changes over time. It uses public space-telescope observations to search for variable stars, eclipses, isolated dimmings and brightenings, starting with the **Nancy Grace Roman Space Telescope**.
 
-- [Project documentation](docs/README.md)
-- [Discovery records and publication graphics](docs/discoveries/README.md)
-- [Pilot setup and replay commands](docs/PROJECT_GUIDE.md)
-- [Photometry dashboard](https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/site/)
+The central question is whether a change in brightness comes from the target star, a nearby source or the detector. The framework measures light on the original detector pixels, tests signals on separate observations and records the evidence for accepting, deferring or rejecting each claim.
+
+[Explore the sky map and dashboard](https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/site/) · [Read the verification protocol](docs/protocols/VERIFICATION_PROTOCOL.md) · [Browse the documentation](docs/README.md)
+
+## How the framework works
+
+| Step | What happens |
+| --- | --- |
+| **1. Fetch** | Check sky coverage and cadence, acquire calibrated native-pixel cutouts and record their archive identifiers and SHA-256 checksums. |
+| **2. Scan** | Search light curves offline without catalog labels. Test timing on held-out visits and use the pixels to locate the changing light. |
+| **3. Catalog** | Compare sky positions and periods against 25 catalogs. An empty search leaves novelty open. |
+| **4. Confirm** | Apply preregistered checks for detector effects, nearby stars, competing periods and other explanations. Record the outcome in a sealed verification receipt. |
+
+Each receipt follows a [shared JSON schema](docs/protocols/gate_schema.json) and records which checks passed, failed or remain open. **Tier 1** confirms variability under the protocol, with a provisional subtype at 1A and a supported classification at 1B. **Tier 2** prioritizes a candidate for follow-up. **Tier 3** is exploratory. **Tier 4** withholds or rejects the claim.
+
+## Campaign 1 · Roman Space Telescope · Large Magellanic Cloud
+
+The first campaign uses Roman commissioning observations. Dataset M (program 1018) provides repeated F146 images for measuring brightness changes. Dataset Q (program 1006) adds multiband measurements where the fields overlap.
+
+The showcase follows five variable-star candidates. Open a source record to inspect its measurements, figures and limitations.
+
+| Candidate | Question under investigation |
+| --- | --- |
+| [WFI01-820](docs/discoveries/variable-stars/wfi01-820/README.md) | Can nearby stars explain the repeating signal near 1.60 hours? |
+| [WFI09-184508](docs/discoveries/variable-stars/wfi09-184508/README.md) | Can a new observing epoch distinguish the 2.6241-hour audit result from the original two-period fit? |
+| [WFI09-212287](docs/discoveries/variable-stars/wfi09-212287/README.md) | Does the 10.067-hour signal keep its phase across detectors? |
+| [LMC-1272](docs/discoveries/variable-stars/lmc-1272/README.md) | Which star in a crowded field accounts for the changing light? |
+| [WFI09-180283](docs/discoveries/variable-stars/wfi09-180283/README.md) | Can the earlier WFI08 observations independently confirm the roughly 1.68-hour cycle seen on WFI09? |
+
+The dashboard also reports null results and rejected leads. For example, [B1-81101 failed its preregistered check](site/notes/b1-81101/gate_receipt.json) when a comparison star showed the same 3.794-hour signal.
+
+## Reproduce a result
+
+Start with a small integrity check. From the repository root, verify the archived WFI09-180283 receipt, cadence comparison and neighbor-leakage limits without downloading exposures.
+
+```sh
+(
+  cd docs/discoveries/variable-stars/wfi09-180283/files &&
+  shasum -a 256 -c SHA256SUMS
+)
+```
+
+This checks that the files match the archived hashes. To evaluate the scientific conclusion, read the [detector-history analysis](docs/research/roman-lmc-classes/WFI09-180283/wing-followup/README.md) alongside the [receipt](docs/discoveries/variable-stars/wfi09-180283/files/gate_receipt.json).
+
+For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.md). Science runs separate network acquisition from offline analysis, mount inputs read-only and log progress to SQLite. The large exposure archives and working databases stay outside Git.
+
+- [Preview the dashboard locally](docs/DASHBOARD.md#serve-with-docker)
+- [Review the blind search and injection-recovery benchmarks](docs/research/roman-lmc-classes/SPRINT_B.md)
+- [Compare the finder with known variables and quiet controls](docs/research/roman-lmc-classes/KNOWN_OBJECTS_PHASE_B.md)
+- [Explore the separate Roman transit-recovery experiments](docs/ROMAN_REPEATED_TRANSIT_SEARCH.md)
+
+The project code is licensed under [Apache 2.0](LICENSE).

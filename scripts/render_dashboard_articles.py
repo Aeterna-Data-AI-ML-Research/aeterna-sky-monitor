@@ -12,7 +12,7 @@ from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDS = Path("docs/discoveries/variable-stars")
-REPOSITORY = "https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables"
+GITHUB_ORG = "https://github.com/Aeterna-Data-AI-ML-Research"
 ARTICLES = {
     "wfi01-820": ("WFI01-820", "card_WFI01_820.png"),
     "wfi09-184508": ("WFI09-184508", "card_WFI09_184508.png"),
@@ -45,7 +45,7 @@ def report_url(href, source, embedded_reports):
         if not (ROOT / target).is_file():
             raise FileNotFoundError(target)
         return "../../../" + target.as_posix()
-    return f"{REPOSITORY}/blob/main/{target.as_posix()}" + (
+    return f"github:{target.as_posix()}" + (
         f"#{url.fragment}" if url.fragment else ""
     )
 
@@ -65,7 +65,11 @@ def render_markdown(markdown, source, embedded_reports, section_id=None):
         elif token.type == "inline":
             for child in token.children:
                 if child.type == "link_open":
-                    child.attrSet("href", report_url(child.attrGet("href"), source, embedded_reports))
+                    href = report_url(child.attrGet("href"), source, embedded_reports)
+                    if href.startswith("github:"):
+                        child.attrSet("data-github", href.removeprefix("github:"))
+                        href = GITHUB_ORG
+                    child.attrSet("href", href)
         elif token.type == "th_open":
             token.attrSet("scope", "col")
 
@@ -151,23 +155,24 @@ def render_article(markdown, slug, name, card):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{name} · Aeterna Roman Sky Monitor</title>
+  <title>{name} · Aeterna Sky Monitor</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../dashboard.css">
   <link rel="stylesheet" href="../../roman-theme.css">
   <link rel="stylesheet" href="../../article.css">
+  <script src="../../repository.js" defer></script>
   <script src="../../finder-animation.js" defer></script>
 </head>
 <body class="roman-site">
   <a class="skip" href="#article">Skip to article</a>
   <header class="mast"><div class="mast-inner">
-    <a class="brand" href="../../"><span class="aperture" aria-hidden="true"></span>Aeterna Roman Sky Monitor</a>
+    <a class="brand" href="../../"><span class="aperture" aria-hidden="true"></span>Aeterna Sky Monitor</a>
     <nav class="site-links" aria-label="Main navigation">
       <a href="../../#framework">Framework</a>
       <a href="../../#discoveries">Candidates</a>
       <a href="../../#research-notes">Notes</a>
       <a href="../../#dashboard">Dashboard</a>
-      <a class="repo" href="{REPOSITORY}">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="repo" href="{GITHUB_ORG}" data-github="">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
   <main class="article-page" id="article" tabindex="-1">

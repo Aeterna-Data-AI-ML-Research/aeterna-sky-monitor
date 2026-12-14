@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aeterna Roman Sky Monitor</title>
-<meta name="description" content="An open, reproducible framework for independent researchers to find changes in public Roman Space Telescope observations and check the evidence for each claim.">
+<title>Aeterna Sky Monitor</title>
+<meta name="description" content="Explore public space-telescope data with an open, reproducible framework for time-domain astronomy. Check each result against its sealed verification receipt.">
 <link rel="stylesheet" href="dashboard.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
@@ -13,17 +13,18 @@
 <script src="vendor/d3.v7.min.js"></script>
 <script src="dash-shim.js"></script>
 <script src="sky-map-dialog.js" defer></script>
+<script src="repository.js" defer></script>
 </head>
 <body class="roman-site roman-home">
 <a class="skip" href="#main-content">Skip to content</a>
 <header class="mast" id="top"><div class="mast-inner">
-  <a class="brand" href="#top"><span class="aperture" aria-hidden="true"></span>Aeterna Roman Sky Monitor</a>
+  <a class="brand" href="#top"><span class="aperture" aria-hidden="true"></span>Aeterna Sky Monitor</a>
   <nav class="site-links" aria-label="Main navigation">
     <a href="#framework">Framework</a>
     <a href="#discoveries">Candidates</a>
     <a href="#research-notes">Notes</a>
     <a href="#dashboard">Dashboard</a>
-    <a class="repo" href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables">GitHub <span aria-hidden="true">↗</span></a>
+    <a class="repo" href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="">GitHub <span aria-hidden="true">↗</span></a>
   </nav>
 </div></header>
 <div id="dash-root">
@@ -31,16 +32,16 @@
   <div class="home-intro">
     <div class="home-intro-copy">
       <p class="home-label">Open time-domain astronomy</p>
-      <h1 id="home-title">Aeterna Roman <span>Sky Monitor</span></h1>
-      <p class="home-deck">An open, reproducible framework for independent researchers to monitor public Roman Space Telescope fields for variable stars, eclipses, dimmings, brightenings and other changes over time.</p>
-      <p class="home-deck">Check each claim against a sealed receipt that records which tests passed, failed or remain open.</p>
+      <h1 id="home-title">Aeterna <span>Sky Monitor</span></h1>
+      <p class="home-deck">An open, reproducible framework for independent researchers to track changes in public space-telescope data, starting with the <strong>Roman Space Telescope</strong>.</p>
+      <p class="home-deck">Search for variable stars, eclipses, dimmings, brightenings and other changes over time. Verify each claim against a sealed receipt showing which tests passed, failed or remain open.</p>
       <div class="home-actions">
         <a class="home-jump" href="#discoveries">Explore Campaign 1 <span aria-hidden="true">↓</span></a>
         <a class="dashboard-link" href="#dashboard">Research dashboard <span aria-hidden="true">↓</span></a>
       </div>
     </div>
     <figure class="field-plate">
-      <div class="field-plate-label"><a href="#discoveries">Campaign 1 · Large Magellanic Cloud</a><span>WFI09 / F146</span></div>
+      <div class="field-plate-label"><a href="#discoveries">Campaign 1 · Roman · Large Magellanic Cloud</a><span>WFI09 / F146</span></div>
       <div class="field-plate-image">
         <img src="images/lmc-five-sources.png" alt="Calibrated Roman image of the Large Magellanic Cloud with WFI09-212287, WFI09-180283, WFI09-184508, and LMC-1272 marked" width="4260" height="2370" fetchpriority="high">
         <a class="field-plate-preview" href="images/lmc-five-sources.png" data-sky-map aria-label="Open full sky map" tabindex="-1"></a>
@@ -61,7 +62,7 @@
   <dialog class="sky-map-dialog" id="sky-map-dialog" aria-labelledby="sky-map-title">
     <div class="sky-map-dialog-content">
       <header class="sky-map-dialog-header">
-        <h2 id="sky-map-title">Campaign 1 · Large Magellanic Cloud</h2>
+        <h2 id="sky-map-title">Campaign 1 · Roman Space Telescope · Large Magellanic Cloud</h2>
         <form method="dialog"><button autofocus>Close <span aria-hidden="true">×</span></button></form>
       </header>
       <img src="images/lmc-five-sources.png" alt="Sky map locating WFI01-820, WFI09-180283, WFI09-184508, WFI09-212287, and LMC-1272, alongside the full WFI09 detector image" width="4260" height="2370" loading="lazy">
@@ -71,13 +72,13 @@
   <section id="framework" aria-labelledby="framework-title">
     <header class="framework-heading">
       <h2 id="framework-title">How the framework works</h2>
-      <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/protocols/VERIFICATION_PROTOCOL.md">Verification protocol <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/protocols/VERIFICATION_PROTOCOL.md">Verification protocol <span aria-hidden="true">↗</span></a>
     </header>
     <ol class="framework-steps">
-      <li><h3>Fetch</h3><p>Download small image cutouts from the public Roman archive and verify their checksums.</p></li>
-      <li><h3>Scan</h3><p>Search offline for changes in brightness without catalog labels. Locate the signal on the detector pixels.</p></li>
-      <li><h3>Catalog</h3><p>Check 25 catalogs for a known variable at the same position and compare reported periods.</p></li>
-      <li><h3>Confirm</h3><p>Apply preregistered tests, assign Tier 1–4 and seal the results in a verification receipt.</p></li>
+      <li><h3>Fetch</h3><p>Acquire native-pixel cutouts from public archives and verify their checksums.</p></li>
+      <li><h3>Scan</h3><p>Search offline for signals over time without catalog labels. Locate each signal on the pixels.</p></li>
+      <li><h3>Catalog</h3><p>Compare positions and periods against 25 catalogs to identify known variables.</p></li>
+      <li><h3>Confirm</h3><p>Run preregistered checks, assign Tier 1–4 and seal the results in a receipt.</p></li>
     </ol>
     <dl class="tier-guide">
       <div><dt>Tier 1 · Confirmed</dt><dd>Variability passes the core tests.</dd></div>
@@ -87,11 +88,12 @@
     </dl>
   </section>
   <section id="discoveries" aria-labelledby="campaign-name discoveries-title">
-    <p class="campaign-label" id="campaign-name"><strong>Campaign 1</strong> Large Magellanic Cloud <span>Roman Commissioning · Dataset M, PID 1018</span></p>
+    <p class="campaign-label" id="campaign-name"><strong>Campaign 1</strong> Roman Space Telescope · Large Magellanic Cloud <span>Commissioning · Dataset M, PID 1018</span></p>
     <header class="discovery-header">
       <h2 id="discoveries-title">Variable-star candidates</h2>
-      <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/discoveries/variable-stars/GALLERY.md">Figures and data <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/discoveries/variable-stars/GALLERY.md">Figures and data <span aria-hidden="true">↗</span></a>
     </header>
+    <p class="campaign-intro">Explore five variable-star candidates in the commissioning field. Each article links the observations to the evidence behind its current assessment.</p>
     <div class="discovery-grid">
       <article class="discovery-card">
         <a class="discovery-thumbnail-link" href="discoveries/wfi01-820/" aria-label="Open discovery article for WFI01-820">
@@ -149,11 +151,31 @@
           <h3>WFI09-180283</h3>
           <p class="discovery-tier"><a href="discoveries/wfi09-180283/#files" aria-label="Tier 3 exploratory. Verification receipt for WFI09-180283">Tier 3 · Exploratory</a></p>
           <p class="discovery-measurement">≈1.68 <span>h</span></p>
-          <p class="discovery-summary">WFI08 and WFI09 both detected the signal. WFI09 placed it 0.033 px from the target. Known variables matched in 0/25 checks. Ramp jumps in earlier WFI08 exposures keep it at Tier 3.</p>
+          <p class="discovery-summary">WFI08 and WFI09 both detected the signal. WFI09 localized it 0.033 px from the target. There were 0/25 known variable matches. Ramp jumps in preceding WFI08 exposures keep it at Tier 3.</p>
           <a class="discovery-report" href="discoveries/wfi09-180283/" aria-label="Read the article for WFI09-180283">Read article <span aria-hidden="true">→</span></a>
         </div>
       </article>
     </div>
+  </section>
+  <section id="research-notes" data-view="research-notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Research notes &amp; preregistered audits</h2>
+    <ul class="note-list">
+      <li><a href="notes/wfi09-156699/">
+        <span class="note-status">Exploratory lead</span>
+        <strong>WFI09-156699 dimmed by ≈3%</strong>
+        <span>Two image fits localized the fade near 19:35 UTC on 30 November. Coverage ended before full recovery. No cataloged variable matched.</span>
+      </a></li>
+      <li><a href="notes/nonperiodic/">
+        <span class="note-status">Null result</span>
+        <strong>Non-periodic brightening &amp; flux-state search</strong>
+        <span>No new events survived review among 2,544 eligible stars. The search localized one rise to a known RRab star, OGLE-LMC-RRLYR-12010.</span>
+      </a></li>
+      <li><a href="notes/b1-81101/">
+        <span class="note-status rejected">Tier 4 · Rejected</span>
+        <strong>B1-81101 preregistered audit</strong>
+        <span>Stage 1 caught a false lead. Comparison star 2 shared the 3.794 h signal (p = 1.26 × 10⁻¹³), so the preregistered hygiene check rejected the claim.</span>
+      </a></li>
+    </ul>
   </section>
   <section id="dashboard" aria-labelledby="dashboard-title" tabindex="-1">
     <header class="dashboard-heading">
@@ -168,26 +190,6 @@
       <a href="#research-notes">Research notes</a>
     </nav>
     <div class="rl">
-  <section id="research-notes" data-view="research-notes" aria-labelledby="notes-title" hidden>
-    <h3 id="notes-title">Research notes &amp; preregistered audits</h3>
-    <ul class="note-list">
-      <li><a href="notes/wfi09-156699/">
-        <span class="note-status">Exploratory lead</span>
-        <strong>WFI09-156699 dimmed by ≈3%</strong>
-        <span>Two image fits localized the fade near 19:35 UTC on 30 November. Coverage ended before recovery. No cataloged variable matched.</span>
-      </a></li>
-      <li><a href="notes/nonperiodic/">
-        <span class="note-status">Null result</span>
-        <strong>Non-periodic brightening &amp; flux-state search</strong>
-        <span>No new events survived review among 2,544 eligible stars. The search localized one rise to a known RRab star, OGLE-LMC-RRLYR-12010.</span>
-      </a></li>
-      <li><a href="notes/b1-81101/">
-        <span class="note-status rejected">Tier 4 · Rejected</span>
-        <strong>B1-81101 preregistered audit</strong>
-        <span>The Stage 1 hygiene check stopped the search when comparison star 2 also showed power at 3.794 h (p = 1.26 × 10⁻¹³).</span>
-      </a></li>
-    </ul>
-  </section>
   <section id="overview" data-view="overview" aria-label="Observation overview">
     <dl class="metrics" aria-label="33-visit baseline sample">
       <div><dt>Measured sources</dt><dd data-draw="measured-count">—</dd></div>
@@ -198,13 +200,13 @@
     <div class="overview-grid">
       <section class="finding"><div class="section-kicker">Variability review</div><h2>Source 1272</h2>
         <p>The baseline screen flagged the nearby star 1252. In a later 45-visit refit, that neighbor stayed below a 1σ deviation while 1272 showed eight excursions of at least 3σ.</p>
-        <a class="text-link" href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/BLEND_DIAGNOSIS.md">Read the blend follow-up <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/BLEND_DIAGNOSIS.md">Read the blend follow-up <span aria-hidden="true">↗</span></a>
         <a class="text-link inspect-source" href="#field?source=1272">Inspect source 1272 <span aria-hidden="true">→</span></a>
       </section>
       <section class="results"><h2>Transit studies</h2>
-        <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/M13_CADENCE_SPREAD.md#depth-sweep-on-52-exposures"><strong>M13 depth sweep</strong><span>52 Roman exposures · injected transits</span><span aria-hidden="true">↗</span></a>
-        <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/LMC_TRANSIT_READINESS.md#independent-patch-and-dataset-decision"><strong>LMC sensitivity</strong><span>Independent patch · pixel-level recovery</span><span aria-hidden="true">↗</span></a>
-        <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/TESS_CANDIDATE_SEARCH_1000.md#results"><strong>TESS candidate search</strong><span>1,000 stars · frozen results and follow-up</span><span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/M13_CADENCE_SPREAD.md#depth-sweep-on-52-exposures"><strong>M13 depth sweep</strong><span>52 Roman exposures · injected transits</span><span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/LMC_TRANSIT_READINESS.md#independent-patch-and-dataset-decision"><strong>LMC sensitivity</strong><span>Independent patch · pixel-level recovery</span><span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/TESS_CANDIDATE_SEARCH_1000.md#results"><strong>TESS candidate search</strong><span>1,000 stars · frozen results and follow-up</span><span aria-hidden="true">↗</span></a>
       </section>
     </div>
   </section>
@@ -229,7 +231,7 @@
       <span data-draw="visit-detail" aria-live="polite"></span></div>
     </section>
   <section id="s1272" data-source-only="1272" data-view="field" hidden>
-    <h2>Source 1272 evidence</h2><p class="evidence-note"><strong>33-visit baseline.</strong> The original screen held this source for blend review. The later local refit measured the neighbor during all eight target excursions. <a href="https://github.com/Aeterna-Data-AI-ML-Research/roman-lmc-variables/blob/main/docs/BLEND_DIAGNOSIS.md">45-visit follow-up ↗</a></p>
+    <h2>Source 1272 evidence</h2><p class="evidence-note"><strong>33-visit baseline.</strong> The original screen held this source for blend review. The later local refit measured the neighbor during all eight target excursions. <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/BLEND_DIAGNOSIS.md">45-visit follow-up ↗</a></p>
     <p class="sub">RA <span data-draw="s-ra" data-source="screen_1272" data-field="ra_deg" data-where="psf=spatial">—</span>°, Dec <span data-draw="s-dec" data-source="screen_1272" data-field="dec_deg" data-where="psf=spatial">—</span>°. Neighbour 1252 sits <span data-draw="s-sep" data-source="screen_1272" data-field="separation_px" data-where="psf=spatial">—</span> px away.</p>
     <div class="grid2">
       <div class="card" id="c-flux">

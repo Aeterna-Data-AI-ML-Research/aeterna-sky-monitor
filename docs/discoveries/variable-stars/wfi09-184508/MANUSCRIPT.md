@@ -36,7 +36,7 @@ The combined WFI09 series favors a two-frequency fit. The recentered fit account
 
 Each chronological half spans about 10.6 h, while the combined-fit periods imply a beat period of about 18.5 h. Locked-phase agreement within WFI09 supports the two-signal interpretation. A separate detector confirmation remains unavailable.
 
-The [v2026.2.2 timing audit](files/verification-gate-receipt.json) retained 2.62415 h among the primary-period alternatives it tested. That result is conditional on the tested periods and noise model. The two periods in the table come from the original combined fit. At twice the audit period, the odd–even difference was −0.66 ± 0.57 percentage points. This does not establish unequal minima. A longer baseline is needed to check the phase prediction.
+The [v2026.2.2 timing audit](files/verification-gate-receipt.json) retained 2.6241 h as the primary period among the alternatives it tested. That result is conditional on the tested periods and noise model. The two periods in the table come from the original combined fit. At twice the audit period, the odd–even difference was −0.66 ± 0.57 percentage points. This does not establish unequal minima. A longer baseline is needed to check the phase prediction.
 
 ## 4. Multi-Catalog Vetting and Local Crowding Environment
 

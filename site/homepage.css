@@ -20,6 +20,7 @@
 }
 .home-intro h1 span { display: block; color: #aecbfc; }
 .home-deck { max-width: 54ch; margin: 0 0 12px; color: var(--color-fg-muted); font-size: 16px; line-height: 1.6; }
+.home-deck strong { color: var(--ink); font-weight: 550; }
 .home-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 24px; padding-top: 10px; font-size: 14px; }
 .dashboard-link { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; text-decoration: none; }
 .dashboard-link:hover { text-decoration: underline; }
@@ -144,6 +145,7 @@
 .campaign-label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; color: var(--sea); font: 550 13px/1.5 var(--mono); }
 .campaign-label strong { border: 1px solid #415879; padding: 3px 8px; border-radius: 4px; }
 .campaign-label span { color: var(--color-fg-muted); }
+.campaign-intro { max-width: 79ch; margin: 0 0 22px; color: var(--color-fg-muted); font-size: 16px; line-height: 1.55; }
 .discovery-header, .dashboard-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 20px; }
 .discovery-header { margin-bottom: 15px; }
 .discovery-header h2, .dashboard-heading h2 {
@@ -203,7 +205,7 @@
 .note-status { color: var(--sea); font: 600 12px/1.4 var(--mono); }
 .note-status.rejected { color: var(--series-2); }
 
-#dashboard { margin-top: clamp(36px, 6vw, 76px); padding-top: clamp(24px, 4vw, 45px); border-top: 1px solid var(--hairline); }
+#main-content > #research-notes, #dashboard { margin-top: clamp(36px, 6vw, 76px); padding-top: clamp(24px, 4vw, 45px); border-top: 1px solid var(--hairline); }
 .dashboard-heading { margin-bottom: 15px; }
 .roman-home .views { gap: clamp(12px, 3vw, 30px); justify-content: flex-start; margin-bottom: 18px; }
 .roman-home .views a { max-width: none; }
