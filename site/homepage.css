@@ -114,7 +114,7 @@
 .sky-map-dialog-download { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-inline: 16px; }
 :root:has(.sky-map-dialog[open]) { overflow: hidden; }
 
-#discoveries, #framework, #research-notes, #dashboard, .roman-home [data-view] { scroll-margin-top: 18px; }
+#discoveries, #framework, #dashboard, .roman-home [data-view] { scroll-margin-top: 18px; }
 #framework {
   border-block: 1px solid var(--hairline);
   padding: 20px 0 24px;
@@ -183,12 +183,7 @@
 .discovery-summary { margin: 0 0 8px; color: var(--color-fg-muted); font-size: 14px; line-height: 1.55; }
 .discovery-report { min-height: 44px; margin-top: auto; font-size: 14px; }
 
-#research-notes {
-  margin-top: clamp(32px, 5vw, 58px);
-  border-top: 1px solid var(--hairline);
-  padding-top: 26px;
-}
-#notes-title { margin: 0 0 14px; color: var(--ink); font: 400 clamp(26px, 3vw, 36px)/1.14 var(--display); letter-spacing: -.025em; }
+#notes-title { margin: 8px 0 14px; color: var(--ink); font: 400 clamp(26px, 3vw, 36px)/1.14 var(--display); letter-spacing: -.025em; }
 .note-list { list-style: none; padding: 0; margin: 0; }
 .note-list li + li { border-top: 1px solid var(--hairline); }
 .note-list a {
@@ -237,6 +232,14 @@
   .discovery-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .discovery-grid .discovery-card { grid-column: 1; }
 }
+@media (max-width: 640px) {
+  .roman-home .views { gap: 6px; justify-content: space-between; }
+  .roman-home .views a { justify-content: center; padding-inline: 0; text-wrap: balance; }
+}
+@media (max-width: 370px) {
+  .roman-home .views { flex-wrap: wrap; justify-content: center; row-gap: 0; }
+  .roman-home .views a { flex-basis: 30%; min-height: 44px; }
+}
 @media (max-width: 460px) {
   .framework-steps, .tier-guide { grid-template-columns: 1fr; gap: 14px; }
   .framework-steps li:not(:last-child)::after { content: none; }
@@ -246,7 +249,5 @@
   .home-actions { gap: 4px 14px; }
   .home-jump { padding-inline: 10px; }
   .campaign-label { font-size: 12px; gap: 6px 8px; }
-  .roman-home .views { gap: 9px; justify-content: space-between; }
-  .roman-home .views a { padding-inline: 1px; font-size: 12px; }
   .roman-home .inspect-source { margin: 6px 10px 0 0; }
 }
