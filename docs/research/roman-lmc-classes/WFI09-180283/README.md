@@ -2,7 +2,7 @@
 
 12 December 2026 · ICRS 80.2430716874°, −69.2294878773° · Dataset M PID 1018 and Dataset Q PID 1006
 
-**Latest result.** The [direct centroid, joint color and GP tests](diagnostics/README.md) retain the approximately 1.68 h variable candidate. The two detectors' variable centroids differ by 0.177 ± 0.086 px, above the 0.10 px target. F062 returns at about 4σ, but F106 − F213 is only −0.690 ± 0.400 AB mag. Excluding 1–2 h GP timescales scarcely changes the ranking in the [barycentric timing review](review/README.md). Keep the [frozen phase predictions](review/preregistration/WFI09-180283_20261212T142034Z.json) for a new epoch. The tests below document the original search and follow-up.
+**Latest result.** The [WFI08 detector-history and wing-fit follow-up](wing-followup/README.md) retains the 1.68 h candidate at `TIER_3_EXPLORATORY` under verification protocol v2026.2.2. Ramp jumps explain the sparse clean history. The WFI08 wing fits degraded the held-out waveform, so the aperture remains the adopted extraction. The [centroid and correlated-noise diagnostics](diagnostics/README.md) and the [frozen phase predictions](review/preregistration/WFI09-180283_20261212T142034Z.json) document the ambiguity across observing epochs.
 
 [Joint period scan and phase folds](joint/joint.svg) · [Visit ledger](joint/visits.csv) · [Original waveform tests](waveform.csv) · [All 19 Dataset Q cutouts](q_photometry.csv)
 

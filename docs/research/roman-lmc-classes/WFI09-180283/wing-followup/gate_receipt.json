@@ -1,0 +1,525 @@
+{
+  "candidate_id": "WFI09-180283",
+  "icrs_coords": {
+    "dec_deg": -69.22948787725444,
+    "epoch_year": 2000.0,
+    "ra_deg": 80.24307168737056
+  },
+  "policy_revision": "2026.2.2",
+  "requires_morphology": true,
+  "schema_version": "2026.2",
+  "stage_0_provenance": {
+    "archived_files_verified": 240,
+    "cpu_limit": 1.5,
+    "docker_image_digest": "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c",
+    "duplicate_exposures_count": 0,
+    "evidence": {
+      "artifact_path": "stage_0_provenance.json",
+      "sha256": "04debfa8e68dfc2b9515cee743425c1847af2cd0ef26f47fb8cf362f376b10f3",
+      "sqlite_run_id": 1
+    },
+    "exposure_disjointness_verified": true,
+    "memory_limit_gib": 2,
+    "network_disabled": true,
+    "peak_memory_mib": 229.76953125,
+    "sqlite_integrity_ok": true,
+    "status": "PASS"
+  },
+  "stage_1_hygiene": {
+    "bjd_converted_count": 698,
+    "comparison_stars_shared_power_count": 0,
+    "detrending_scatter_check": {
+      "baseline_scatter_pct": 0.9863249867298947,
+      "corrected_scatter_pct": 0.9863249867298947,
+      "improved_or_equal": true
+    },
+    "evidence": {
+      "artifact_path": "stage_1_hygiene.json",
+      "sha256": "352f990e8d93a19f948620a413270df6ce00bbcb0d7e7499a996ff53632b9be1",
+      "sqlite_run_id": 2
+    },
+    "min_edge_margin_px": 237.1330689322058,
+    "persistence_history": {
+      "clean_history_checks": [
+        {
+          "alias_weights": [
+            {
+              "clean_weight": 1.2479273198873499e-06,
+              "full_weight": 3.9001057368080204e-07,
+              "period_hr": 1.7034841431297247
+            },
+            {
+              "clean_weight": 0.012465381116528916,
+              "full_weight": 0.009960756149288444,
+              "period_hr": 1.6939294326978558
+            },
+            {
+              "clean_weight": 0.7543860045566312,
+              "full_weight": 0.8073881716164459,
+              "period_hr": 1.6844813076960223
+            },
+            {
+              "clean_weight": 0.2327786737508396,
+              "full_weight": 0.1825264569623354,
+              "period_hr": 1.6751379945318776
+            },
+            {
+              "clean_weight": 0.0003686890249964573,
+              "full_weight": 0.0001242249257948763,
+              "period_hr": 1.6658977587463564
+            },
+            {
+              "clean_weight": 3.623662084499167e-09,
+              "full_weight": 3.35558456133556e-10,
+              "period_hr": 1.6567589039402797
+            }
+          ],
+          "block_test": {
+            "active_blocks": 22,
+            "adjusted_p": 6.1031431187061336e-05,
+            "alpha": 0.01,
+            "block_width_h": 0.5,
+            "draws": 16384,
+            "exceedances": 0,
+            "method": "MONTE_CARLO",
+            "minimum_adjusted_p": 2.384185791015625e-07,
+            "minimum_blocks": 7,
+            "modes": 1,
+            "occupied_blocks": 22,
+            "outcome": "PASS",
+            "p": 6.1031431187061336e-05
+          },
+          "clean_amplitude_pp": 2.1055795964493647,
+          "cohort": 1,
+          "full_amplitude_pp": 2.102741692360253,
+          "holdout_visits": 93,
+          "training_visits": 341
+        }
+      ],
+      "clean_history_passed": false,
+      "coverage_fraction": 0.9339291413980211,
+      "current_persistence_hits": 0,
+      "current_saturation_hits": 0,
+      "expected_checks": 9399,
+      "lookback_minutes": 30,
+      "prior_persistence_hits": 0,
+      "prior_saturation_hits": 0,
+      "verified_checks": 8778
+    },
+    "reason": "The archive covers the Dataset M observing blocks. Illumination from other programs before the blocks is unverified. Control and subpixel replays are in science.json; no new extraction was adopted. The native DQ autopsy tallies the main WFI08 failure categories in science.json. The original fixed-coordinate history and coverage criteria were retained. Predecessor coverage, prior saturation or clean-history retention needs review.",
+    "saturation_or_persistence_flagged": false,
+    "status": "WARN",
+    "subpixel_correlation_p": null,
+    "time_scale": "BJD_TDB_MIDPOINT",
+    "total_exposures_count": 698,
+    "window_function_alias_flagged": false
+  },
+  "stage_2_persistence": {
+    "block_null_tests": [
+      {
+        "active_blocks": 27,
+        "adjusted_p": 6.1031431187061336e-05,
+        "alpha": 0.01,
+        "block_width_h": 0.5,
+        "draws": 16384,
+        "exceedances": 0,
+        "method": "MONTE_CARLO",
+        "minimum_adjusted_p": 7.450580596923828e-09,
+        "minimum_blocks": 7,
+        "modes": 1,
+        "occupied_blocks": 27,
+        "outcome": "PASS",
+        "p": 6.1031431187061336e-05
+      }
+    ],
+    "cross_detector_amplitude_sigma_diff": 0.8071192713304872,
+    "cross_detector_period_sigma_diff": 0.5463085356465313,
+    "discovery_exposures": 434,
+    "evidence": {
+      "artifact_path": "stage_2_persistence.json",
+      "sha256": "a5cc226794b372350067bc6c747aeb76d3e499ef765a40098d384b6ff77758e6",
+      "sqlite_run_id": 3
+    },
+    "holdout_exposures": 135,
+    "null_test_draws": 16384,
+    "null_test_exceedances": 0,
+    "per_detector_fits": [
+      {
+        "amplitude_snr": 19.964362530569208,
+        "detector": "WFI08",
+        "period_hr": {
+          "err": 0.019526564393708146,
+          "unit": "h",
+          "value": 1.6922127409561782
+        },
+        "residual_scatter_pct": 0.849016561036698,
+        "semiamplitude_pct": {
+          "err": 0.11599029388128254,
+          "unit": "%",
+          "value": 2.315672277073188
+        },
+        "usable_exposures": 129
+      },
+      {
+        "amplitude_snr": 21.32662072685493,
+        "detector": "WFI09",
+        "period_hr": {
+          "err": 0.0031322428479516272,
+          "unit": "h",
+          "value": 1.681408839952138
+        },
+        "residual_scatter_pct": 1.0285866329836784,
+        "semiamplitude_pct": {
+          "err": 0.10271771335350988,
+          "unit": "%",
+          "value": 2.1906217146201072
+        },
+        "usable_exposures": 569
+      }
+    ],
+    "reason": "The fixed-waveform signal repeats on excluded visits interleaved in the same WFI09 epoch. The earlier WFI08 waveform is auxiliary evidence; phase across detector epochs remains ambiguous. Both WFI08 joint fits were replayed in an auxiliary chronological comparison; the fixed WFI09 discovery and holdout test remains the receipt basis.",
+    "selected_complexity_model": "single_frequency",
+    "split_window_passed": true,
+    "status": "WARN",
+    "trials_factor_n": 1,
+    "withheld_model_rms_pp": {
+      "single_frequency": 0.9771926407402539,
+      "two_frequency": null
+    }
+  },
+  "stage_3_localization": {
+    "aperture_sweep_amplitude_range_pct": null,
+    "cross_detector_dia_to_dia": {
+      "chi2_2d": 4.224874928219513,
+      "cov_xy_px2": 0.0,
+      "dx_px": 0.00847842410879511,
+      "dy_px": 0.1766433558101639,
+      "from_detector": "WFI08",
+      "inconsistent_with_zero": false,
+      "neighbor_projections": [
+        {
+          "dx_px": -8.610390140017898,
+          "dy_px": -1.0179062680613242,
+          "flagged": false,
+          "neighbor_id": "near",
+          "parallel_px": -0.029157871137216122,
+          "sigma_parallel_px": 0.09031043457668719,
+          "z": -0.32286270433630443
+        },
+        {
+          "dx_px": -3.981213337229292,
+          "dy_px": 10.336751811877093,
+          "flagged": false,
+          "neighbor_id": "far",
+          "parallel_px": 0.16179241367957287,
+          "sigma_parallel_px": 0.08660157226640379,
+          "z": 1.8682387564727692
+        }
+      ],
+      "offset_err_px": 0.08603890712628767,
+      "offset_px": 0.17684670997008897,
+      "p_2d": 0.12094281310041961,
+      "passed": true,
+      "points_toward_bright_neighbor": false,
+      "radial_clear": false,
+      "reference_stars": 15,
+      "sigma_x_px": 0.09036883714813483,
+      "sigma_y_px": 0.08602868043572762,
+      "to_detector": "WFI09"
+    },
+    "evidence": {
+      "artifact_path": "stage_3_localization.json",
+      "sha256": "8c112a0efa036e9959f7e28fbb348cb0ca8997db92935df2a569ae69370640ea",
+      "sqlite_run_id": 4
+    },
+    "neighbor_10pct_injection_bleed_pp": 0.171,
+    "neighbor_constraints": [
+      {
+        "actual_induced_leakage_pp": 0.38108955613156953,
+        "neighbor_95pct_ul_pp": 7.084422801890396,
+        "neighbor_id": "near",
+        "period_hr": 1.6567589039402797,
+        "transfer_coeff": 0.05379260481600282
+      },
+      {
+        "actual_induced_leakage_pp": 0.23884146396721753,
+        "neighbor_95pct_ul_pp": 6.387777943063848,
+        "neighbor_id": "far",
+        "period_hr": 1.6567589039402797,
+        "transfer_coeff": 0.0373903830245951
+      },
+      {
+        "actual_induced_leakage_pp": 0.3814585906795776,
+        "neighbor_95pct_ul_pp": 7.087908679544006,
+        "neighbor_id": "near",
+        "period_hr": 1.6658977587463564,
+        "transfer_coeff": 0.05381821464213876
+      },
+      {
+        "actual_induced_leakage_pp": 0.2405968128442117,
+        "neighbor_95pct_ul_pp": 6.434502453192574,
+        "neighbor_id": "far",
+        "period_hr": 1.6658977587463564,
+        "transfer_coeff": 0.03739167318598752
+      },
+      {
+        "actual_induced_leakage_pp": 0.38170457916337674,
+        "neighbor_95pct_ul_pp": 7.088863808007797,
+        "neighbor_id": "near",
+        "period_hr": 1.6751379945318776,
+        "transfer_coeff": 0.05384566405863118
+      },
+      {
+        "actual_induced_leakage_pp": 0.24213689566422528,
+        "neighbor_95pct_ul_pp": 6.475465189332193,
+        "neighbor_id": "far",
+        "period_hr": 1.6751379945318776,
+        "transfer_coeff": 0.03739297310456186
+      },
+      {
+        "actual_induced_leakage_pp": 0.38177870081785276,
+        "neighbor_95pct_ul_pp": 7.0864387341454576,
+        "neighbor_id": "near",
+        "period_hr": 1.6844813076960223,
+        "transfer_coeff": 0.05387455041109458
+      },
+      {
+        "actual_induced_leakage_pp": 0.24340125020835265,
+        "neighbor_95pct_ul_pp": 6.509047355710803,
+        "neighbor_id": "far",
+        "period_hr": 1.6844813076960223,
+        "transfer_coeff": 0.037394297031008876
+      }
+    ],
+    "neighbors_favoring_waveform_count": 0,
+    "per_detector_dia": [
+      {
+        "artificial_source_max_bias_px": 0.04019947964884815,
+        "chi2_2d": 5.4244225034665945,
+        "cov_xy_px2": -0.0007280199008247104,
+        "detector": "WFI08",
+        "dx_px": -0.015513276382571523,
+        "dy_px": 0.18771627999088455,
+        "inconsistent_with_zero": false,
+        "jackknife_stable": null,
+        "neighbor_projections": [
+          {
+            "dx_px": -8.101051142758934,
+            "dy_px": -2.949791421160171,
+            "flagged": false,
+            "neighbor_id": "near",
+            "parallel_px": -0.049649791786024126,
+            "sigma_parallel_px": 0.08107668940846072,
+            "z": -0.612380600987427
+          },
+          {
+            "dx_px": -6.08745065337348,
+            "dy_px": 9.168702356992299,
+            "flagged": false,
+            "neighbor_id": "far",
+            "parallel_px": 0.1649668391539767,
+            "sigma_parallel_px": 0.08592261671545344,
+            "z": 1.9199466387329764
+          }
+        ],
+        "offset_err_px": 0.08161038712150506,
+        "offset_px": 0.18835621443886108,
+        "p_2d": 0.06638983963632855,
+        "passed": true,
+        "points_toward_bright_neighbor": false,
+        "radial_clear": false,
+        "sigma_x_px": 0.08431166874136241,
+        "sigma_y_px": 0.08085087466103173
+      },
+      {
+        "artificial_source_max_bias_px": 0.01521300442838607,
+        "chi2_2d": 1.0837733074899656,
+        "cov_xy_px2": -7.133619865668553e-05,
+        "detector": "WFI09",
+        "dx_px": -0.030140310241833456,
+        "dy_px": 0.012289934781299389,
+        "inconsistent_with_zero": false,
+        "jackknife_stable": null,
+        "neighbor_projections": [
+          {
+            "dx_px": -8.610390140017898,
+            "dy_px": -1.0179062680613242,
+            "flagged": false,
+            "neighbor_id": "near",
+            "parallel_px": 0.028489029551489766,
+            "sigma_parallel_px": 0.034236129248652415,
+            "z": 0.8321334852014889
+          },
+          {
+            "dx_px": -3.981213337229292,
+            "dy_px": 10.336751811877093,
+            "flagged": false,
+            "neighbor_id": "far",
+            "parallel_px": 0.022301566455076208,
+            "sigma_parallel_px": 0.02462002067223071,
+            "z": 0.9058305332875076
+          }
+        ],
+        "offset_err_px": 0.03382152863477929,
+        "offset_px": 0.03254966664042142,
+        "p_2d": 0.5816498446845682,
+        "passed": true,
+        "points_toward_bright_neighbor": false,
+        "radial_clear": true,
+        "sigma_x_px": 0.0346249270536936,
+        "sigma_y_px": 0.02152363780085642
+      }
+    ],
+    "reason": "The signed DIA flags are unchanged. The companion bounds use unsaturated wings, two independent empirical PSFs per detector, and native-aperture transfer. The direct tie still lacks cross-axis covariance; WFI08 centroid estimator sensitivity and the required matched-control morphology audit remain open. Experimental WFI08 target-wing and core-plus-neighbor-wing fits are recorded separately from the adopted aperture limits. The wing tests cannot replace the unresolved morphology and signed-DIA checks. Unresolved centroid bias or deletion sensitivity.",
+    "required_neighbor_ids": [
+      "near",
+      "far"
+    ],
+    "status": "WARN",
+    "strict_mask_check": {
+      "alias_cycle_offset": null,
+      "min_snr": 4.111719821045948,
+      "performed": true,
+      "shifted_period_hr": 1.665428772565996
+    },
+    "target_semiamplitude_pp": 2.1906217146201072
+  },
+  "stage_4_timing_gp": {
+    "alias_hypotheses": [
+      {
+        "alias_index_k": -2,
+        "period_hr": 1.7034841431297247,
+        "primary_weight": 4.1644220356668954e-07,
+        "sensitivity_weight": 4.148891077348307e-07,
+        "strict_mask_weight": 0.001253765951597067
+      },
+      {
+        "alias_index_k": -1,
+        "period_hr": 1.6939294326978558,
+        "primary_weight": 0.006537527882159936,
+        "sensitivity_weight": 0.006534866292081637,
+        "strict_mask_weight": 0.014139236271407543
+      },
+      {
+        "alias_index_k": 0,
+        "period_hr": 1.6844813076960223,
+        "primary_weight": 0.8521454565590578,
+        "sensitivity_weight": 0.852206494760011,
+        "strict_mask_weight": 0.09446251718337605
+      },
+      {
+        "alias_index_k": 1,
+        "period_hr": 1.6751379945318776,
+        "primary_weight": 0.14121871293999752,
+        "sensitivity_weight": 0.1411606552776483,
+        "strict_mask_weight": 0.30344505064385324
+      },
+      {
+        "alias_index_k": 2,
+        "period_hr": 1.6658977587463564,
+        "primary_weight": 9.788484511615723e-05,
+        "sensitivity_weight": 9.756746189211654e-05,
+        "strict_mask_weight": 0.39431423529436377
+      },
+      {
+        "alias_index_k": 3,
+        "period_hr": 1.6567589039402797,
+        "primary_weight": 1.3314902568096358e-09,
+        "sensitivity_weight": 1.3192319740778626e-09,
+        "strict_mask_weight": 0.1923851946555004
+      }
+    ],
+    "alias_periods_to_report_hr": [
+      1.6844813076960223,
+      1.6751379945318776,
+      1.6658977587463564,
+      1.6567589039402797
+    ],
+    "binary_2p_odd_even_diff_pp": {
+      "err": 0.3438510762991862,
+      "unit": "pp",
+      "value": -0.06818771726662987
+    },
+    "evidence": {
+      "artifact_path": "stage_4_timing_gp.json",
+      "sha256": "562754360205c3c1599646ac7a7f37464184671c4d35103ea1438e6f8cff0d88",
+      "sqlite_run_id": 5
+    },
+    "gp_hyperparameters_by_detector": [
+      {
+        "detector": "WFI08",
+        "rho_gp_hr": 0.32403703492039293,
+        "sigma_gp": 0.25503805660382656,
+        "sigma_white": 0.7997658868670648
+      },
+      {
+        "detector": "WFI09",
+        "rho_gp_hr": 0.15431889840792923,
+        "sigma_gp": 0.584062312397277,
+        "sigma_white": 0.9036590357857535
+      }
+    ],
+    "gp_timescale_degenerate_with_period": false,
+    "kernel_name": "Matern 3/2 plus white noise",
+    "phase_consistency_cycles": {
+      "err": 0.33357352692961356,
+      "unit": "cycles",
+      "value": -0.32716572352409845
+    },
+    "reason": "No unique cycle count across the detector epochs. The strict mask redistributes the conditional GP weights; model-specific periods and GP intervals are in science.json.",
+    "status": "WARN",
+    "weights_are_conditional_only": true
+  },
+  "stage_5_multiband_physics": {
+    "evidence": {
+      "artifact_path": "stage_5_multiband_physics.json",
+      "sha256": "7e3d2537c5362696f0e1bb01e7faeedc9f82bc4ec81a48c6637f718b41ecdc9a",
+      "sqlite_run_id": 6
+    },
+    "exposure_count_ceiling": false,
+    "key_color_filters": [
+      "F062",
+      "F129"
+    ],
+    "n_exposures_per_filter": {
+      "F062": 4,
+      "F087": 1,
+      "F106": 1,
+      "F129": 5,
+      "F146": 4,
+      "F158": 1,
+      "F184": 1,
+      "F213": 1
+    },
+    "reason": "Dataset Q colors are measured. Phase-offset uncertainties and a matched-control morphology result are unavailable for classification.",
+    "status": "UNAVAILABLE"
+  },
+  "stage_6_catalog_novelty": {
+    "association_cone_arcsec": 2.0,
+    "catalogs_queried_count": 25,
+    "context_cone_arcsec": 5.0,
+    "evidence": {
+      "artifact_path": "stage_6_catalog_novelty.json",
+      "sha256": "780d3dc7a974ac5c0517ff332ac0f0a1d3abeab533708a780c47613f5f74b41b",
+      "sqlite_run_id": 7
+    },
+    "known_variable_matches_within_association_cone": 0,
+    "nearest_catalog_source_arcsec": 0.8469821469472737,
+    "period_or_2p_match_in_context_cone": false,
+    "status": "PASS"
+  },
+  "stage_7_decision": {
+    "blocking_gates": [
+      "stage_1_hygiene",
+      "stage_2_persistence",
+      "stage_3_localization",
+      "stage_4_timing_gp",
+      "stage_5_multiband_physics"
+    ],
+    "preregistration_commit_sha": "941be4ab03c4027b08b4f2d4fb62fb15147f261a",
+    "preregistration_file_sha256": "22c650653b8b6ece5b4480f97041f5f74c7c80062308d4a104d77a0f24d6056b",
+    "publication_ready": false,
+    "recommended_next_action": "Withhold promotion pending missing or unresolved checks.",
+    "tier": "TIER_3_EXPLORATORY"
+  }
+}
