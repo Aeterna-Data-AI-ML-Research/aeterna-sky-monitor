@@ -1,0 +1,9 @@
+.note-page { max-width: 860px; }
+.note-page .article-head { padding-bottom: 1em; margin-bottom: 1.25em; }
+.note-page .article-head h1 { font-size: clamp(34px, 5vw, 58px); }
+.note-page .note-meta { color: var(--sea); font: 600 13px/1.5 var(--mono); }
+.note-page .rejected { color: var(--series-2); }
+.note-page .lead { color: var(--ink); font-size: clamp(18px, 2vw, 21px); }
+.note-page h2 { font: 400 29px/1.2 var(--display); margin: 28px 0 10px; }
+.note-page .article-figure { margin: 24px 0; }
+.note-page .article-figure figcaption { padding-block: 10px; font-size: 14px; }

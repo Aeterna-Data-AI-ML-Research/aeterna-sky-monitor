@@ -1,0 +1,63 @@
+{
+  "period_hr": 1.6844813076960223,
+  "definition": "Place the actual WFI08 relative timestamps on the earlier-to-later WFI09 epoch, one-hour steps. Match nearest WFI09 samples within 1.25 minutes, deduplicate, and require 100 distinct samples. Overlapping windows are a sensitivity test.",
+  "source_hashes": {
+    "outputs/roman-lmc-180283-review/20261212T140500Z/clock.csv": "8f5acda7bd7bede6e023adb6fd9f51615c239987ae04e298790d48c56685413a",
+    "outputs/roman-180283-verification/20261213T232155Z/input/neighbor_wing_timeseries.csv": "698c0b82da59037d6a78ce9ec628ee31ae73261810e361182e3eccaa57438086",
+    "outputs/roman-180283-verification/20261213T232155Z/input/native_transfer_probes.csv": "e35ed348dbb142f7fc64632d6d12591ee5855067fc4b1e076db9b2bee31201b2"
+  },
+  "results": [
+    {
+      "neighbor": "near",
+      "psf": 0,
+      "wfi08_visits": 129,
+      "wfi08_span_hr": 6.7555806040763855,
+      "wfi08_upper_pp": 3.764139312329256,
+      "wfi09_visits": 569,
+      "wfi09_upper_pp": 0.9354069616774157,
+      "matched_windows": 15,
+      "wfi09_matched_median_pp": 2.5383809019280266,
+      "wfi09_matched_min_pp": 1.8113373094273084,
+      "wfi09_matched_max_pp": 3.2225864612915642
+    },
+    {
+      "neighbor": "near",
+      "psf": 1,
+      "wfi08_visits": 129,
+      "wfi08_span_hr": 6.7555806040763855,
+      "wfi08_upper_pp": 7.0864387341454576,
+      "wfi09_visits": 569,
+      "wfi09_upper_pp": 0.7948770230733356,
+      "matched_windows": 15,
+      "wfi09_matched_median_pp": 2.4687838928338786,
+      "wfi09_matched_min_pp": 2.0233031006542905,
+      "wfi09_matched_max_pp": 4.045485497624893
+    },
+    {
+      "neighbor": "far",
+      "psf": 0,
+      "wfi08_visits": 129,
+      "wfi08_span_hr": 6.7555806040763855,
+      "wfi08_upper_pp": 4.454899772040458,
+      "wfi09_visits": 569,
+      "wfi09_upper_pp": 0.659068101017937,
+      "matched_windows": 15,
+      "wfi09_matched_median_pp": 2.277384302130595,
+      "wfi09_matched_min_pp": 1.5312993504195593,
+      "wfi09_matched_max_pp": 3.2866659653085897
+    },
+    {
+      "neighbor": "far",
+      "psf": 1,
+      "wfi08_visits": 129,
+      "wfi08_span_hr": 6.7555806040763855,
+      "wfi08_upper_pp": 6.509047355710803,
+      "wfi09_visits": 569,
+      "wfi09_upper_pp": 0.878980516614189,
+      "matched_windows": 15,
+      "wfi09_matched_median_pp": 2.861283514603703,
+      "wfi09_matched_min_pp": 2.1282936207158194,
+      "wfi09_matched_max_pp": 5.063839762575572
+    }
+  ]
+}

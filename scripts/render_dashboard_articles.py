@@ -18,6 +18,7 @@ ARTICLES = {
     "wfi09-184508": ("WFI09-184508", "card_WFI09_184508.png"),
     "wfi09-212287": ("WFI09-212287", "card_WFI09_212287.png"),
     "lmc-1272": ("LMC-1272", "card_LMC_1272.png"),
+    "wfi09-180283": ("WFI09-180283", "map.svg"),
 }
 ILLUSTRATIONS = {
     "wfi01-820": "Blue-white star with luminous arcs around it",
@@ -77,6 +78,17 @@ def render_markdown(markdown, source, embedded_reports, section_id=None):
 
 
 def render_article_media(slug, name, source, reports):
+    if slug == "wfi09-180283":
+        return """<div class="article-media article-media-pair" id="closer-look">
+        <figure class="article-media-figure">
+          <img src="../../images/wfi09-180283-finder.png" width="960" height="540" alt="A teal ring marks WFI09-180283 in a Roman F146 exposure">
+          <figcaption><span>Roman WFI09 / F146 · Native pixels</span><a href="../../images/lmc-five-sources.png">Sky map ↗</a></figcaption>
+        </figure>
+        <figure class="article-media-figure">
+          <img src="../../images/wfi09-180283-illustration.jpg" width="1672" height="941" alt="Illustration of a silvery blue star with a luminous rim">
+          <figcaption>AI illustration · Stellar color and appearance are uncertain</figcaption>
+        </figure>
+      </div>"""
     marker_style = ""
     if slug == "wfi01-820":
         poster = "../../images/wfi01-820-illustration.jpg"
@@ -126,6 +138,9 @@ def render_article(markdown, slug, name, card):
     image = "../../../" + (source.parent / "files" / card).as_posix()
     alt = f"Finder images, difference map, and photometry for {name}"
     width, height = 3720, 3420
+    if slug == "wfi09-180283":
+        alt = "Phased difference images of WFI09-180283 and period weights under different pixel masks"
+        width, height = 1040, 826
     if slug == "wfi01-820":
         alt = "Calibrated Roman F146 finder image and phase-folded 1.59-hour light curve for WFI01-820"
         width, height = 1440, 1600

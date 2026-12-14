@@ -28,3 +28,8 @@
 !docs/discoveries/variable-stars/wfi01-820/files/verification-SHA256SUMS
 **/._*
 **/.DS_Store
+!docs/discoveries/variable-stars/wfi09-180283/files/map.svg
+!docs/discoveries/variable-stars/wfi09-180283/files/gate_receipt.json
+!docs/discoveries/variable-stars/wfi09-180283/files/SHA256SUMS
+!docs/discoveries/variable-stars/wfi09-180283/files/cadence_comparison.json
+!docs/discoveries/variable-stars/wfi09-180283/files/wing_leakage_limits.csv

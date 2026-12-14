@@ -120,7 +120,7 @@
 }
 .discovery-header a { display: inline-flex; gap: 5px; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none; }
 .discovery-header a:hover, .discovery-report:hover { text-decoration: underline; }
-.discovery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.discovery-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .discovery-card {
   display: flex;
   flex-direction: column;
@@ -139,7 +139,7 @@
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  padding: clamp(14px, 2vw, 24px);
+  padding: clamp(14px, 1.35vw, 21px);
 }
 .discovery-card:focus-within, .discovery-card:hover { border-color: #52719c; }
 .discovery-card h3 { margin: 0; color: var(--sea); font: 600 13px/1.3 var(--mono); letter-spacing: .035em; }
@@ -148,6 +148,31 @@
 .discovery-measurement span { color: var(--color-fg-muted); font-size: .62em; }
 .discovery-summary { margin: 0 0 8px; color: var(--color-fg-muted); font-size: 14px; line-height: 1.55; }
 .discovery-report { min-height: 44px; margin-top: auto; font-size: 14px; }
+
+#research-notes {
+  margin-top: clamp(32px, 5vw, 58px);
+  border-top: 1px solid var(--hairline);
+  padding-top: 26px;
+}
+#notes-title { margin: 0 0 14px; color: var(--ink); font: 400 clamp(26px, 3vw, 36px)/1.14 var(--display); letter-spacing: -.025em; }
+.note-list { list-style: none; padding: 0; margin: 0; }
+.note-list li + li { border-top: 1px solid var(--hairline); }
+.note-list a {
+  display: grid;
+  grid-template-columns: 15em 1fr 1.6fr auto;
+  align-items: center;
+  gap: 18px;
+  padding: 17px 4px;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  text-decoration: none;
+}
+.note-list strong { color: var(--ink); }
+.note-list a::after { content: "→"; color: var(--sea); font-size: 20px; }
+.note-list a:is(:hover, :focus-visible) strong { color: var(--sea); text-decoration: underline; }
+.note-status { color: var(--sea); font: 600 12px/1.4 var(--mono); }
+.note-status.rejected { color: var(--series-2); }
 
 #dashboard { margin-top: clamp(36px, 6vw, 76px); padding-top: clamp(24px, 4vw, 45px); border-top: 1px solid var(--hairline); }
 .dashboard-heading { margin-bottom: 15px; }
@@ -160,12 +185,18 @@
 .roman-home .inspect-source { display: inline-block; margin-left: 15px; }
 
 @media (max-width: 1100px) {
-  .discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .discovery-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .discovery-card { grid-column: span 2; }
+  .discovery-card:nth-child(4) { grid-column: 2 / span 2; }
+  .note-list a { grid-template-columns: 1fr auto; gap: 4px 14px; }
+  .note-list a > * { grid-column: 1; }
+  .note-list a::after { grid-column: 2; grid-row: 1 / 4; }
 }
 @media (max-width: 720px) {
   .home-intro { grid-template-columns: minmax(0, 1fr); }
   .home-intro h1 { font-size: clamp(40px, 9vw, 63px); }
   .discovery-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .discovery-grid .discovery-card { grid-column: 1; }
 }
 @media (max-width: 460px) {
   .roman-home .views { gap: 9px; justify-content: space-between; }

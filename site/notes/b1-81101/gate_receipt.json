@@ -1,0 +1,147 @@
+{
+  "candidate_id": "B1-81101",
+  "icrs_coords": {
+    "dec_deg": -69.17090442708374,
+    "epoch_year": 2026.9,
+    "ra_deg": 80.11133926204097
+  },
+  "policy_revision": "2026.2.2",
+  "requires_morphology": false,
+  "schema_version": "2026.2",
+  "stage_0_provenance": {
+    "archived_files_verified": 2543,
+    "cpu_limit": 1.5,
+    "docker_image_digest": "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c",
+    "duplicate_exposures_count": 0,
+    "evidence": {
+      "artifact_path": "stage_0_provenance.json",
+      "sha256": "a84afa5549ff35fd5e49598234d03c7bb5b0ab1f94f85efa95781f986baa175b",
+      "sqlite_run_id": 1
+    },
+    "exposure_disjointness_verified": true,
+    "memory_limit_gib": 2,
+    "network_disabled": true,
+    "peak_memory_mib": 563.58203125,
+    "sqlite_integrity_ok": true,
+    "status": "PASS"
+  },
+  "stage_1_hygiene": {
+    "bjd_converted_count": 795,
+    "comparison_stars_shared_power_count": 1,
+    "detrending_scatter_check": {
+      "baseline_scatter_pct": 3.936880175756227,
+      "corrected_scatter_pct": 3.936880175756227,
+      "improved_or_equal": true
+    },
+    "evidence": {
+      "artifact_path": "stage_1_hygiene.json",
+      "sha256": "3b655ca6372fc129b8eed69ba6ffb624372fec2a9520194f48c8b83a86a74a27",
+      "sqlite_run_id": 2
+    },
+    "min_edge_margin_px": 450.52729489829926,
+    "persistence_history": {
+      "clean_history_checks": [
+        {
+          "alias_weights": [
+            {
+              "clean_weight": 0.07562688074369604,
+              "full_weight": 0.07562688074369604,
+              "period_hr": 3.880504800304476
+            },
+            {
+              "clean_weight": 0.314696730472069,
+              "full_weight": 0.314696730472069,
+              "period_hr": 3.8299919715376514
+            },
+            {
+              "clean_weight": 0.41279062544936856,
+              "full_weight": 0.41279062544936856,
+              "period_hr": 3.784169805264299
+            },
+            {
+              "clean_weight": 0.17197013934139674,
+              "full_weight": 0.17197013934139674,
+              "period_hr": 3.736118317497216
+            },
+            {
+              "clean_weight": 0.02491562399340852,
+              "full_weight": 0.02491562399340852,
+              "period_hr": 3.692502049412513
+            }
+          ],
+          "block_test": {
+            "active_blocks": 57,
+            "adjusted_p": 6.103329366169245e-05,
+            "alpha": 0.01,
+            "block_width_h": 0.5,
+            "draws": 32768,
+            "exceedances": 0,
+            "method": "MONTE_CARLO",
+            "minimum_adjusted_p": 1.3877787807814457e-17,
+            "minimum_blocks": 8,
+            "modes": 2,
+            "occupied_blocks": 57,
+            "outcome": "PASS",
+            "p": 3.0516646830846227e-05
+          },
+          "clean_amplitude_pp": 17.19791433746154,
+          "cohort": 1,
+          "full_amplitude_pp": 17.19791433746154,
+          "holdout_visits": 735,
+          "training_visits": 43
+        }
+      ],
+      "clean_history_passed": true,
+      "coverage_fraction": 1.0,
+      "current_persistence_hits": 0,
+      "current_saturation_hits": 0,
+      "expected_checks": 10765,
+      "lookback_minutes": 30,
+      "prior_persistence_hits": 0,
+      "prior_saturation_hits": 0,
+      "verified_checks": 10765
+    },
+    "reason": "Insufficient simultaneous comparison stars. Significant comparison power at the preregistered trial frequencies. comparison_stars_shared_power_count",
+    "saturation_or_persistence_flagged": false,
+    "status": "FAIL",
+    "subpixel_correlation_p": null,
+    "time_scale": "BJD_TDB_MIDPOINT",
+    "total_exposures_count": 795,
+    "window_function_alias_flagged": false
+  },
+  "stage_2_persistence": {
+    "reason": "Stopped at stage_1_hygiene.",
+    "status": "SKIPPED"
+  },
+  "stage_3_localization": {
+    "reason": "Stopped at stage_1_hygiene.",
+    "status": "SKIPPED"
+  },
+  "stage_4_timing_gp": {
+    "reason": "Stopped at stage_1_hygiene.",
+    "status": "SKIPPED"
+  },
+  "stage_5_multiband_physics": {
+    "reason": "Stopped at stage_1_hygiene.",
+    "status": "SKIPPED"
+  },
+  "stage_6_catalog_novelty": {
+    "reason": "Stopped at stage_1_hygiene.",
+    "status": "SKIPPED"
+  },
+  "stage_7_decision": {
+    "blocking_gates": [
+      "stage_1_hygiene",
+      "stage_2_persistence",
+      "stage_3_localization",
+      "stage_4_timing_gp",
+      "stage_5_multiband_physics",
+      "stage_6_catalog_novelty"
+    ],
+    "preregistration_commit_sha": "ad03e5dd93fb6a6dec93a7bb27cbdef318a82bf3",
+    "preregistration_file_sha256": "5c664c324ab5557e03ecff66bd97caf811c44599c3271ee7c3f2e20cc6d36817",
+    "publication_ready": false,
+    "recommended_next_action": "Archive the rejection and the specific cause.",
+    "tier": "TIER_4_REJECTED"
+  }
+}
