@@ -11,7 +11,8 @@ if [[ ${1:-} == build ]]; then
 fi
 digest=$(docker image inspect --format '{{.Id}}' "$image")
 limits=(--rm --init --read-only --network none --cpus 1.5 --memory 2g --memory-swap 2g
-        --tmpfs /work:size=64m -e TMPDIR=/work -e PYTHONPATH=/app/src -e ROMAN_VALIDATOR_DIGEST="$digest")
+        --tmpfs /work:size=64m -e TMPDIR=/work -e PYTHONPATH=/app/src -e ROMAN_VALIDATOR_DIGEST="$digest"
+        -e ROMAN_NETWORK_DISABLED=1)
 if [[ ${1:-} == test ]]; then
     exec docker run "${limits[@]}" --entrypoint python "$digest" -m unittest discover -s /app/tests -v
 fi

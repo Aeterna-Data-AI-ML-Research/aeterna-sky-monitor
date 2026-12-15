@@ -70,7 +70,8 @@ def main():
             url = f'{OGLE}{kind}/ident.dat'
             record('ogle_table', 'started', kind=kind, url=url)
             path = args.cache / f'{kind}-ident.dat'
-            if not path.exists():
+            cached = path.exists()
+            if not cached:
                 with urlopen(url, timeout=35) as response:
                     data = response.read()
                 names, coords = parse_catalog(data)
@@ -88,7 +89,8 @@ def main():
                     'nearest_id': names[nearest], 'nearest_separation_arcsec': float(separations[nearest]),
                     'within_2_arcsec': [{'id': names[i], 'separation_arcsec': float(separations[i])}
                                         for i in inside[np.argsort(separations[inside])]],
-                    'sha256': hashlib.sha256(data).hexdigest()})
+                    'sha256': hashlib.sha256(data).hexdigest(),
+                    'cache_unverified': cached})
             record('ogle_table', 'succeeded', kind=kind, url=url, rows=len(names))
         write_json(args.output / 'ogle_match.json', results)
         record('match_report', 'succeeded', sources=list(results), tables=len(CLASSES))

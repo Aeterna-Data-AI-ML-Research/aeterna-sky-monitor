@@ -103,7 +103,7 @@ def acquire(record):
             if delay:
                 time.sleep(delay)
             try:
-                url,cloud=cloud_download(r['product'])
+                url,cloud,_receipt=cloud_download(r['product'])
                 if cloud!=r['cloud']:
                     raise ValueError('Cloud object mismatch')
                 with requests.Session() as session:

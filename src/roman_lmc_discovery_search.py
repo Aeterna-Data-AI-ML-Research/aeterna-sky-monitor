@@ -15,6 +15,7 @@ from photutils.psf import ImagePSF
 from scipy.stats import beta
 
 from catalog_match import parse_catalog
+from heldout import development_stars
 from expanded_sample import stop, write_json
 from progress import checkpoint_transaction, progress_run
 from real_photometry import resource_log
@@ -192,11 +193,10 @@ def calibrate(scored, values):
     groups = {}
     for blend in (0,1):
         for b in range(3):
-            training = [j for j in scored if values['role'][j]==0 and not values['reserved'][j]
-                        and j not in values['trials'] and int(values['ratio'][j]>.25)==blend and values['bins'][j]==b]
+            base = development_stars(scored, values)
+            training = [j for j in base if int(values['ratio'][j]>.25)==blend and values['bins'][j]==b]
             if len(training)<25:
-                training = [j for j in scored if values['role'][j]==0 and not values['reserved'][j]
-                            and j not in values['trials']]
+                training = base
             if len(training)<8:
                 raise ValueError('Too few disjoint development control stars')
             raw = np.log1p([scored[j]['raw'] for j in training])

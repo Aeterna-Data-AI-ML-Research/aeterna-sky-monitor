@@ -14,7 +14,7 @@ import time
 import numpy as np
 import requests
 
-from progress import progress_run
+from progress import parse_sha256sums, progress_run
 from roman_dense_cutouts import sha
 from roman_lmc_class_io import write_json
 from roman_lmc_17det_acquire import open_named_product
@@ -72,7 +72,7 @@ LOCAL = (
 
 def sealed(root, filename, manifest='SHA256SUMS'):
     path = root / filename
-    expected = {p: h for h,p in (line.split('  ',1) for line in (root/manifest).read_text().splitlines())}
+    expected = parse_sha256sums((root/manifest).read_text(), single_name=False)
     assert expected[filename] == sha(path), path
     return path
 

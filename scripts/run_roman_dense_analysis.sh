@@ -39,15 +39,17 @@ if [[ -n "$preview" ]]; then
 fi
 
 printf 'Starting offline dense Roman analysis at %s UTC\n' "$(date -u '+%Y-%m-%d %H:%M:%S')"
-limits=(--cpus=1.5 --memory=2g --memory-swap=2g -e OMP_NUM_THREADS=1
-  -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e TMPDIR=/output)
+limits=(--cpus=1.5 --memory=2g --memory-swap=2g --read-only --tmpfs /tmp:size=64m
+  -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e TMPDIR=/output
+  -e ROMAN_NETWORK_DISABLED=1)
 analysis=roman-dense-analysis
+digest=$(docker image inspect --format '{{.Id}}' roman-dense-analysis)
 while ! docker container inspect "$analysis" >/dev/null 2>&1; do
-  if docker run -d --restart on-failure:2 --name "$analysis" "${limits[@]}" --network none \
+  if docker run -d --name "$analysis" "${limits[@]}" --network none \
       --mount "type=bind,source=$PWD/data,target=/archive,readonly" \
       --mount "type=bind,source=$frames,target=/data,readonly" \
       --mount "type=bind,source=$work/analysis,target=/output" \
-      --entrypoint python roman-dense-analysis /app/src/roman_dense_photometry.py; then
+      --entrypoint python "$digest" /app/src/roman_dense_photometry.py; then
     break
   fi
   sleep 30

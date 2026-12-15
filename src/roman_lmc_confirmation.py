@@ -15,6 +15,7 @@ from scipy.spatial import cKDTree
 
 from expanded_sample import write_json
 from kepler_native_transits import registered_centers
+from progress import parse_sha256sums
 from roman_dense_cutouts import existing_products, sha
 from roman_lmc_confirmation_stats import excess_test, good_flux, period_scan, periodic_test
 from roman_lmc_discovery_pixels import FRESH, inputs, load, save_npz
@@ -28,7 +29,7 @@ from validate_source import csv_output
 def archived(path, manifest=None):
     manifest = manifest or path.parent/'SHA256SUMS'
     name = path.relative_to(manifest.parent).as_posix()
-    checks = dict(reversed(line.split('  ', 1)) for line in manifest.read_text().splitlines())
+    checks = parse_sha256sums(manifest.read_text(), single_name=False)
     if sha(path) != checks[name]:
         raise ValueError(f'Archived evidence checksum changed: {name}')
     return path

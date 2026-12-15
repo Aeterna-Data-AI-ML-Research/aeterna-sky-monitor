@@ -21,7 +21,8 @@ def write(name, rows, inputs):
 
 # 1. runs across every database
 runs, evs = [], []
-dbs = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "**/progress.sqlite3"), recursive=True))
+dbs = sorted({os.path.relpath(p, ROOT) for tree in ("outputs", "tmp")
+              for p in glob.glob(os.path.join(ROOT, tree, "**/progress.sqlite3"), recursive=True)})
 for rel in dbs:
     c = db(rel); name = os.path.dirname(rel)
     for rid, job, st, a, b in c.execute("select id, job, status, started_at, finished_at from runs"):

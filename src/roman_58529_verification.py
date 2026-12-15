@@ -11,7 +11,7 @@ from astropy.utils import iers
 import numpy as np
 from scipy.optimize import minimize_scalar
 
-from progress import progress_run
+from progress import network_disabled, progress_run
 from real_photometry import resource_log
 from roman_820_audit_hygiene import preceding_history
 from roman_820_audit_pixels import barycentric
@@ -319,7 +319,7 @@ def run():
         with closing(sqlite3.connect((BASE/'execution.sqlite3').resolve().as_uri()+'?mode=ro',uri=True)) as db:
             integrity=(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)] and
                        not db.execute('PRAGMA foreign_key_check').fetchall())
-        stage0=dict(status='PASS',docker_image_digest=archive.IMAGE,network_disabled=True,cpu_limit=1.5,
+        stage0=dict(status='PASS',docker_image_digest=archive.IMAGE,network_disabled=network_disabled(),cpu_limit=1.5,
                     memory_limit_gib=2,peak_memory_mib=usage['peak_memory_bytes']/2**20,sqlite_integrity_ok=integrity,
                     archived_files_verified=len(history),discovery_visit_ids=target['used'],holdout_visit_ids=hold)
         stages={follow.S0:stage0,**stages}

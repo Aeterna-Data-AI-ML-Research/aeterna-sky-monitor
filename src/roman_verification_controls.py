@@ -10,7 +10,7 @@ import roman_verification_followup as follow
 from roman_verification_followup import old
 from roman_verification_timing import persistence
 from roman_verification_pixels import read_samples, phase_maps
-from progress import progress_run
+from progress import network_disabled, progress_run
 
 
 def split(samples):
@@ -125,7 +125,7 @@ def run():
                     log('centroid_injection','succeeded',**dia)
                 except ValueError as exc:
                     dia=dict(reason=str(exc))
-            stat0=dict(status='PASS',docker_image_digest=old.IMAGE,network_disabled=True,cpu_limit=1.5,
+            stat0=dict(status='PASS',docker_image_digest=old.IMAGE,network_disabled=network_disabled(),cpu_limit=1.5,
                    memory_limit_gib=2,peak_memory_mib=int(Path('/sys/fs/cgroup/memory.peak').read_text())/2**20,
                    sqlite_integrity_ok=True,archived_files_verified=len(hdr)+len(old.seen),
                    discovery_visit_ids=visits[:len(a)],holdout_visit_ids=visits[len(a):])

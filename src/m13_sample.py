@@ -15,14 +15,13 @@ import numpy as np
 from roman_datamodels import datamodels
 
 from expanded_sample import download_visit, stop, write_json
+from m13_freeze import EPOCH, N_EXPOSURES, check_manifest
 from progress import progress_run
 from real_photometry import resource_log
 from roman_pilot import inspect
 
 
 VISIT_LIST = 'https://roman-docs.stsci.edu/files/278176941/278176951/1/1796739031734/visits_L.csv'
-EPOCH = 'CAR-912.2'
-N_EXPOSURES = 12
 M13 = (250.423475, 36.461319)
 
 
@@ -48,15 +47,6 @@ def plan(output, detector):
                        'epoch':EPOCH,'detector':detector,'original':False,
                        'path':f'm13-f146/{basename}'})
     return chosen
-
-
-def check_manifest(rows, detector):
-    keys = {row['uid'] for row in rows}
-    if len(rows)!=N_EXPOSURES or len(keys)!=N_EXPOSURES or any(
-            row['epoch']!=EPOCH or row['detector']!=detector or not row['visit'].startswith('01055')
-            or row['path']!=f'm13-f146/r{row["visit"]}_{row["exposure"]:04d}_{detector.lower()}_f146_cal.asdf'
-            for row in rows):
-        raise ValueError('Require exactly 12 unique F146 exposures on one M13 detector and epoch')
 
 
 def fetch(data,row,lock):

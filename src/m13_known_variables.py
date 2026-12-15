@@ -22,7 +22,7 @@ from scipy.stats import chi2
 from expanded_photometry import SIZE
 from expanded_sample import stop, write_json
 from m13_local_psf import OUTER, epoch_geometry
-from m13_sample import check_manifest
+from m13_freeze import verify_archived_sample
 from patch_comparison import read_patches
 from progress import progress_run
 from real_photometry import resource_log, sources
@@ -165,9 +165,7 @@ def inside(points, lower, upper):
 
 
 def read_field(args, record):
-    manifest = args.data / 'm13-f146/manifest.json'
-    visits = sorted(json.loads(manifest.read_text()), key=lambda row: row['utc'])
-    check_manifest(visits, 'WFI14')
+    visits = sorted(verify_archived_sample(args.data), key=lambda row: row['utc'])
     prior = json.loads((args.comparison / 'm13_sparse_comparison.json').read_text())
     origin = np.array(prior['patches'][OUTER]['origin_xy'])
     ri, ref, wcs, bounds = epoch_geometry(args.data, visits, origin)

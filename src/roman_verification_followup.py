@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from progress import SCHEMA, progress_run
+from progress import SCHEMA, network_disabled, progress_run
 from roman_verification_timing import fit_linear, gp_profile, persistence, train_period, waves
 from roman_verification_pixels import read_samples, phase_maps
 
@@ -353,7 +353,7 @@ def process(target):
             log('GP','succeeded',rho_h=gp['rho_gp_h'],converged=gp['converged'])
         q=sed(target,path)
         novel=catalogs(target,path,periods,t,sep,kind,name)
-        stat0=dict(status=PASS,docker_image_digest=old.IMAGE, network_disabled=True,cpu_limit=1.5,
+        stat0=dict(status=PASS,docker_image_digest=old.IMAGE, network_disabled=network_disabled(),cpu_limit=1.5,
                    memory_limit_gib=2,peak_memory_mib=int(Path('/sys/fs/cgroup/memory.peak').read_text())/2**20,
                    sqlite_integrity_ok=True,archived_files_verified=len(headers)+len(old.seen)+len(pxh),
                    discovery_visit_ids=visits[:len(first)],holdout_visit_ids=visits[len(first):])

@@ -17,7 +17,7 @@ from m13_comparison import aperture_controls, aperture_scale
 from m13_focus import as_psf, focus_models, measure_mode, pool, profile_samples
 from m13_known_variables import CLEMENT, digest, parse_clement
 from m13_local_psf import registered_neighbors
-from m13_sample import check_manifest
+from m13_freeze import verify_archived_sample
 from m13_sparse_patch import new_catalog, patch_bounds
 from m13_variables import finite, named_components, native_fold
 from patch_comparison import read_patches
@@ -95,8 +95,7 @@ def pixel_prediction(stamps, basis):
 
 def prepare(data, catalog, record):
     manifest = data / 'm13-f146/manifest.json'
-    visits = sorted(json.loads(manifest.read_text()), key=lambda r: r['utc'])
-    check_manifest(visits, 'WFI14')
+    visits = sorted(verify_archived_sample(data), key=lambda r: r['utc'])
     record('verify_m13_manifest', 'succeeded', sha256=digest(manifest), exposures=[v['uid'] for v in visits])
     ri = len(visits)//2
     wcs, shapes = [], []

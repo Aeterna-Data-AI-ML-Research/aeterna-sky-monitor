@@ -15,6 +15,7 @@ from expanded_sample import stop, write_json
 from m13_cadence_probe import ORIGIN, REFERENCE, selection
 from m13_known_variables import digest
 from m13_local_psf import prepare
+from m13_freeze import FROZEN_MANIFEST_SHA256, check_frozen_manifest
 from progress import progress_run
 from real_photometry import resource_log
 from validate_source import csv_output, make_cutout
@@ -260,7 +261,9 @@ def matched_control_noise(baseline, expanded):
 
 
 def run(args, record):
-    record('verify_manifest', 'succeeded', sha256=digest(args.data/'m13-f146/manifest.json'))
+    record('verify_manifest', 'succeeded',
+           sha256=check_frozen_manifest(args.data/'m13-f146/manifest.json'),
+           expected=FROZEN_MANIFEST_SHA256)
 
     def choose_controls(positions, frames, aligned, pairs):
         return select_isolated(positions, frames, aligned, pairs, record)

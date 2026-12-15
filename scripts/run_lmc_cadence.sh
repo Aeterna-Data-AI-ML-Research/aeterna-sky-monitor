@@ -6,7 +6,7 @@ pixels="${ROMAN_CADENCE_DATA:-$work/cutouts}"
 image=sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502
 stage="${1:?specify screen, acquire, random, prepare, pair, or verify}"
 mkdir -p "$work/cutouts/headers" "$work/run"
-limits=(--rm --init --cpus 1.5 --memory 2g --memory-swap 2g
+limits=(--rm --init --read-only --tmpfs /tmp:size=64m --cpus 1.5 --memory 2g --memory-swap 2g
   -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1
   -e TMPDIR=/output -e PYTHONDONTWRITEBYTECODE=1)
 mounts=(-v "$PWD/src:/app/src:ro" -v "$work/run:/output"
@@ -17,7 +17,7 @@ case "$stage" in
       -v "$PWD/data/kepler-ngc6811/roman_siaf.xml:/siaf.xml:ro")
     cmd=(roman_lmc_cadence.py "$stage");;
   random|prepare|pair|verify)
-    limits+=(--network none)
+    limits+=(--network none -e ROMAN_NETWORK_DISABLED=1)
     mounts+=(-v "$pixels:/data:ro" -v "$PWD/docs/roman-short-period-freeze.json:/freeze.json:ro"
       -v "$PWD/outputs/roman-repeated-transits/benchmark/frozen_calibration.json:/calibration.json:ro")
     case "$stage" in

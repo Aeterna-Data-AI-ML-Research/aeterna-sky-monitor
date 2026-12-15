@@ -168,7 +168,7 @@ def verify_header(row, points, folder):
         result = json.loads(checkpoint.read_text())
         if sha(path)==result['header_sha256']:
             return result
-    url,cloud = cloud_download(row['product'])
+    url,cloud,_receipt = cloud_download(row['product'])
     with requests.Session() as session:
         remote = RemoteObject(session,url)
         raw = remote.read(0,131072)

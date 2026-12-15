@@ -17,7 +17,8 @@ from expanded_sample import stop, write_json
 from m13_comparison import aperture_controls, aperture_scale
 from m13_focus import (PATCH_ORIGIN, STEPS, focus_models, measure_mode, original_catalog,
                        profile_samples)
-from m13_sample import M13, check_manifest
+from m13_freeze import verify_archived_sample
+from m13_sample import M13
 from patch_comparison import measurement, pair_candidates, read_patches, scene_positions
 from progress import progress_run
 from real_photometry import resource_log
@@ -213,8 +214,7 @@ def residual_summary(rows):
 
 def run(args,record):
     data,out,sim=args.data,args.output,args.simulation
-    visits=json.loads((data/'m13-f146/manifest.json').read_text())
-    check_manifest(visits,'WFI14')
+    visits=verify_archived_sample(data)
     visits.sort(key=lambda r:r['utc'])
     old=json.loads((args.previous/'m13_lmc_comparison.json').read_text())
     ri,ref,wcs,origins,bounds,location=geometry(data,visits,out,record)

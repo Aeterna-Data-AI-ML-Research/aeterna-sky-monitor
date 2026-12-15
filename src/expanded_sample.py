@@ -91,7 +91,7 @@ def download_visit(data, row, validation_lock, *, detector='WFI09', optical_filt
             # Transfer and validate on the container filesystem first, then publish under lock.
             with TemporaryDirectory(prefix='roman-download-') as directory:
                 staged = Path(directory) / path.name
-                url, object_path = cloud_download(path.name)
+                url, object_path, _receipt = cloud_download(path.name)
                 copy_product(url, staged)
                 with validation_lock:
                     result = verifier(staged, detector, optical_filter, row['visit'])
