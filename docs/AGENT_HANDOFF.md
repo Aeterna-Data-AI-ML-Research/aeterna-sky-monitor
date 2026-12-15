@@ -110,6 +110,10 @@ The [source 820 verification audit](ROMAN_LMC_SOURCE_820_VERIFICATION.md) traces
 
 - The [19-object validation replay](research/roman-lmc-classes/KNOWN_OBJECTS_PHASE_B.md) registers catalog positions on static Roman pixels from discovery visits and requires rival S/N ≥3 in addition to contrast above 75%. WFI09-180283 passes both revised pixel checks on the archived fits. Five fresh targets pass PSF1 and lack a second independent PSF. The corrected run in `outputs/roman-known-objects-validation/20261213T223217Z/phase_b/` records 7/19 full panel passes, identical blind timing scores, and 0/20 shuffled-control alerts. Use the [Phase A acquisition guide](research/roman-lmc-classes/KNOWN_OBJECTS_PHASE_A.md) for automatic dual-PSF training on future patches.
 
+- The [nonperiodic Dataset M search](research/roman-lmc-classes/NONPERIODIC_SEARCH.md) found no surviving symmetric peak and localized one state-change alert on WFI09 holdout 5440. The published 9.933564 h OGLE RRab template fit its held-out Roman bins better than the step. Preserve it as a known-variable control. The runner and both checked archives are listed in the report.
+
+- The [off-center and long-series search](research/roman-lmc-classes/OFFCENTER_SEARCH.md) found no periodic or paired-dip triggers on 612 additional WFI09 series. The separate event search localized one unmatched dimming on WFI09-156699. No return to baseline or repeat was observed. Keep this exploratory. The report lists the six verified archives and commands.
+
 ## TESS transit validation
 
 - The [300-star held-out benchmark](TESS_BLIND_BENCHMARK.md#verified-result) recovered 194/300 blind 1% injections, and 10/300 unmodified light curves raised alerts. The 5.59% upper bound exceeded the 1% alert gate. The separate candidate cohort remains untouched.

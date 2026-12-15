@@ -1,0 +1,455 @@
+{
+  "candidate_id": "WFI04-58529",
+  "icrs_coords": {
+    "dec_deg": -69.37922453532924,
+    "epoch_year": 2026.9,
+    "ra_deg": 80.67639263997627
+  },
+  "policy_revision": "2026.2.1",
+  "schema_version": "2026.2",
+  "stage_0_provenance": {
+    "archived_files_verified": 614,
+    "cpu_limit": 1.5,
+    "docker_image_digest": "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c",
+    "duplicate_exposures_count": 0,
+    "evidence": {
+      "artifact_path": "stage_0_provenance.json",
+      "sha256": "58b0d60579ff9fe5594c90351751c225e6904b9e620402e97e67fef66f4efa65",
+      "sqlite_run_id": 1
+    },
+    "exposure_disjointness_verified": true,
+    "memory_limit_gib": 2,
+    "network_disabled": true,
+    "peak_memory_mib": 276.02734375,
+    "sqlite_integrity_ok": true,
+    "status": "PASS"
+  },
+  "stage_1_hygiene": {
+    "bjd_converted_count": 614,
+    "comparison_stars_shared_power_count": 0,
+    "detrending_scatter_check": {
+      "baseline_scatter_pct": 0.9617603761796881,
+      "corrected_scatter_pct": 0.922524401551803,
+      "improved_or_equal": true
+    },
+    "evidence": {
+      "artifact_path": "stage_1_hygiene.json",
+      "sha256": "9713cd2c454f462d10047a813900cddc00573f7fd718ee4b0daa0014939e432a",
+      "sqlite_run_id": 2
+    },
+    "min_edge_margin_px": 1101.4606246743297,
+    "persistence_history": {
+      "clean_history_checks": [],
+      "clean_history_passed": false,
+      "coverage_fraction": 0.8284769833496572,
+      "current_persistence_hits": 0,
+      "current_saturation_hits": 0,
+      "expected_checks": 8168,
+      "lookback_minutes": 30,
+      "prior_persistence_hits": 0,
+      "prior_saturation_hits": 0,
+      "verified_checks": 6767
+    },
+    "reason": "The archived time series omit native predecessor pixels for some scheduled frames. Too few usable visits have verified immediate predecessors for a clean-history test. Predecessor coverage, prior saturation or clean-history retention needs review.",
+    "saturation_or_persistence_flagged": false,
+    "status": "WARN",
+    "subpixel_correlation_p": null,
+    "time_scale": "BJD_TDB_MIDPOINT",
+    "total_exposures_count": 614,
+    "window_function_alias_flagged": false
+  },
+  "stage_2_persistence": {
+    "block_null_tests": [
+      {
+        "active_blocks": 16,
+        "adjusted_p": 0.009887091852303936,
+        "alpha": 0.01,
+        "block_width_h": 0.5,
+        "draws": 16384,
+        "exceedances": 53,
+        "method": "MONTE_CARLO",
+        "minimum_adjusted_p": 4.57763671875e-05,
+        "minimum_blocks": 9,
+        "modes": 3,
+        "occupied_blocks": 16,
+        "outcome": "PASS",
+        "p": 0.003295697284101312
+      },
+      {
+        "active_blocks": 7,
+        "adjusted_p": 0.140625,
+        "alpha": 0.01,
+        "block_width_h": 0.5,
+        "draws": 128,
+        "exceedances": 6,
+        "method": "EXACT",
+        "minimum_adjusted_p": 0.0234375,
+        "minimum_blocks": 9,
+        "modes": 3,
+        "occupied_blocks": 7,
+        "outcome": "UNDERPOWERED",
+        "p": 0.046875
+      },
+      {
+        "active_blocks": 10,
+        "adjusted_p": 0.1025390625,
+        "alpha": 0.01,
+        "block_width_h": 0.5,
+        "draws": 1024,
+        "exceedances": 35,
+        "method": "EXACT",
+        "minimum_adjusted_p": 0.0029296875,
+        "minimum_blocks": 9,
+        "modes": 3,
+        "occupied_blocks": 10,
+        "outcome": "FAIL",
+        "p": 0.0341796875
+      }
+    ],
+    "cross_detector_period_sigma_diff": null,
+    "discovery_exposures": 438,
+    "evidence": {
+      "artifact_path": "stage_2_persistence.json",
+      "sha256": "09005a65d3f502b52582f646ede74b5dbd5e54fee33caf5569dcb86f2e97c0ba",
+      "sqlite_run_id": 3
+    },
+    "holdout_exposures": 176,
+    "null_test_draws": 16384,
+    "null_test_exceedances": 53,
+    "per_detector_fits": [
+      {
+        "amplitude_snr": 3.209907043227627,
+        "detector": "WFI04",
+        "period_hr": {
+          "err": 0.052721006463940394,
+          "unit": "h",
+          "value": 4.039138727726769
+        },
+        "residual_scatter_pct": 0.9359041230351811,
+        "semiamplitude_pct": {
+          "err": 0.20014110707804686,
+          "unit": "pp",
+          "value": 0.6424343492491973
+        },
+        "usable_exposures": 395
+      }
+    ],
+    "reason": "Late visits repeat the locked waveform. The eight usable November 17 visits cannot establish an independent-epoch repeat. At least one late half lacks a stable phase fit within the frozen tolerance. The attainable adjusted null probability exceeds the acceptance limit.",
+    "selected_complexity_model": "single_frequency",
+    "split_window_passed": false,
+    "status": "UNDERPOWERED",
+    "trials_factor_n": 3,
+    "withheld_model_rms_pp": {
+      "single_frequency": 0.9617603761796881
+    }
+  },
+  "stage_3_localization": {
+    "aperture_sweep_amplitude_range_pct": [
+      0.642453173194013,
+      0.9489950505344106
+    ],
+    "cross_detector_dia_to_dia": null,
+    "evidence": {
+      "artifact_path": "stage_3_localization.json",
+      "sha256": "07db98d45e7958c8a6b7cea93f39f9f8aa05d31ccd8b6e04cddafad5aaf3c5e3",
+      "sqlite_run_id": 4
+    },
+    "neighbor_10pct_injection_bleed_pp": null,
+    "neighbor_constraints": [],
+    "neighbors_favoring_waveform_count": 0,
+    "per_detector_dia": [
+      {
+        "artificial_source_max_bias_px": null,
+        "chi2_2d": 5.606619209519763,
+        "cov_xy_px2": 0.0,
+        "detector": "WFI04",
+        "dx_px": -0.40000000000000036,
+        "dy_px": -0.9000000000000008,
+        "inconsistent_with_zero": false,
+        "jackknife_stable": false,
+        "neighbor_projections": [],
+        "offset_err_px": 0.5428338883477468,
+        "offset_px": 0.9848857801796114,
+        "p_2d": 0.06060913802641115,
+        "passed": true,
+        "points_toward_bright_neighbor": false,
+        "radial_clear": false,
+        "sigma_x_px": 1.0169983846032975,
+        "sigma_y_px": 0.38544964466377296
+      }
+    ],
+    "reason": "Aperture variability is measurable. Native fits are insensitive or unstable under the pixel-phase and deletion checks, and injection-calibrated neighbor leakage bounds are unavailable. Unresolved centroid bias or deletion sensitivity.",
+    "required_neighbor_ids": [
+      "4658083313284063616",
+      "4658083523736222976",
+      "4658083519342579712",
+      "4658083523719666816"
+    ],
+    "status": "WARN",
+    "strict_mask_check": {
+      "alias_cycle_offset": null,
+      "min_snr": null,
+      "performed": true,
+      "shifted_period_hr": null
+    },
+    "target_semiamplitude_pp": 0.6424343492491973
+  },
+  "stage_4_timing_gp": {
+    "alias_hypotheses": [
+      {
+        "alias_index_k": -15,
+        "period_hr": 5.365828345838548,
+        "primary_weight": 3.5824111794135717e-10,
+        "strict_mask_weight": 7.259779635811752e-08
+      },
+      {
+        "alias_index_k": -14,
+        "period_hr": 5.269534508454511,
+        "primary_weight": 3.454197033698916e-10,
+        "strict_mask_weight": 6.4423598418607e-08
+      },
+      {
+        "alias_index_k": -13,
+        "period_hr": 5.176635872718151,
+        "primary_weight": 3.56189754810579e-10,
+        "strict_mask_weight": 5.974297801259814e-08
+      },
+      {
+        "alias_index_k": -12,
+        "period_hr": 5.093111768626569,
+        "primary_weight": 4.082417955167555e-10,
+        "strict_mask_weight": 6.006732953528093e-08
+      },
+      {
+        "alias_index_k": -11,
+        "period_hr": 5.0787713800092344,
+        "primary_weight": 5.40467894536229e-10,
+        "strict_mask_weight": 6.806651570008214e-08
+      },
+      {
+        "alias_index_k": -10,
+        "period_hr": 4.99242196208922,
+        "primary_weight": 8.562406677658642e-10,
+        "strict_mask_weight": 9.047421667462345e-08
+      },
+      {
+        "alias_index_k": -9,
+        "period_hr": 4.908959687477883,
+        "primary_weight": 1.6890389470784616e-09,
+        "strict_mask_weight": 1.4664380997001543e-07
+      },
+      {
+        "alias_index_k": -8,
+        "period_hr": 4.828242137118895,
+        "primary_weight": 4.339792735591071e-09,
+        "strict_mask_weight": 2.9980160670598415e-07
+      },
+      {
+        "alias_index_k": -7,
+        "period_hr": 4.750136107555904,
+        "primary_weight": 1.501811839890845e-08,
+        "strict_mask_weight": 7.902641477736316e-07
+      },
+      {
+        "alias_index_k": -6,
+        "period_hr": 4.674516877399249,
+        "primary_weight": 6.993459266742146e-08,
+        "strict_mask_weight": 2.6823549993641186e-06
+      },
+      {
+        "alias_index_k": -5,
+        "period_hr": 4.601267542759177,
+        "primary_weight": 4.176990521464418e-07,
+        "strict_mask_weight": 1.1307080424363326e-05
+      },
+      {
+        "alias_index_k": -4,
+        "period_hr": 4.530278414197327,
+        "primary_weight": 2.9215289437977182e-06,
+        "strict_mask_weight": 5.497641006247503e-05
+      },
+      {
+        "alias_index_k": -3,
+        "period_hr": 4.466180751999753,
+        "primary_weight": 2.131961209053848e-05,
+        "strict_mask_weight": 0.00027896683194148837
+      },
+      {
+        "alias_index_k": -2,
+        "period_hr": 4.399268411437142,
+        "primary_weight": 0.0001446237547089152,
+        "strict_mask_weight": 0.001331260695753567
+      },
+      {
+        "alias_index_k": -1,
+        "period_hr": 4.334331437904569,
+        "primary_weight": 0.0008295760528603549,
+        "strict_mask_weight": 0.005476956833090817
+      },
+      {
+        "alias_index_k": 0,
+        "period_hr": 4.2756227334249335,
+        "primary_weight": 0.0037784519002639454,
+        "strict_mask_weight": 0.018318073788216115
+      },
+      {
+        "alias_index_k": 1,
+        "period_hr": 4.214259237918216,
+        "primary_weight": 0.013285536208435337,
+        "strict_mask_weight": 0.04828138679716804
+      },
+      {
+        "alias_index_k": 2,
+        "period_hr": 4.154632191817625,
+        "primary_weight": 0.03630729621332604,
+        "strict_mask_weight": 0.09914574022377615
+      },
+      {
+        "alias_index_k": 3,
+        "period_hr": 4.1006603323980055,
+        "primary_weight": 0.07997766940232463,
+        "strict_mask_weight": 0.1583915037915742
+      },
+      {
+        "alias_index_k": 4,
+        "period_hr": 4.087385763217094,
+        "primary_weight": 0.14646086632337169,
+        "strict_mask_weight": 0.19703397933570335
+      },
+      {
+        "alias_index_k": 5,
+        "period_hr": 4.031271005952097,
+        "primary_weight": 0.21548670862171368,
+        "strict_mask_weight": 0.19064484147207467
+      },
+      {
+        "alias_index_k": 6,
+        "period_hr": 3.9766761548472878,
+        "primary_weight": 0.23156376997184616,
+        "strict_mask_weight": 0.14288399646179611
+      },
+      {
+        "alias_index_k": 7,
+        "period_hr": 3.927201315661885,
+        "primary_weight": 0.16642115213864317,
+        "strict_mask_weight": 0.0826161039149359
+      },
+      {
+        "alias_index_k": 8,
+        "period_hr": 3.8753707572140934,
+        "primary_weight": 0.0768529335545771,
+        "strict_mask_weight": 0.03702342416648169
+      },
+      {
+        "alias_index_k": 9,
+        "period_hr": 3.8283696462423307,
+        "primary_weight": 0.023121820987397755,
+        "strict_mask_weight": 0.013175211405113274
+      },
+      {
+        "alias_index_k": 10,
+        "period_hr": 3.7790986258953962,
+        "primary_weight": 0.004834093061494201,
+        "strict_mask_weight": 0.003913949421577919
+      },
+      {
+        "alias_index_k": 11,
+        "period_hr": 3.7310797243778024,
+        "primary_weight": 0.0007810655350920015,
+        "strict_mask_weight": 0.0010425089222083522
+      },
+      {
+        "alias_index_k": 12,
+        "period_hr": 3.68749374363648,
+        "primary_weight": 0.00011098836637709914,
+        "strict_mask_weight": 0.0002696277421143822
+      },
+      {
+        "alias_index_k": 13,
+        "period_hr": 3.6417604860554165,
+        "primary_weight": 1.5754869270441536e-05,
+        "strict_mask_weight": 7.280883554194169e-05
+      },
+      {
+        "alias_index_k": 14,
+        "period_hr": 3.600224742147553,
+        "primary_weight": 2.4780208701522325e-06,
+        "strict_mask_weight": 2.168141750590004e-05
+      },
+      {
+        "alias_index_k": 15,
+        "period_hr": 3.5566177363209417,
+        "primary_weight": 4.6233099936559367e-07,
+        "strict_mask_weight": 7.36001594073013e-06
+      }
+    ],
+    "alias_periods_to_report_hr": [
+      4.1006603323980055,
+      4.087385763217094,
+      4.031271005952097,
+      3.9766761548472878,
+      3.927201315661885
+    ],
+    "binary_2p_odd_even_diff_pp": null,
+    "evidence": {
+      "artifact_path": "stage_4_timing_gp.json",
+      "sha256": "6729b8196a8b356a411c52fac65222e10676d40a222c8d427f624a9550fe4ceb",
+      "sqlite_run_id": 5
+    },
+    "gp_hyperparameters_by_detector": [
+      {
+        "detector": "WFI04",
+        "rho_gp_hr": 0.5222208718102971,
+        "sigma_gp": 0.240649134142277,
+        "sigma_white": 0.678091214825114
+      }
+    ],
+    "gp_timescale_degenerate_with_period": false,
+    "kernel_name": "Matern 3/2 plus relative white noise",
+    "phase_consistency_cycles": {
+      "err": 0.0519885647458528,
+      "unit": "cycles",
+      "value": 0.11102018626544075
+    },
+    "reason": "Conditional GLS alias weights use profiled GP noise. Independent long-baseline alias and propagated phase checks remain open. The largest weight in the original grid lay at its edge. The reported alias weights use a wider retrospective grid, with the original grid also archived. Eight early usable visits leave cross-epoch phase transfer underconstrained. The strict alias comparison trims the noisiest 20% within each cohort using formal aperture errors.",
+    "status": "WARN",
+    "weights_are_conditional_only": true
+  },
+  "stage_5_multiband_physics": {
+    "evidence": {
+      "artifact_path": "stage_5_multiband_physics.json",
+      "sha256": "6b02f400263ec04aefca17734a0d4170f3ee7877aa942b162055e55752ae8a78",
+      "sqlite_run_id": 6
+    },
+    "reason": "Only F146 native time-series photometry is verified for this target. A deblended Roman multi-band SED with errors is unavailable.",
+    "status": "UNAVAILABLE"
+  },
+  "stage_6_catalog_novelty": {
+    "association_cone_arcsec": 2.0,
+    "catalogs_queried_count": 24,
+    "context_cone_arcsec": 5.0,
+    "evidence": {
+      "artifact_path": "stage_6_catalog_novelty.json",
+      "sha256": "2e660e366f3de944153e42dcc128355af3d07b2fefd10335a535d97966f0eabc",
+      "sqlite_run_id": 7
+    },
+    "known_variable_matches_within_association_cone": 0,
+    "nearest_catalog_source_arcsec": 0.022483211124958824,
+    "period_or_2p_match_in_context_cone": false,
+    "status": "PASS"
+  },
+  "stage_7_decision": {
+    "blocking_gates": [
+      "stage_1_hygiene",
+      "stage_2_persistence",
+      "stage_3_localization",
+      "stage_4_timing_gp",
+      "stage_5_multiband_physics"
+    ],
+    "preregistration_commit_sha": null,
+    "preregistration_file_sha256": null,
+    "publication_ready": false,
+    "recommended_next_action": "Withhold promotion pending missing or unresolved checks.",
+    "tier": "TIER_3_EXPLORATORY"
+  }
+}

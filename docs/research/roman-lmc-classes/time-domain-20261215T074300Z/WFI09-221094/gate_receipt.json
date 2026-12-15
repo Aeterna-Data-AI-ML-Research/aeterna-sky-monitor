@@ -1,0 +1,69 @@
+{
+  "candidate_id": "WFI09-221094",
+  "icrs_coords": {
+    "dec_deg": -69.19692820434784,
+    "epoch_year": 2026.911704312115,
+    "ra_deg": 80.30788068929652
+  },
+  "policy_revision": "2026.2.2",
+  "requires_morphology": false,
+  "schema_version": "2026.2",
+  "stage_0_provenance": {
+    "archived_files_verified": 225,
+    "cpu_limit": 1.5,
+    "docker_image_digest": "sha256:8c55677e2dd29ae4d8fdbcf1c9bfe6be4b9e0ff696ea999a835db57f3bc9017b",
+    "duplicate_exposures_count": 0,
+    "evidence": {
+      "artifact_path": "stage_0_provenance.json",
+      "sha256": "4da9451a71c2daf08e5c830df6837a00687ed054c24178fde7dc01fe02f02557",
+      "sqlite_run_id": 1
+    },
+    "exposure_disjointness_verified": true,
+    "memory_limit_gib": 2,
+    "network_disabled": true,
+    "peak_memory_mib": 107.625,
+    "reason": "Verified the archived screen and disjoint visit IDs retrospectively. No prior candidate-specific verification freeze or complete product history was established for this review. Later protocol gates skipped. See screen_receipt.json for the separate finder tests.",
+    "sqlite_integrity_ok": true,
+    "status": "WARN"
+  },
+  "stage_1_hygiene": {
+    "reason": "Stopped at stage_0_provenance.",
+    "status": "SKIPPED"
+  },
+  "stage_2_persistence": {
+    "reason": "Stopped at stage_0_provenance.",
+    "status": "SKIPPED"
+  },
+  "stage_3_localization": {
+    "reason": "Stopped at stage_0_provenance.",
+    "status": "SKIPPED"
+  },
+  "stage_4_timing_gp": {
+    "reason": "Stopped at stage_0_provenance.",
+    "status": "SKIPPED"
+  },
+  "stage_5_multiband_physics": {
+    "reason": "Stopped at stage_0_provenance.",
+    "status": "SKIPPED"
+  },
+  "stage_6_catalog_novelty": {
+    "reason": "Stopped at stage_0_provenance.",
+    "status": "SKIPPED"
+  },
+  "stage_7_decision": {
+    "blocking_gates": [
+      "stage_0_provenance",
+      "stage_1_hygiene",
+      "stage_2_persistence",
+      "stage_3_localization",
+      "stage_4_timing_gp",
+      "stage_5_multiband_physics",
+      "stage_6_catalog_novelty"
+    ],
+    "preregistration_commit_sha": null,
+    "preregistration_file_sha256": null,
+    "publication_ready": false,
+    "recommended_next_action": "Withhold promotion pending missing or unresolved checks.",
+    "tier": "TIER_3_EXPLORATORY"
+  }
+}

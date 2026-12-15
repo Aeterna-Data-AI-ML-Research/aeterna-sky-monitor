@@ -1,0 +1,616 @@
+{
+  "additional_controls": {
+    "injected": {
+      "dip": 500,
+      "periodic": 612
+    },
+    "null_alerts": 0,
+    "nulls": 612,
+    "recovered": {
+      "dip": 43,
+      "periodic": 336
+    }
+  },
+  "additional_event_counts": {
+    "holdout_coverage": 9,
+    "holdout_snr": 5,
+    "linear_rival": 1,
+    "periodic_rival": 14,
+    "scored": 6
+  },
+  "additional_event_series": 1151,
+  "additional_timing": 612,
+  "canaries": {
+    "detectable_dip": {
+      "recovered": 32,
+      "trials": 44
+    },
+    "dip": {
+      "recovered": 33,
+      "trials": 50
+    },
+    "periodic": {
+      "recovered": 46,
+      "trials": 50
+    }
+  },
+  "claims": {
+    "WFI01-820": {
+      "aliases_h": [
+        1.599824486451452,
+        1.5914158433422685
+      ],
+      "finder": {
+        "novelty": "OPEN",
+        "pixels": "PASS",
+        "timing": "PASS"
+      },
+      "gate_sha256": "dd5c824bc7c75c58f2b7ffd5e0f343c70fbb842785226dc65f1566b6fe1b80b7",
+      "gates": {
+        "stage_0_provenance": "PASS",
+        "stage_1_hygiene": "PASS",
+        "stage_2_persistence": "PASS",
+        "stage_3_localization": "WARN",
+        "stage_4_timing_gp": "PASS",
+        "stage_5_multiband_physics": "UNAVAILABLE",
+        "stage_6_catalog_novelty": "PASS"
+      },
+      "measurement": "1.59626 h trial",
+      "origin": "outputs/roman-820-verification/20261212T174900Z-policy/receipt/gate_receipt.json",
+      "outcome": "Neighbor leakage remains open despite both finder fits passing.",
+      "policy": "2026.2.1",
+      "screen_sha256": "23e74ec26bbf981b2d21136dc8c631bc0db06e8bfea11aaa1276d78f4a88af02",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI04-58529": {
+      "aliases_h": [
+        4.1006603323980055,
+        4.087385763217094,
+        4.031271005952097,
+        3.9766761548472878,
+        3.927201315661885
+      ],
+      "finder": {
+        "novelty": "OPEN",
+        "pixels": "FAIL",
+        "timing": "PASS"
+      },
+      "gate_sha256": "e05e9d6eee70ab68986dc6ca413885f79f486dd47f985fd09852082107e64bfa",
+      "gates": {
+        "stage_0_provenance": "PASS",
+        "stage_1_hygiene": "WARN",
+        "stage_2_persistence": "UNDERPOWERED",
+        "stage_3_localization": "WARN",
+        "stage_4_timing_gp": "WARN",
+        "stage_5_multiband_physics": "UNAVAILABLE",
+        "stage_6_catalog_novelty": "PASS"
+      },
+      "measurement": "4.06957 h trial",
+      "origin": "outputs/roman-58529-verification/20261213T020832Z/receipt/gate_receipt.json",
+      "outcome": "Image offsets fail. The archived repeat test lacks power. The finder catalog cache is incomplete.",
+      "policy": "2026.2.1",
+      "screen_sha256": "393cf26957424139a2300431abb45af2ffad4262ce2d546ff8a8c9a23e30c7e7",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI05-83636": {
+      "aliases_h": [],
+      "finder": {
+        "novelty": "FAIL",
+        "pixels": "FAIL",
+        "timing": "PASS"
+      },
+      "gate_sha256": "e7ba5da197844927bcc27a1f68a1257fce9ddd24775fa0c19d3cd585338439ee",
+      "gates": {
+        "stage_0_provenance": "WARN",
+        "stage_1_hygiene": "SKIPPED",
+        "stage_2_persistence": "SKIPPED",
+        "stage_3_localization": "SKIPPED",
+        "stage_4_timing_gp": "SKIPPED",
+        "stage_5_multiband_physics": "SKIPPED",
+        "stage_6_catalog_novelty": "SKIPPED"
+      },
+      "measurement": "3.76660 h trial",
+      "origin": "Retrospective provenance only",
+      "outcome": "Image checks fail and a cataloged variable lies inside the association radius. eros2 lm0010n24210 at 0.637\u2033. Position alone does not identify the period.",
+      "policy": "2026.2.2",
+      "screen_sha256": "0e30349d9c0407677be62d0ab0d93ba55b0abb24f094419eb676fd7bd5674043",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI09-156699": {
+      "aliases_h": [],
+      "finder": {
+        "full_recovery": "OPEN",
+        "novelty": "OPEN",
+        "pixels": "PASS",
+        "recurrence": "OPEN",
+        "timing": "PASS"
+      },
+      "gate_sha256": "13a00ea1441f6ee18cb2f87f7efd8a0074f44129411101e92ba4b27122426f2e",
+      "gates": {
+        "stage_0_provenance": "WARN",
+        "stage_1_hygiene": "SKIPPED",
+        "stage_2_persistence": "SKIPPED",
+        "stage_3_localization": "SKIPPED",
+        "stage_4_timing_gp": "SKIPPED",
+        "stage_5_multiband_physics": "SKIPPED",
+        "stage_6_catalog_novelty": "SKIPPED"
+      },
+      "measurement": "-3.11% step",
+      "origin": "Retrospective provenance only",
+      "outcome": "No variable association in the checked tables. Coverage ended during the fade. Cause and recurrence remain open.",
+      "policy": "2026.2.2",
+      "screen_sha256": "8b4af7ef060a32cfcad364c87d093b37a9160df2d0706c3a961dc5389829e7c6",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI09-180283": {
+      "aliases_h": [
+        1.6844813076960223,
+        1.6751379945318776,
+        1.6658977587463564,
+        1.6567589039402797
+      ],
+      "finder": {
+        "novelty": "OPEN",
+        "pixels": "PASS",
+        "timing": "PASS"
+      },
+      "gate_sha256": "9a44d652d1c25b371b23e075ac45c95f221f881803d090494d8d257c62cc2617",
+      "gates": {
+        "stage_0_provenance": "PASS",
+        "stage_1_hygiene": "WARN",
+        "stage_2_persistence": "WARN",
+        "stage_3_localization": "WARN",
+        "stage_4_timing_gp": "WARN",
+        "stage_5_multiband_physics": "UNAVAILABLE",
+        "stage_6_catalog_novelty": "PASS"
+      },
+      "measurement": "1.66829 h trial",
+      "origin": "outputs/roman-180283-wing/20261214T003109Z/receipt/gate_receipt.json",
+      "outcome": "History, independent phase, localization and alias checks remain open.",
+      "policy": "2026.2.2",
+      "screen_sha256": "ee36d842f4fcc6f3ba0e92dbe39414e209c958e3f687c8afd81aaebe085c9032",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI09-198770": {
+      "aliases_h": [],
+      "finder": {
+        "novelty": "FAIL",
+        "pixels": "OPEN",
+        "timing": "PASS"
+      },
+      "gate_sha256": "5e88a662d43481aafb30903360cbdc5c81b66448684d73717a0f87e79a85e7ea",
+      "gates": {
+        "stage_0_provenance": "WARN",
+        "stage_1_hygiene": "SKIPPED",
+        "stage_2_persistence": "SKIPPED",
+        "stage_3_localization": "SKIPPED",
+        "stage_4_timing_gp": "SKIPPED",
+        "stage_5_multiband_physics": "SKIPPED",
+        "stage_6_catalog_novelty": "SKIPPED"
+      },
+      "measurement": "+11.36% step",
+      "origin": "Retrospective provenance only",
+      "outcome": "Position matches OGLE-LMC-RRLYR-12360 within 0.037\u2033. No separate pixel attribution.",
+      "policy": "2026.2.2",
+      "screen_sha256": "fd7579a7a48531d41e2e184e8f71513eae29ac44a526d98f3f763f5790f2ed8e",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI09-216152": {
+      "aliases_h": [],
+      "finder": {
+        "novelty": "FAIL",
+        "pixels": "OPEN",
+        "timing": "PASS"
+      },
+      "gate_sha256": "8e1e6f22bf83a927ea9b164dde9aaa735a9f25c54b2ab79e0efd428398b509ee",
+      "gates": {
+        "stage_0_provenance": "WARN",
+        "stage_1_hygiene": "SKIPPED",
+        "stage_2_persistence": "SKIPPED",
+        "stage_3_localization": "SKIPPED",
+        "stage_4_timing_gp": "SKIPPED",
+        "stage_5_multiband_physics": "SKIPPED",
+        "stage_6_catalog_novelty": "SKIPPED"
+      },
+      "measurement": "+39.46% step",
+      "origin": "Retrospective provenance only",
+      "outcome": "Position matches OGLE-LMC-RRLYR-12456 within 0.101\u2033. No separate pixel attribution.",
+      "policy": "2026.2.2",
+      "screen_sha256": "904d6c60472365c7065f0a1e9c4aeea94579d1146bfd4097b7fff5a220e9a61b",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI09-221094": {
+      "aliases_h": [],
+      "finder": {
+        "novelty": "FAIL",
+        "pixels": "OPEN",
+        "timing": "PASS"
+      },
+      "gate_sha256": "ca4b3e528d11f4da41d2d5e28b43be9df31f3ea1939d0779ae41b80109eae529",
+      "gates": {
+        "stage_0_provenance": "WARN",
+        "stage_1_hygiene": "SKIPPED",
+        "stage_2_persistence": "SKIPPED",
+        "stage_3_localization": "SKIPPED",
+        "stage_4_timing_gp": "SKIPPED",
+        "stage_5_multiband_physics": "SKIPPED",
+        "stage_6_catalog_novelty": "SKIPPED"
+      },
+      "measurement": "+44.66% step",
+      "origin": "Retrospective provenance only",
+      "outcome": "Position matches OGLE-LMC-RRLYR-12433 within 0.073\u2033. No separate pixel attribution.",
+      "policy": "2026.2.2",
+      "screen_sha256": "74cacb46f6b3fb6635850404b7b1af6ebe2f0a123519b65c188e0e7cc2dd57f1",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI09-223189": {
+      "aliases_h": [],
+      "finder": {
+        "novelty": "FAIL",
+        "pixels": "OPEN",
+        "timing": "PASS"
+      },
+      "gate_sha256": "f767e861a6e440cdc9edb68d4252a70c03cfcbba0bb945700c370f1d87d6229c",
+      "gates": {
+        "stage_0_provenance": "WARN",
+        "stage_1_hygiene": "SKIPPED",
+        "stage_2_persistence": "SKIPPED",
+        "stage_3_localization": "SKIPPED",
+        "stage_4_timing_gp": "SKIPPED",
+        "stage_5_multiband_physics": "SKIPPED",
+        "stage_6_catalog_novelty": "SKIPPED"
+      },
+      "measurement": "+59.18% step",
+      "origin": "Retrospective provenance only",
+      "outcome": "Position matches OGLE-LMC-RRLYR-12442 within 0.052\u2033. No separate pixel attribution.",
+      "policy": "2026.2.2",
+      "screen_sha256": "6d8c577fe3242d1451adbb0e917ad8ea90d9fc551a74cabb40109a5235038c9d",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "WFI10-36928": {
+      "aliases_h": [],
+      "finder": {
+        "novelty": "FAIL",
+        "pixels": "OPEN",
+        "timing": "PASS"
+      },
+      "gate_sha256": "5a2d4b9af9a2f5d64ac7f3c1c502ff20f1440ceaec9e4592e279a5b51514b541",
+      "gates": {
+        "stage_0_provenance": "WARN",
+        "stage_1_hygiene": "SKIPPED",
+        "stage_2_persistence": "SKIPPED",
+        "stage_3_localization": "SKIPPED",
+        "stage_4_timing_gp": "SKIPPED",
+        "stage_5_multiband_physics": "SKIPPED",
+        "stage_6_catalog_novelty": "SKIPPED"
+      },
+      "measurement": "+51.51% step",
+      "origin": "Retrospective provenance only",
+      "outcome": "Position matches OGLE-LMC-RRLYR-12498 within 0.164\u2033. No separate pixel attribution.",
+      "policy": "2026.2.2",
+      "screen_sha256": "da001d344993961a7372eb409657a593d2edd003d3c5b205f0e41cb40a175195",
+      "tier": "TIER_3_EXPLORATORY"
+    },
+    "wfi09-holdout-5440": {
+      "aliases_h": [],
+      "finder": {
+        "novelty": "FAIL",
+        "pixels": "PASS",
+        "timing": "PASS"
+      },
+      "gate_sha256": "19f954327acf087c0024628c4485bf172e5a1dcc642fd34fe344c66e6b40ba1b",
+      "gates": {
+        "stage_0_provenance": "WARN",
+        "stage_1_hygiene": "SKIPPED",
+        "stage_2_persistence": "SKIPPED",
+        "stage_3_localization": "SKIPPED",
+        "stage_4_timing_gp": "SKIPPED",
+        "stage_5_multiband_physics": "SKIPPED",
+        "stage_6_catalog_novelty": "SKIPPED"
+      },
+      "measurement": "+48.57% step",
+      "origin": "Retrospective provenance only",
+      "outcome": "Known OGLE-LMC-RRLYR-12010 at 0.139\u2033. Control replay used the byte-identical prior native screen.",
+      "policy": "2026.2.2",
+      "screen_sha256": "c539cc885ccde2b7d204792bc3e2551c0b62600490741c544e4b8a58fbcff8bc",
+      "tier": "TIER_3_EXPLORATORY"
+    }
+  },
+  "dimming": {
+    "corrected_pp": -2.4189923905190933,
+    "end_utc": "2026-11-30T20:33:46.382",
+    "last_pct": -3.0885810639965205,
+    "leave_one_out_pp": [
+      -2.4492708596461124,
+      -2.388713921392074
+    ],
+    "local_pp": 0.14844864194785146,
+    "psf_snr": [
+      4.428678603601389,
+      4.417212749091811
+    ],
+    "snr": 9.714492270289966,
+    "utc": "2026-11-30T19:35:24.108"
+  },
+  "dry_run": {
+    "disjoint_buffered_splits": true,
+    "elapsed_seconds": 0.5297982089996367,
+    "exact_permutation_invariance": true,
+    "known_merge_uid": "S6ab20ef85b3cde26",
+    "shuffled_alerts": 0,
+    "shuffled_controls": 20,
+    "stage_a_budget_abort_verified": true,
+    "stage_a_mock": {
+      "budget_bytes": 4000000000,
+      "estimated_bytes": 96748,
+      "network_requests": 0,
+      "tile_bytes": {
+        "lmc-dataset-m": 96748
+      }
+    },
+    "stars": 200,
+    "timing_covariance_checked": true
+  },
+  "exposure_partitions_sha256": "3183933aca5f58733b2a90a0a55a4f4341b2f6e06dc9aa7fa9baf893459c3071",
+  "flares": "experimental_off",
+  "known_controls": {
+    "OGLE-LMC-DSCT-08557": {
+      "discovery_span_h": null,
+      "excluded_before_scoring": {
+        "discovery": "10",
+        "holdout": "14",
+        "reason": "too_few_visits_in_split",
+        "star_uid": "S1e1042375f1457fc",
+        "total": "26"
+      },
+      "frozen_holdout": null,
+      "holdout_span_h": null,
+      "holdout_visits": 0,
+      "reference_period_h": 1.68045,
+      "star_uid": "S1e1042375f1457fc",
+      "status": "coverage_underpowered",
+      "train_visits": 0
+    },
+    "OGLE-LMC-DSCT-08666": {
+      "discovery_span_h": 1.897172370695569,
+      "excluded_before_scoring": null,
+      "frozen_holdout": {
+        "boundary_veto": false,
+        "cos_coef": -0.010797891050407876,
+        "discovery_noise": {
+          "beta_red": 2.253624330141572,
+          "calibrated_noise": 0.019825154215874337,
+          "median_points_per_bin": 8.5,
+          "residual_sigma_30m": 0.006799971796508986,
+          "residual_sigma_diff": 0.008797009311054486
+        },
+        "discovery_trend_delta_bic": 17.834400421141602,
+        "exact_holdout_null": null,
+        "fixed_phase_holdout_snr": -0.5323246668428677,
+        "heldout_phase_free": false,
+        "holdout_frequency_retuned": false,
+        "holdout_noise": {
+          "beta_red": 7.191583355705695,
+          "calibrated_noise": 0.10384224261637208,
+          "median_points_per_bin": 10.0,
+          "residual_sigma_30m": 0.032837800400753826,
+          "residual_sigma_diff": 0.014439413058319792
+        },
+        "holdout_snr": -0.5323246668428678,
+        "holdout_trend_delta_bic": -79.59670251656293,
+        "passed": false,
+        "period_ceiling_h": 1.5177378965564552,
+        "period_h": 1.5177378965564552,
+        "raw_scan_snr": 14.403264735112009,
+        "score": -0.5323246668428678,
+        "sin_coef": 0.030237777956350218,
+        "train_snr": 6.38121871852711,
+        "upper_boundary_flag": true
+      },
+      "holdout_span_h": 1.904956485939877,
+      "holdout_visits": 42,
+      "reference_period_h": 2.45834592,
+      "star_uid": "Scfe2955996e2c6f0",
+      "status": "coverage_underpowered",
+      "train_visits": 34
+    }
+  },
+  "manifest_hashes": {
+    "outputs/roman-180283-wing/20261214T003109Z": "88d73c86c7e0a9d8f79a99722032b3c46424ec3451b9ef413d51d0ba52488c39",
+    "outputs/roman-180283-wing/20261214T003109Z/input": "03d8cef9be5a7907f87dcdfef868a2b9738893b88b98b233cdf4f3bac63a7c84",
+    "outputs/roman-180283-wing/20261214T003109Z/receipt": "6e8450b7853b8546db2fd6c567a7484b83a7c7d0e179240d4e66aac8dbe744ff",
+    "outputs/roman-58529-verification/20261213T020832Z": "c87bec81c2de3e561a11a347dec4b8a7fbc92d30e601eeb29435cd86223d7df6",
+    "outputs/roman-58529-verification/20261213T020832Z/input": "1f760821640d16117d6c36b8f313d67c0f8e0db3174c7af8f8020b18dd30fc66",
+    "outputs/roman-58529-verification/20261213T020832Z/receipt": "b74a3e8968f1ef41b9aba5753ec1b2ddf69c3438da7d9c7eba39f52a3c132792",
+    "outputs/roman-820-verification/20261212T174900Z-policy": "4d19e78c8cfa2f8367cf7171622d5c8ded6421cf039b10814bcd7137d2fdb46d",
+    "outputs/roman-820-verification/20261212T174900Z-policy/input": "7469fb7b86e57af903d953378b668ed43ad1d4118b67161c4ecb187bfb718a7a",
+    "outputs/roman-820-verification/20261212T174900Z-policy/receipt": "4a8bb880fb14549f9d268c076da293ee3ecaab0ec89c4e07dee6eaeec6dca3af",
+    "outputs/roman-lmc-class-search/20261215T074300Z": "76584d527f6757ba4dc9a105dd77b85965c3968a7a3ac2dfde75578f0044cd17",
+    "outputs/roman-lmc-nonperiodic/20261214T093621Z": "c23f291bb2b44f83c8be2ce925eee87eb0d4dcb8c88a0c5da83fb48ad9a82f40",
+    "outputs/roman-lmc-nonperiodic/20261215T074703Z": "12b0506c1f429d57795c39eb03659eba04c033319ea08c08ffe25bdaf54c7f35",
+    "outputs/roman-lmc-nonperiodic/ogle-control-20261215T074754Z": "b5a78b296d1215f55c05c35b8bd085fef36a4477bb3ae60199ccc11019d4f6bf",
+    "outputs/roman-lmc-offcenter/20261214T105346Z": "51cd9a54f7f39d87605e293086c40a8c4a03406b1e8758f0622a9c712843c119",
+    "outputs/roman-lmc-offcenter/20261214T105432Z": "b12a798bce3e5f51724f221f5147c082dec666ba0f71f5da633feae6a07a04c6",
+    "outputs/roman-lmc-offcenter/20261215T074759Z": "b34591dc8e8ba691bf261076c591ef89d6e436dbbc9c1f8f39502e5cac395e2c",
+    "outputs/roman-lmc-offcenter/20261215T074825Z": "494c0ec8369bcf95ffd263e228442ece6aec6b1e635867d0dc68135c70626c0a",
+    "outputs/roman-lmc-offcenter/20261215T074839Z": "ac51968af597cd91b610eb0154aac7f1f2cc5d3043afdf80d8ff8370f83e400b"
+  },
+  "passed": {
+    "dip": [],
+    "periodic": [
+      "S9235b386f27bcb47",
+      "S7f58eab1c7d48bbc",
+      "S6ab20ef85b3cde26",
+      "S072718cc8acf02bb"
+    ]
+  },
+  "patch": {
+    "calibration": [
+      {
+        "depth_pct": null,
+        "kind": "symmetric_brightening",
+        "passed": 0,
+        "recovered": 0,
+        "total": 36,
+        "trial": "block_permuted",
+        "usable": 36
+      },
+      {
+        "depth_pct": 5,
+        "kind": "symmetric_brightening",
+        "passed": 14,
+        "recovered": 14,
+        "total": 36,
+        "trial": "injection",
+        "usable": 36
+      },
+      {
+        "depth_pct": 10,
+        "kind": "symmetric_brightening",
+        "passed": 29,
+        "recovered": 29,
+        "total": 36,
+        "trial": "injection",
+        "usable": 36
+      },
+      {
+        "depth_pct": 20,
+        "kind": "symmetric_brightening",
+        "passed": 28,
+        "recovered": 28,
+        "total": 36,
+        "trial": "injection",
+        "usable": 36
+      },
+      {
+        "depth_pct": null,
+        "kind": "flux_state_change",
+        "passed": 0,
+        "recovered": 0,
+        "total": 36,
+        "trial": "block_permuted",
+        "usable": 36
+      },
+      {
+        "depth_pct": 5,
+        "kind": "flux_state_change",
+        "passed": 28,
+        "recovered": 28,
+        "total": 36,
+        "trial": "injection",
+        "usable": 36
+      },
+      {
+        "depth_pct": 10,
+        "kind": "flux_state_change",
+        "passed": 35,
+        "recovered": 35,
+        "total": 36,
+        "trial": "injection",
+        "usable": 36
+      },
+      {
+        "depth_pct": 20,
+        "kind": "flux_state_change",
+        "passed": 36,
+        "recovered": 36,
+        "total": 36,
+        "trial": "injection",
+        "usable": 36
+      }
+    ],
+    "external_catalog_novelty_verified": false,
+    "kinds": {
+      "flux_state_change": {
+        "discovery_triggers": 10,
+        "localized": 1,
+        "photometric_passes": 1,
+        "shortlisted": 1
+      },
+      "symmetric_brightening": {
+        "discovery_triggers": 7,
+        "localized": 0,
+        "photometric_passes": 0,
+        "shortlisted": 0
+      }
+    },
+    "patches": [
+      {
+        "patch": "wfi01-cadence",
+        "rated": 5,
+        "stored_stars": 1783,
+        "usable_stars": 168,
+        "windows": [
+          {
+            "bins": 58,
+            "end_hr": 5.760009983328697,
+            "stars": 132,
+            "start_hr": 0.05723921942815251
+          },
+          {
+            "bins": 26,
+            "end_hr": 297.04370331664654,
+            "stars": 95,
+            "start_hr": 294.5150622055408
+          },
+          {
+            "bins": 30,
+            "end_hr": 315.6397231314557,
+            "stars": 95,
+            "start_hr": 312.74077794628886
+          }
+        ]
+      },
+      {
+        "patch": "wfi09-development",
+        "rated": 6,
+        "stored_stars": 8047,
+        "usable_stars": 735,
+        "windows": [
+          {
+            "bins": 41,
+            "end_hr": 4.059218802747843,
+            "stars": 735,
+            "start_hr": 0.04109664998445864
+          }
+        ]
+      },
+      {
+        "patch": "wfi09-holdout",
+        "rated": 6,
+        "stored_stars": 8189,
+        "usable_stars": 756,
+        "windows": [
+          {
+            "bins": 41,
+            "end_hr": 4.059218802747843,
+            "stars": 756,
+            "start_hr": 0.04109664998445864
+          }
+        ]
+      },
+      {
+        "patch": "wfi09-fresh",
+        "rated": 0,
+        "stored_stars": 8017,
+        "usable_stars": 885,
+        "windows": [
+          {
+            "bins": 17,
+            "end_hr": 1.6399899833047231,
+            "stars": 885,
+            "start_hr": 0.04109664998445864
+          }
+        ]
+      }
+    ],
+    "screen_states": {
+      "holdout_coverage": 6,
+      "periodic_rival": 10,
+      "scored": 1
+    }
+  },
+  "patch_stars": 2544,
+  "periodic_rows": 22134,
+  "verified_manifest_entries": 225
+}

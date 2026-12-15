@@ -6,6 +6,12 @@
 
 [Shortlist with ICRS coordinates](shortlist.csv) · [Phase plots](phase_folds.svg) · [Sprint A4 release-gate audit](SPRINT_A4.md) · [Sprint B production replay](SPRINT_B.md) · [19-object validation replay](KNOWN_OBJECTS_PHASE_B.md)
 
+The [15 December time-domain review](time-domain-20261215T074300Z/README.md) lists all 11 alerts and their verification receipts. Three previous decisions reproduced exactly. The other eight stopped at the provenance check. No new discovery was confirmed.
+
+The [nonperiodic search](NONPERIODIC_SEARCH.md) screened 2,544 eligible patch-source entries for isolated symmetric brightenings and sustained flux changes. The sole two-PSF localization was a known OGLE RR Lyrae.
+
+The [expanded search](OFFCENTER_SEARCH.md) found a single dimming event on WFI09-156699. Both PSFs support the target, but the sequence ends before recovery. Five other flux changes coincide with cataloged RR Lyrae stars.
+
 ## Which sources deserve follow-up?
 
 A previously measured star can have previously unreported variability. The last column ranks the evidence for a potentially new variable or event, including catalog coverage, signal quality, repetition and alternative explanations. It is a qualitative judgment. There is no representative labeled sample of novel and previously reported sources from which to estimate posterior probabilities. All periods are trial periods in hours. A semiamplitude is half the peak-to-peak range of a sinusoid relative to the local baseline.
