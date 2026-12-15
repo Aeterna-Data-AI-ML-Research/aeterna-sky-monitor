@@ -44,7 +44,7 @@ def selection(spread):
 
 
 def read_archive_product(name):
-    url, cloud_object = cloud_download(name)
+    url, cloud_object, _receipt = cloud_download(name)
     with urlopen(url, timeout=60) as response:
         size = int(response.headers['Content-Length'])
         if not 0 < size < 300_000_000:
@@ -106,7 +106,7 @@ def download_or_verify(data, row, lock, ref):
     scratch = Path(gettempdir()) / 'cadence-products'
     scratch.mkdir(exist_ok=True)
     staged = scratch / path.name
-    url, cloud_object = cloud_download(path.name)
+    url, cloud_object, _receipt = cloud_download(path.name)
     copy_product(url, staged)
     # External mounts can delay visibility of a completed file. Verify the
     # footprint on the staged file and publish only after both checks pass.

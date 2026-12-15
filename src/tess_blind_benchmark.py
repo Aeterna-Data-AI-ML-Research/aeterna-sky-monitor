@@ -113,6 +113,16 @@ def cache_product(path, raw):
             stage.unlink(missing_ok=True)
 
 
+def locked_curve_digest(data, product):
+    manifest = data / 'manifest.json'
+    if not manifest.is_file():
+        return None
+    for row in json.loads(manifest.read_text()):
+        if row.get('product') == product:
+            return row.get('sha256')
+    return None
+
+
 def fetch_curve(data, sector, item):
     tic, product = item
     path = data / product
@@ -121,6 +131,9 @@ def fetch_curve(data, sector, item):
         try:
             if path.exists():
                 raw = path.read_bytes()
+                expected = locked_curve_digest(data, product)
+                if expected not in (None, digest(raw)):
+                    raise ValueError('Cached TESS product checksum mismatch')
             else:
                 padded = str(tic).zfill(16)
                 chunks = '/'.join(padded[j:j + 4] for j in range(0, 16, 4))

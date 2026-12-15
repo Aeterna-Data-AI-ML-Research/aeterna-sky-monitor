@@ -9,7 +9,7 @@ mkdir -p "$work/fresh-patch"
 stage="${1:?Usage: run_roman_lmc_discovery.sh all|offline|audit|coverage|acquire|q-retry|sed|pixels|qualification|search|catalogs|vet|fresh-plan|fresh-acquire|fresh-pixels|systematics|known-catalogs|known|archive}"
 shift
 archive_mounts=()
-network=(--network none)
+network=(--network none -e ROMAN_NETWORK_DISABLED=1)
 case "$stage" in
   all)
     for step in coverage acquire sed pixels qualification fresh-plan; do
@@ -101,7 +101,7 @@ case "$stage" in
     archive_mounts=(-v "$real:/reported" -v "$simulation:/simulation") ;;
   *) exit 2 ;;
 esac
-exec docker run --rm --init ${archive_mounts[@]+"${archive_mounts[@]}"} "${network[@]}" --name "roman-lmc-discovery-$stage" \
+exec docker run --rm --init --read-only --tmpfs /tmp:size=64m ${archive_mounts[@]+"${archive_mounts[@]}"} "${network[@]}" --name "roman-lmc-discovery-$stage" \
   --cpus 1.5 --memory 2g --memory-swap 2g \
   -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 \
   -e TMPDIR=/output -e PYTHONDONTWRITEBYTECODE=1 \

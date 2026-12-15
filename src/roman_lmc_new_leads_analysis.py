@@ -16,6 +16,7 @@ from roman_lmc_microstamps_science import frame_for, reference_shift
 from roman_lmc_new_leads import OUT, design, epoch, seal, sealed, sha
 from roman_lmc_repeat_catalogs import SIMBAD
 from roman_lmc_detector_replay import measure_aperture
+from progress import network_disabled
 from roman_block_null import block_sign_test
 
 RADII = (2.5, 3., 3.5)
@@ -499,7 +500,7 @@ def prepare_receipts(log):
             'No forced multiband photometry was measured for this run.',
             'The cone screen provides candidate context. Unambiguous counterpart assignment and full novelty vetting are pending.',
         ]
-        provenance=dict(status='PASS',docker_image_digest=IMAGE,network_disabled=True,cpu_limit=1.5,
+        provenance=dict(status='PASS',docker_image_digest=IMAGE,network_disabled=network_disabled(),cpu_limit=1.5,
                         memory_limit_gib=2,peak_memory_mib=peak,sqlite_integrity_ok=integrity,
                         archived_files_verified=len(good),discovery_visit_ids=target['used'],holdout_visit_ids=good)
         stages={order[0]:provenance}

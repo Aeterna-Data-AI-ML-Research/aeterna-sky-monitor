@@ -17,7 +17,7 @@ import numpy as np
 from roman_datamodels import dqflags
 
 from expanded_sample import write_json
-from progress import SCHEMA, progress_run
+from progress import SCHEMA, network_disabled, progress_run
 from real_photometry import resource_log
 from roman_820_audit_pixels import barycentric
 from roman_dense_cutouts import sha
@@ -272,7 +272,7 @@ def make_stages(candidate, science, products, peaks):
                 bjd_converted_count=sum(r['bjd_tdb'] is not None for r in native))
     measured0 = stage('PASS', 'Verified retrospective Dataset Q evidence. All inputs were previously inspected and the independent holdout is empty.',
                       docker_image_digest=os.environ['ROMAN_VALIDATOR_DIGEST'],
-                      network_disabled=True, cpu_limit=1.5, memory_limit_gib=2,
+                      network_disabled=network_disabled(), cpu_limit=1.5, memory_limit_gib=2,
                       peak_memory_mib=peaks['peak_memory_bytes']/2**20,
                       sqlite_integrity_ok=True, archived_files_verified=len(products),
                       discovery_visit_ids=[r['product'] for r in native], holdout_visit_ids=[])

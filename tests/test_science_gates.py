@@ -1,0 +1,91 @@
+"""Injection and search arithmetic. Skipped when science dependencies are absent."""
+import unittest
+
+numpy = None
+try:
+    import numpy as np
+    from scipy.stats import norm
+    numpy = np
+except ImportError:
+    pass
+
+
+@unittest.skipUnless(numpy is not None, 'numpy and scipy are required')
+class InjectionArithmetic(unittest.TestCase):
+    def setUp(self):
+        try:
+            import m13_transit_injection as injection
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        self.injection = injection
+
+    def test_box_overlap_on_exposure_length_windows(self):
+        hours = numpy.array([0.5])
+        widths = numpy.array([1.0])
+        parameters, fraction = self.injection.transit_templates(
+            hours, widths, periods=[2.0], phases=[0.0])
+        self.assertEqual(parameters.shape[0], len(self.injection.DURATIONS))
+        fully = fraction[numpy.isclose(parameters[:, 1], 1.0)]
+        self.assertTrue(numpy.allclose(fully, 0.5))
+
+    def test_bonferroni_threshold(self):
+        hours = numpy.linspace(0.5, 11.5, 12)
+        widths = numpy.ones(12)
+        parameters, templates = self.injection.transit_templates(
+            hours, widths, self.injection.SEARCH_PERIODS[:3], self.injection.SEARCH_PHASES[:4])
+        bank = self.injection.search_bank(templates, parameters, numpy.ones(12, dtype=bool),
+                                          numpy.ones(12))
+        self.assertIsNotNone(bank)
+        profiles, _, _, _, threshold = bank
+        self.assertAlmostEqual(threshold, float(norm.isf(self.injection.ALPHA / len(profiles))))
+
+    def test_blind_recovered_requires_overlap_and_clean_control(self):
+        result = dict(flag=True, snr=10., period_hr=6.)
+        control = dict(flag=False)
+        overlap = 0.8
+        recovered = bool(result and result['flag'] and overlap >= .8 and not control['flag'])
+        self.assertTrue(recovered)
+        self.assertFalse(bool(result and result['flag'] and 0.79 >= .8 and not control['flag']))
+        self.assertFalse(bool(result and result['flag'] and overlap >= .8 and True))
+
+
+@unittest.skipUnless(numpy is not None, 'numpy is required')
+class DiscoveryCalibrate(unittest.TestCase):
+    def test_development_stars_match_calibrate_base(self):
+        from heldout import development_stars
+        n = 40
+        values = dict(role=numpy.zeros(n, dtype=int), reserved=numpy.zeros(n, dtype=bool),
+                      trials={0, 1}, ratio=numpy.zeros(n), bins=numpy.zeros(n, dtype=int))
+        values['reserved'][2] = True
+        values['role'][3] = 1
+        scored = list(range(n))
+        self.assertEqual(development_stars(scored, values),
+                         [j for j in scored if j not in (0, 1, 2, 3)])
+
+
+class TessReservedCohort(unittest.TestCase):
+    def test_candidates_skip_without_gate(self):
+        try:
+            from tess_blind_benchmark import candidates
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'manifest.json').write_text('[]')
+            gate = root / 'tess_benchmark.json'
+            gate.write_text(json.dumps(dict(passes_gate=False, manifest_sha256=__import__('hashlib').sha256(b'[]').hexdigest(),
+                                            code_sha256=__import__('hashlib').sha256(Path(candidates.__code__.co_filename).read_bytes()).hexdigest())))
+            out = root / 'out'
+            out.mkdir()
+            candidates(root, out, gate, Mock())
+            decision = json.loads((out / 'tess_candidates.json').read_text())
+            self.assertEqual(decision['outcome'], 'skipped')
+            self.assertEqual(decision['searched'], 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

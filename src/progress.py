@@ -1,9 +1,13 @@
 """Store a durable history of pilot runs and their checkpoints in SQLite."""
 
+import hashlib
 import json
+import os
+import re
 import sqlite3
 import time
 from contextlib import closing, contextmanager
+from pathlib import Path
 
 
 SCHEMA = """
@@ -25,6 +29,133 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_by_run ON events (run_id, id);
 """
 
+SHA256_HEX = re.compile(r'^[a-f0-9]{64}$')
+MD5_HEX = re.compile(r'^[a-f0-9]{32}$')
+SQLITE_SIDECARS = ('-wal', '-shm', '-journal')
+MAX_ASDF_BYTES = 300_000_000
+
+
+def unique_pairs(pairs, message='Duplicate JSON key or manifest entry'):
+    pairs = list(pairs)
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError(message)
+    return obj
+
+
+def load_json(path):
+    obj = json.loads(Path(path).read_text(), object_pairs_hook=unique_pairs)
+    json.dumps(obj, allow_nan=False)
+    return obj
+
+
+def file_sha256(path):
+    with Path(path).open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def parse_sha256sums(text, *, single_name=False):
+    rows = []
+    for line in text.splitlines():
+        if not line:
+            continue
+        if '  ' not in line:
+            raise ValueError('SHA256SUMS lines must be "digest  filename"')
+        checksum, name = line.split('  ', 1)
+        if not SHA256_HEX.fullmatch(checksum) or not name or name.startswith('*'):
+            raise ValueError(f'Invalid SHA256SUMS entry for {name!r}')
+        path = Path(name)
+        if path.is_absolute() or '..' in path.parts or name.startswith('/') or '\\' in name:
+            raise ValueError(f'SHA256SUMS path is not a relative artifact name: {name}')
+        if single_name and path.name != name:
+            raise ValueError(f'SHA256SUMS path is not a single relative filename: {name}')
+        rows.append((name, checksum))
+    return unique_pairs(rows, 'Duplicate SHA256SUMS entry')
+
+
+def sealed_path(root, name):
+    root = Path(root).resolve()
+    path = (root / name)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f'Missing or changed evidence {name}')
+    resolved = path.resolve()
+    if not resolved.is_relative_to(root):
+        raise ValueError(f'SHA256SUMS path escaped the sealed directory: {name}')
+    return resolved
+
+
+def is_sqlite_sidecar(name):
+    return any(name.endswith(suffix) for suffix in SQLITE_SIDECARS)
+
+
+def sealed_files(root, hashes, *, single_name=True):
+    root = Path(root)
+    names = {p.name for p in root.iterdir()
+             if p.name != 'SHA256SUMS' and not p.name.startswith('.') and not is_sqlite_sidecar(p.name)}
+    if single_name and names != set(hashes):
+        raise ValueError('SHA256SUMS must list every delivered artifact except itself')
+    checked = {}
+    for name, checksum in hashes.items():
+        path = sealed_path(root, name)
+        if file_sha256(path) != checksum:
+            raise ValueError(f'Missing or changed evidence {name}')
+        checked[name] = path
+    return checked
+
+
+def sqlite_sidecars(path):
+    path = Path(path)
+    return [path.with_name(path.name + suffix) for suffix in SQLITE_SIDECARS
+            if path.with_name(path.name + suffix).exists()]
+
+
+def require_checkpointed_sqlite(path):
+    leftover = sqlite_sidecars(path)
+    if leftover:
+        raise ValueError('Use a checkpointed SQLite snapshot')
+
+
+def network_disabled():
+    value = os.environ.get('ROMAN_NETWORK_DISABLED')
+    if value is None:
+        return False
+    return value.strip().lower() in {'1', 'true', 'yes'}
+
+
+def archive_receipt(payload):
+    if not isinstance(payload, dict) or 'url' not in payload:
+        raise ValueError('Archive download info did not include a URL')
+    checksums = payload.get('checksums') if isinstance(payload.get('checksums'), dict) else {}
+    sha256 = payload.get('sha256') or checksums.get('sha256') or payload.get('SHA256')
+    md5 = payload.get('md5') or checksums.get('md5') or payload.get('MD5')
+    etag = payload.get('etag') or payload.get('ETag')
+    if sha256:
+        sha256 = str(sha256).strip().lower().strip('"')
+        if not SHA256_HEX.fullmatch(sha256):
+            raise ValueError('Archive SHA-256 is not a 64-hex digest')
+    if md5:
+        md5 = str(md5).strip().lower().strip('"')
+        if not MD5_HEX.fullmatch(md5):
+            raise ValueError('Archive MD5 is not a 32-hex digest')
+    if etag is not None:
+        etag = str(etag).strip().strip('"') or None
+    return dict(url=payload['url'], sha256=sha256 or None, md5=md5 or None, etag=etag)
+
+
+def verify_archive_digest(digest_sha256, receipt, *, body=None):
+    if not receipt:
+        return
+    expected = receipt.get('sha256')
+    if expected:
+        if digest_sha256 != expected:
+            raise ValueError('Local SHA-256 does not match the archive-supplied digest')
+        return
+    expected_md5 = receipt.get('md5')
+    if expected_md5 and body is not None:
+        actual_md5 = hashlib.md5(body).hexdigest()
+        if actual_md5 != expected_md5:
+            raise ValueError('Local MD5 does not match the archive-supplied digest')
+
 
 @contextmanager
 def checkpoint_transaction(path):
@@ -41,6 +172,9 @@ def checkpoint_transaction(path):
             time.sleep(0.25 * 2**attempt)
     with closing(connection) as database:
         database.execute('PRAGMA foreign_keys = ON')
+        mode = database.execute('PRAGMA journal_mode = DELETE').fetchone()
+        if mode is None or str(mode[0]).lower() != 'delete':
+            raise sqlite3.OperationalError(f'Could not set DELETE journal mode: {mode}')
         with database:
             yield database
 

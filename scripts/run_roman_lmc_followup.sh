@@ -21,9 +21,13 @@ if [[ -f "$work/$stage.container" ]]; then
 fi
 container="roman-followup-$run_id-$stage-$(date -u +%H%M%S)"
 image=sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502
-docker run -d --init --name "$container" --network "$network" --cpus 1.5 --memory 2g --memory-swap 2g \
+offline_env=()
+if [[ "$network" == none ]]; then
+  offline_env=(-e ROMAN_NETWORK_DISABLED=1)
+fi
+docker run -d --init --read-only --tmpfs /tmp:size=64m --name "$container" --network "$network" --cpus 1.5 --memory 2g --memory-swap 2g \
   -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 \
-  -e TMPDIR=/night -e PYTHONDONTWRITEBYTECODE=1 \
+  -e TMPDIR=/night -e PYTHONDONTWRITEBYTECODE=1 "${offline_env[@]}" \
   -v "$PWD/src:/app/src:ro" -v "$PWD/outputs/roman-lmc-discovery:/evidence:ro" \
   -v "$PWD/data/ogle-lmc:/data/ogle-lmc:ro" \
   -v "$PWD/tmp/roman-lmc-discovery:/previous:ro" \

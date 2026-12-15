@@ -79,7 +79,7 @@ def exposure(session, row):
     try:
         return open_named_product(session, row['product'], *identity)
     except (RuntimeError, TransportError, requests.RequestException):
-        url, cloud = cloud_download(row['product'])
+        url, cloud, _receipt = cloud_download(row['product'])
         remote = RemoteObject(session, url)
         prefix, wcs, actual = header_tree(remote.read(0, 131072))
         if actual != identity:

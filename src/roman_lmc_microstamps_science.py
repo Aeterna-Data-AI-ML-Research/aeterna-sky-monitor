@@ -52,7 +52,7 @@ def acquisition_checkpoint(folder,row,points,digest):
     centers = np.array([row['contained'][source_key(r)]['center'] for r in chosen])
     origins = np.rint(centers).astype(int)-HALF
     bounds = [(*xy,*(xy+2*HALF+1)) for xy in origins]
-    url,cloud = cloud_download(row['product'])
+    url,cloud,_receipt = cloud_download(row['product'])
     if cloud!=row['cloud']:
         raise ValueError('MAST resolved a different cloud object')
     with requests.Session() as session:

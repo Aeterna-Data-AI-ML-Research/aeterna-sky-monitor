@@ -179,7 +179,7 @@ def fetch_catalog(item, targets):
     if listing is None:
         return dict(row, status='archive_unavailable', errors=failures)
     try:
-        url, cloud = cloud_download(filename)
+        url, cloud, _receipt = cloud_download(filename)
         return dict(row, **catalog_subset(url, cloud, listing, item, targets),
                     acquisition_route='MAST DAAPI')
     except (DownloadError, TransportError, requests.RequestException, OSError) as error:

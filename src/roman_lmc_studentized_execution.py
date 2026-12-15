@@ -79,7 +79,7 @@ def acquire(record):
             if delay:
                 time.sleep(delay)
             try:
-                url,cloud = cloud_download(row['product'])
+                url,cloud,_receipt = cloud_download(row['product'])
                 if cloud != row['cloud']:
                     raise ValueError('MAST resolved to a different cloud object')
                 with requests.Session() as session:

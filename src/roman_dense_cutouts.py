@@ -22,7 +22,7 @@ from roman_datamodels import datamodels
 from expanded_photometry import REFERENCE_VISIT
 from expanded_sample import filename, stop, write_json
 from lmc_transit_readiness import common_bounds
-from progress import progress_run
+from progress import progress_run, verify_archive_digest
 from real_photometry import resource_log
 from roman_pilot import DownloadError, PRODUCTS, cloud_download, stream_product
 
@@ -101,12 +101,13 @@ def optional_meta(item, key):
         return None
 
 
-def extract_product(stream, row, reference, output, source, patch_origins=PATCHES):
+def extract_product(stream, row, reference, output, source, patch_origins=PATCHES, archive_receipt=None):
     stream.seek(0)
     checksum = hashlib.file_digest(stream, 'sha256').hexdigest()
     stream.seek(0)
     if row.get('raw_sha256', checksum) != checksum:
         raise ValueError('Level 2 source checksum differs from the locked manifest')
+    verify_archive_digest(checksum, archive_receipt)
     with datamodels.open(stream) as model:
         if not isinstance(model, datamodels.ImageModel):
             raise ValueError('Expected an ImageModel')
@@ -149,6 +150,17 @@ def extract_product(stream, row, reference, output, source, patch_origins=PATCHE
     return result
 
 
+def locked_cutout_digest(output, visit):
+    manifest = output / 'manifest.json'
+    if not manifest.is_file():
+        return None
+    payload = json.loads(manifest.read_text())
+    for item in payload.get('visits', ()):
+        if item.get('visit') == visit:
+            return item.get('cutout_sha256')
+    return None
+
+
 def prepare_visit(row, archive, archive_rows, reference, output, work, patch_origins=PATCHES):
     saved = output / f'{row["visit"]}.asdf'
     if saved.is_file():
@@ -158,7 +170,11 @@ def prepare_visit(row, archive, archive_rows, reference, output, work, patch_ori
                     or result['raw_sha256'] != row.get('raw_sha256',result['raw_sha256'])
                     or set(item['patches']) != set(patch_origins)):
                 raise ValueError('Existing cutout disagrees with the planned visit')
-        return {**result, 'cutout_sha256': sha(saved)}
+        digest = sha(saved)
+        expected = row.get('cutout_sha256') or result.get('cutout_sha256') or locked_cutout_digest(output, row['visit'])
+        if expected not in (None, digest):
+            raise ValueError('Cached cutout checksum mismatch')
+        return {**result, 'cutout_sha256': digest}
     cached = archive_rows.get(row['visit'])
     if cached is not None and (archive / cached['path']).is_file():
         with (archive / cached['path']).open('rb') as stream:
@@ -166,14 +182,15 @@ def prepare_visit(row, archive, archive_rows, reference, output, work, patch_ori
     for attempt in range(4):
         step = 'resolve archive URL'
         try:
-            url, source = cloud_download(filename(row['visit']))
+            url, source, receipt = cloud_download(filename(row['visit']))
             step = 'stream exposure to temporary buffer'
             # Keep the file open through checksum and ASDF reads. Docker Desktop
             # can make a completed file briefly unavailable by path on this drive.
             with TemporaryFile(dir=work, prefix='roman-full-') as stream:
                 stream_product(url, stream)
                 step = 'validate exposure and publish cutout'
-                return extract_product(stream, row, reference, output, source, patch_origins)
+                return extract_product(stream, row, reference, output, source, patch_origins,
+                                       archive_receipt=receipt)
         except (DownloadError, OSError, ValueError) as exc:
             detail = str(exc) if isinstance(exc, (DownloadError, ValueError)) else type(exc).__name__
             if attempt == 3:

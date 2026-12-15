@@ -18,7 +18,7 @@ from roman_datamodels import datamodels
 
 from expanded_sample import stop, write_json
 from kepler_overlap_cutouts import apertures, nominal_margins, patch_margin, read_header, stream_level2
-from progress import checkpoint_transaction, progress_run
+from progress import checkpoint_transaction, progress_run, verify_archive_digest
 from real_photometry import resource_log
 from roman_dense_cutouts import REFERENCE_VISIT, durable_asdf, existing_products, prepare_visit, sha
 from roman_pilot import DownloadError, cloud_download
@@ -165,12 +165,13 @@ def acquire(output, record, *, retry_fits=False):
                         raise ValueError('Cached Dataset Q cutout checksum mismatch')
                     rows[band] = cached
                     break
-                url, cloud = cloud_download(row['product'])
+                url, cloud, receipt = cloud_download(row['product'])
                 with io.BytesIO() as buffer:
                     stream_level2(url, buffer)
                     import hashlib
                     buffer.seek(0)
                     parent_sha = hashlib.file_digest(buffer, 'sha256').hexdigest()
+                    verify_archive_digest(parent_sha, receipt, body=buffer.getvalue())
                     buffer.seek(0)
                     with datamodels.open(buffer) as model:
                         meta = model.meta

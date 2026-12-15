@@ -11,7 +11,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from progress import progress_run
+from progress import parse_sha256sums, progress_run, require_checkpointed_sqlite, sealed_files
 
 
 SCHEMA = Path(__file__).resolve().parents[1] / "docs/protocols/gate_schema.json"
@@ -412,15 +412,16 @@ def assess(i, stage, plan):
 def decide(receipt, plan):
     blockers = [k for k in STAGES if receipt[k]["status"] != "PASS"]
     revised = plan.get("policy_revision") in REVISED_POLICIES
-    current = plan.get("policy_revision") == POLICY_REVISION
     commit = plan.get("preregistration_commit_sha")
     lock = plan.get("preregistration_file_sha256")
     if any(receipt[STAGES[i]]["status"] == "FAIL" for i in KILL):
         tier, action = "TIER_4_REJECTED", "Archive the rejection and the specific cause."
     elif (revised and not any(k in CORE_GATES for k in blockers)
-          and (not current or receipt[STAGES[5]]["status"] in {"PASS", "WARN", "UNAVAILABLE"})):
+          and receipt[STAGES[5]]["status"] in {"PASS", "WARN", "UNAVAILABLE"}):
         classified = not blockers
         tier = "TIER_1B_CLASSIFIED_DISCOVERY" if classified else "TIER_1A_CONFIRMED_VARIABLE"
+        # publication_ready is schema-eligibility, not a release trigger. The action still
+        # requires human review before any external publication.
         action = ("Refer the discovery for human review before external release." if classified
                   else "Refer the confirmed variability for human review with subtype provisional.")
         return dict(tier=tier, publication_ready=True, classification_ready=classified, blocking_gates=[],
@@ -440,12 +441,17 @@ def decide(receipt, plan):
 
 def read_inputs(root, log):
     """Verify the sealed input snapshot. Never write to the science ledger."""
-    hashes = unique_object((name, checksum) for checksum, name in
-                           (line.split("  ", 1) for line in (root/"SHA256SUMS").read_text().splitlines()))
+    hashes = parse_sha256sums((root/"SHA256SUMS").read_text(), single_name=True)
+    allowed = {"run.json", "progress.sqlite3", *(key + ".json" for key in STAGES)}
+    require(set(hashes) <= allowed, "SHA256SUMS lists a file that is not a verification input")
+    if "progress.sqlite3" in hashes:
+        require_checkpointed_sqlite(root/"progress.sqlite3")
+    sealed_files(root, hashes, single_name=True)
 
     def checked(name):
+        require(name in hashes, f"Missing or changed evidence {name}")
         path = root / name
-        require(path.is_file() and not path.is_symlink() and digest(path) == hashes.get(name),
+        require(path.is_file() and not path.is_symlink() and digest(path) == hashes[name],
                 f"Missing or changed evidence {name}")
         return path
 
@@ -462,7 +468,6 @@ def read_inputs(root, log):
         require(isinstance(required, bool), "requires_morphology must be a frozen boolean")
         receipt["requires_morphology"] = required
     ledger = checked("progress.sqlite3")
-    require(not (root/"progress.sqlite3-wal").exists(), "Use a checkpointed SQLite snapshot")
     with closing(sqlite3.connect(ledger.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
                 and not db.execute("PRAGMA foreign_key_check").fetchall(), "Invalid source ledger")
@@ -470,6 +475,8 @@ def read_inputs(root, log):
         sizes = None
         for i, key in enumerate(STAGES):
             if stop:
+                later = key + ".json"
+                require(later not in hashes, f"Do not supply {later} after a hard stop")
                 receipt[key] = dict(status="SKIPPED", reason=f"Stopped at {stop}.")
                 continue
             name = key + ".json"
@@ -479,7 +486,8 @@ def read_inputs(root, log):
                 "SELECT e.details FROM events e JOIN runs r ON e.run_id=r.id "
                 "WHERE r.id=? AND r.status='succeeded' AND e.stage=? AND e.status='succeeded'",
                 (run_id, key))
-            require(any(decode(row[0]).get("sha256") == hashes[name] for row in events),
+            digests = [decode(row[0]).get("sha256") for row in events]
+            require(digests and all(item == hashes[name] for item in digests),
                     f"Missing ledger digest for {key}")
             stage["evidence"] = dict(artifact_path=name, sha256=hashes[name], sqlite_run_id=run_id)
             if i == 0 and stage["status"] in {"PASS", "WARN"}:

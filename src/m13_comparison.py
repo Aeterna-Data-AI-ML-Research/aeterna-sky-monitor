@@ -17,7 +17,8 @@ from scipy.spatial import cKDTree
 
 from expanded_photometry import MARGIN, SIZE, common_catalog, fit_block_models, sources, to_epoch
 from expanded_sample import stop, write_json
-from m13_sample import M13, check_manifest
+from m13_freeze import verify_archived_sample
+from m13_sample import M13
 from patch_comparison import (NAMES, build_catalogs, enough_core_pixels, geometry, heldout_score,
                               measurement, missing_stamp, pair_candidates, read_patches, scene_positions)
 from photometry_smoke_test import photon_psf
@@ -270,8 +271,7 @@ def summarize_injections(sim,sites):
 
 def run(args,record):
     data,out,sim=args.data,args.output,args.simulation
-    m13=json.loads((data/'m13-f146/manifest.json').read_text())
-    check_manifest(m13,'WFI14')
+    m13=verify_archived_sample(data)
     m13.sort(key=seconds)
     m13=[{**row,'block':1} for row in m13]
     lmc=json.loads((data/'lmc-sample/manifest.json').read_text())+json.loads((data/'lmc-holdout/manifest.json').read_text())

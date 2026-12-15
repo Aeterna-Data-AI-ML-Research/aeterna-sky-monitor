@@ -10,7 +10,7 @@ import asdf
 import numpy as np
 
 from expanded_sample import write_json
-from progress import progress_run
+from progress import parse_sha256sums, progress_run
 from real_photometry import resource_log
 from roman_dense_cutouts import sha
 from roman_lmc_17det import THRESHOLDS, verify_frozen_pipeline
@@ -31,8 +31,7 @@ DETECTORS = ('WFI01', 'WFI02', 'WFI03')
 
 class SealedArchive:
     def __init__(self):
-        lines = (ARCHIVE/'RUN_SHA256SUMS').read_text().splitlines()
-        self.manifest = {name: checksum for checksum, name in (line.split('  ', 1) for line in lines)}
+        self.manifest = parse_sha256sums((ARCHIVE/'RUN_SHA256SUMS').read_text(), single_name=False)
 
     def path(self, name):
         path = ARCHIVE/name

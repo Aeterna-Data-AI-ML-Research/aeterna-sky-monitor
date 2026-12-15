@@ -21,7 +21,7 @@ from crowded_psf import fit_crowded_scene
 from expanded_photometry import MARGIN, SIZE, common_catalog, sources, to_epoch
 from expanded_sample import stop, write_json
 from m13_comparison import aperture_controls, aperture_scale, quality_summary
-from m13_sample import check_manifest
+from m13_freeze import verify_archived_sample
 from patch_comparison import enough_core_pixels, heldout_score, missing_stamp, read_patches, scene_positions
 from progress import progress_run
 from real_photometry import footprints, psf_training_stars, resource_log
@@ -367,8 +367,7 @@ def ablate_baseline(frames,bounds,visits,wcs,ref,pos,neighbors,aligned,baseline,
 
 def run(args,record):
     data,out,sim=args.data,args.output,args.simulation
-    visits=json.loads((data/'m13-f146/manifest.json').read_text())
-    check_manifest(visits,'WFI14')
+    visits=verify_archived_sample(data)
     visits.sort(key=lambda row:row['utc'])
     plan=json.loads((args.previous/'m13_lmc_comparison.json').read_text())
     sites=plan['sites']['m13']

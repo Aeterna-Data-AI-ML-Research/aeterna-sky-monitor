@@ -11,9 +11,9 @@ if docker ps --format '{{.Names}}' | awk '/^roman-lmc-night-/ {found=1} END {exi
   printf '%s\n' 'A Roman LMC overnight container is already running.' >&2
   exit 1
 fi
-docker run -d --init --name "$container" --network none --cpus 1.5 --memory 2g --memory-swap 2g \
+docker run -d --init --read-only --tmpfs /tmp:size=64m --name "$container" --network none --cpus 1.5 --memory 2g --memory-swap 2g \
   --stop-timeout 30 -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 \
-  -e TMPDIR=/night -e PYTHONDONTWRITEBYTECODE=1 \
+  -e TMPDIR=/night -e PYTHONDONTWRITEBYTECODE=1 -e ROMAN_NETWORK_DISABLED=1 \
   -v "$PWD/src:/app/src:ro" -v "$PWD/outputs/roman-lmc-discovery:/evidence:ro" \
   -v "$PWD/outputs/roman-lmc-night:/night-archive:ro" \
   -v "$PWD/tmp/roman-lmc-discovery:/previous:ro" -v "$work:/night" -v "$results:/reported" \

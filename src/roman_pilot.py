@@ -14,7 +14,8 @@ from xml.etree import ElementTree
 import numpy as np
 from roman_datamodels import datamodels
 
-from progress import progress_run
+from progress import (MAX_ASDF_BYTES, archive_receipt, load_json, progress_run,
+                      verify_archive_digest)
 
 
 MAST_DOWNLOAD = 'https://mast.stsci.edu/search/roman/api/v0.1/retrieve_product'
@@ -71,10 +72,13 @@ def copy_product(url, staged):
         stream_product(url, output)
 
 
-def stream_product(url, output):
+def stream_product(url, output, *, limit=MAX_ASDF_BYTES):
     try:
         with urlopen(url, timeout=50) as response:
             advertised_bytes = response.getheader('Content-Length')
+            advertised = int(advertised_bytes) if advertised_bytes is not None else None
+            if advertised is not None and not 0 < advertised <= limit:
+                raise ValueError('Unexpected full ASDF size')
             header = response.read(5)
             if header != b'#ASDF':
                 raise ValueError('Download response does not start with an ASDF header')
@@ -83,8 +87,12 @@ def stream_product(url, output):
             while chunk := response.read(1024 * 1024):
                 output.write(chunk)
                 received_bytes += len(chunk)
-            if advertised_bytes is not None and received_bytes != int(advertised_bytes):
-                raise OSError(f'Incomplete ASDF transfer: received {received_bytes} of {advertised_bytes} bytes')
+                if received_bytes > limit or (advertised is not None and received_bytes > advertised):
+                    raise ValueError('ASDF transfer exceeds the configured size cap')
+            if advertised is not None and received_bytes != advertised:
+                raise OSError(f'Incomplete ASDF transfer: received {received_bytes} of {advertised} bytes')
+            if advertised is None and received_bytes > limit:
+                raise ValueError('ASDF transfer exceeds the configured size cap')
     except HTTPError as exc:
         host = urlsplit(exc.url).hostname
         with exc:
@@ -103,17 +111,19 @@ def cloud_download(product):
     info_url = f'{MAST_DOWNLOAD_INFO}?{urlencode({"product_name": product})}'
     try:
         with urlopen(info_url, timeout=20) as response:
-            url = json.load(response)['url']
+            payload = json.load(response)
     except HTTPError as exc:
         with exc:
             raise DownloadError(exc.code, exc.read(400).decode(errors='replace')) from None
+    receipt = archive_receipt(payload)
+    url = receipt['url']
     parsed = urlsplit(url)
     if parsed.scheme != 'https' or not (parsed.hostname or '').endswith('.amazonaws.com'):
         raise ValueError('MAST did not return an HTTPS AWS cloud download URL')
     # MAST adds :443 to the wire URL, but S3 signs the default-port host without it.
     if parsed.port == 443:
         url = parsed._replace(netloc=parsed.hostname).geturl()
-    return url, f'{parsed.hostname}{parsed.path}'
+    return url, f'{parsed.hostname}{parsed.path}', receipt
 
 
 def fetch_and_inspect(path, url, detector, optical_filter, *, visit=None):
@@ -123,6 +133,7 @@ def fetch_and_inspect(path, url, detector, optical_filter, *, visit=None):
     with TemporaryDirectory(dir=path.parent, prefix='.download-') as temporary:
         staged = Path(temporary) / path.name
         download_source = url
+        receipt = None
         try:
             copy_product(url, staged)
         except DownloadError as exc:
@@ -131,7 +142,7 @@ def fetch_and_inspect(path, url, detector, optical_filter, *, visit=None):
                 raise
             mast_product = path.name
             print(f'{mast_product}: MAST retrieval {exc}; trying cloud download info', file=sys.stderr)
-            cloud_url, cloud_object = cloud_download(mast_product)
+            cloud_url, cloud_object, receipt = cloud_download(mast_product)
             print(f'{mast_product}: using S3 object {cloud_object}', file=sys.stderr)
             download_source = f'https://{cloud_object}'
             try:
@@ -141,9 +152,17 @@ def fetch_and_inspect(path, url, detector, optical_filter, *, visit=None):
                 detail = (str(cloud_error) if isinstance(cloud_error, DownloadError)
                           else type(cloud_error).__name__)
                 raise RuntimeError(f'S3 object {cloud_object}: {detail}') from None
+        else:
+            try:
+                _, _, receipt = cloud_download(path.name)
+            except (DownloadError, ValueError, OSError, KeyError):
+                receipt = None
         result = inspect(staged, detector, optical_filter, visit)
+        verify_archive_digest(result['sha256'], receipt)
         staged.replace(path)
-        return {'downloaded_from': download_source, **result}
+        return {'downloaded_from': download_source, **result,
+                **({k: receipt[k] for k in ('sha256', 'md5', 'etag') if receipt and receipt.get(k)}
+                   if receipt else {})}
 
 
 def main():
@@ -155,7 +174,7 @@ def main():
     mode.add_argument('--verify-only', action='store_true', help='Read the three local files offline')
     mode.add_argument('--simulation', action='store_true', help='Run a separate STScI reader check')
     args = parser.parse_args()
-    config = json.loads(PRODUCTS.read_text())
+    config = load_json(PRODUCTS)
     detector, optical_filter = config['detector'], config['filter']
     names = [f'r{visit}_0001_{detector.lower()}_{optical_filter.lower()}_cal.asdf'
              for visit in config['visits']]

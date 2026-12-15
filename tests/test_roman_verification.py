@@ -11,7 +11,9 @@ from jsonschema import ValidationError
 
 import roman_verification as gate
 from roman_block_null import block_sign_test
-from progress import SCHEMA
+from progress import (SCHEMA, archive_receipt, checkpoint_transaction, network_disabled,
+                      parse_sha256sums, require_checkpointed_sqlite, sqlite_sidecars,
+                      unique_pairs, verify_archive_digest)
 
 
 def direction(x, y, sx=.1, sy=.1):
@@ -364,6 +366,141 @@ class Verification(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate.verify(self.root, self.out)
         self.assertFalse((self.out/"summary.md").exists())
+
+    def test_extra_unlisted_file_rejected(self):
+        seal(self.root, self.plan, self.stages)
+        (self.root/"bonus.txt").write_text("not in the manifest")
+        with self.assertRaisesRegex(ValueError, "every delivered artifact"):
+            gate.verify(self.root, self.out)
+
+    def test_unread_sha256sums_row_rejected(self):
+        seal(self.root, self.plan, self.stages)
+        extra = self.root / "bonus.json"
+        extra.write_text("{}")
+        (self.root/"SHA256SUMS").write_text(
+            (self.root/"SHA256SUMS").read_text() + f"{gate.digest(extra)}  {extra.name}\n")
+        with self.assertRaisesRegex(ValueError, "not a verification input"):
+            gate.verify(self.root, self.out)
+
+    def test_path_escape_in_sha256sums(self):
+        seal(self.root, self.plan, self.stages)
+        (self.root/"SHA256SUMS").write_text("a"*64 + "  ../run.json\n")
+        with self.assertRaisesRegex(ValueError, "relative"):
+            gate.verify(self.root, self.out)
+
+    def test_absolute_sha256sums_name(self):
+        with self.assertRaisesRegex(ValueError, "relative"):
+            parse_sha256sums("a"*64 + "  /etc/passwd\n")
+
+    def test_binary_sha256sums_marker_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_sha256sums("a"*64 + "  *run.json\n")
+
+    def test_duplicate_sha256sums_rejected(self):
+        line = "a"*64 + "  run.json\n"
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            parse_sha256sums(line + line)
+
+    def test_journal_sidecar_rejected(self):
+        seal(self.root, self.plan, self.stages)
+        (self.root/"progress.sqlite3-journal").write_bytes(b"hot")
+        with self.assertRaisesRegex(ValueError, "checkpointed"):
+            gate.verify(self.root, self.out)
+
+    def test_wal_and_shm_sidecars_rejected(self):
+        path = self.root.parent / "progress.sqlite3"
+        path.write_bytes(b"x")
+        (self.root.parent / "progress.sqlite3-wal").write_bytes(b"w")
+        (self.root.parent / "progress.sqlite3-shm").write_bytes(b"s")
+        self.assertEqual(len(sqlite_sidecars(path)), 2)
+        with self.assertRaisesRegex(ValueError, "checkpointed"):
+            require_checkpointed_sqlite(path)
+
+    def test_later_stage_file_after_hard_stop(self):
+        self.stages = self.stages[:2]
+        self.stages[1]["bjd_converted_count"] = 9
+        seal(self.root, self.plan, self.stages)
+        extra = self.root / (gate.STAGES[2] + ".json")
+        extra.write_text("{}")
+        (self.root/"SHA256SUMS").write_text(
+            (self.root/"SHA256SUMS").read_text() + f"{gate.digest(extra)}  {extra.name}\n")
+        with self.assertRaisesRegex(ValueError, "Do not supply"):
+            gate.verify(self.root, self.out)
+
+    def test_conflicting_ledger_hashes_fail(self):
+        seal(self.root, self.plan, self.stages)
+        db = sqlite3.connect(self.root/"progress.sqlite3")
+        db.execute("INSERT INTO events (run_id, stage, status, details) VALUES (1, ?, 'succeeded', ?)",
+                   (gate.STAGES[0], json.dumps({"sha256": "b"*64})))
+        db.commit()
+        db.close()
+        (self.root/"SHA256SUMS").write_text(
+            "".join(f"{gate.digest(p)}  {p.name}\n" for p in sorted(self.root.iterdir())
+                    if p.name != "SHA256SUMS"))
+        with self.assertRaisesRegex(ValueError, "ledger digest"):
+            gate.verify(self.root, self.out)
+
+    def test_revised_stage_5_fail_is_not_tier_1a(self):
+        self.revised_input()
+        self.stages[5].update(status="FAIL", reason="Physics stage failed.")
+        receipt = self.execute()
+        self.assertNotIn(receipt["stage_7_decision"]["tier"],
+                         {"TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY"})
+
+    def test_publication_ready_still_requires_human_review(self):
+        self.revised_input()
+        receipt = self.execute()
+        decision = receipt["stage_7_decision"]
+        self.assertTrue(decision["publication_ready"])
+        self.assertIn("human review", decision["recommended_next_action"])
+
+    def test_duplicate_ids_within_discovery(self):
+        self.stages = self.stages[:1]
+        self.stages[0]["discovery_visit_ids"] = ["01", "01"]
+        self.stages[0]["holdout_visit_ids"] = ["02"]
+        self.assertEqual(self.execute()[gate.STAGES[0]]["status"], "FAIL")
+
+    def test_leading_zeros_are_distinct_string_ids(self):
+        self.stages[0]["discovery_visit_ids"] = ["01"]
+        self.stages[0]["holdout_visit_ids"] = ["1"]
+        stage = self.execute()[gate.STAGES[0]]
+        self.assertEqual(stage["status"], "PASS")
+        self.assertEqual(stage["duplicate_exposures_count"], 0)
+
+    def test_writer_uses_delete_journal(self):
+        path = self.root.parent / "live.sqlite3"
+        with checkpoint_transaction(path) as database:
+            database.execute("CREATE TABLE t (x INTEGER)")
+            database.execute("INSERT INTO t VALUES (1)")
+        self.assertEqual(sqlite_sidecars(path), [])
+        with sqlite3.connect(path) as database:
+            self.assertEqual(database.execute("PRAGMA journal_mode").fetchone()[0].lower(), "delete")
+
+    def test_network_disabled_is_fail_closed(self):
+        with patch.dict("os.environ"):
+            import os
+            os.environ.pop("ROMAN_NETWORK_DISABLED", None)
+            self.assertFalse(network_disabled())
+        with patch.dict("os.environ", {"ROMAN_NETWORK_DISABLED": "0"}):
+            self.assertFalse(network_disabled())
+        with patch.dict("os.environ", {"ROMAN_NETWORK_DISABLED": "1"}):
+            self.assertTrue(network_disabled())
+        with patch.dict("os.environ", {"ROMAN_NETWORK_DISABLED": "true"}):
+            self.assertTrue(network_disabled())
+
+    def test_archive_receipt_never_treats_etag_as_sha256(self):
+        receipt = archive_receipt({"url": "https://bucket.amazonaws.com/a.asdf",
+                                   "etag": "a"*64, "md5": "b"*32})
+        self.assertIsNone(receipt["sha256"])
+        self.assertEqual(receipt["etag"], "a"*64)
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            verify_archive_digest("c"*64, {"sha256": "d"*64})
+        verify_archive_digest("d"*64, {"sha256": "d"*64})
+
+    def test_unique_json_pairs(self):
+        unique_pairs([("a", 1), ("b", 2)])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            unique_pairs([("a", 1), ("a", 2)])
 
 
 if __name__ == "__main__":

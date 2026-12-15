@@ -14,7 +14,7 @@ from expanded_photometry import to_epoch
 from expanded_sample import stop, write_json
 from m13_comparison import aperture_controls, aperture_scale
 from m13_focus import PATCH_ORIGIN, focus_models, measure_mode, original_catalog, profile_samples
-from m13_sample import check_manifest
+from m13_freeze import verify_archived_sample
 from m13_sparse_patch import new_catalog, patch_bounds, recovery
 from patch_comparison import read_patches, scene_positions
 from progress import progress_run
@@ -65,8 +65,7 @@ def pixel_summary(rows):
 
 def prepare(args, record, *, select_additional_targets=None, additional_visits=()):
     data, out = args.data, args.output
-    visits = json.loads((data / 'm13-f146/manifest.json').read_text())
-    check_manifest(visits, 'WFI14')
+    visits = verify_archived_sample(data)
     visits.sort(key=lambda row: row['utc'])
     prior = json.loads((args.comparison / 'm13_sparse_comparison.json').read_text())
     previous = json.loads((args.previous / 'm13_lmc_comparison.json').read_text())

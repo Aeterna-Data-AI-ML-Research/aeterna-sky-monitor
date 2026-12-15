@@ -20,7 +20,7 @@ import numpy as np
 from roman_datamodels import datamodels
 
 from expanded_sample import write_json
-from progress import progress_run
+from progress import MAX_ASDF_BYTES, progress_run, verify_archive_digest
 from real_photometry import resource_log
 from roman_dense_cutouts import durable_asdf, sha
 from roman_pilot import DownloadError, cloud_download
@@ -52,7 +52,7 @@ def read_header(name, output):
     try:
         payload = path.read_bytes()
     except FileNotFoundError:
-        url, _ = cloud_download(name)
+        url, _, _receipt = cloud_download(name)
         with urlopen(Request(url, headers={'Range': 'bytes=0-131071'}), timeout=25) as response:
             prefix = response.read(131072)
         end = YAML_END.search(prefix)
@@ -179,7 +179,7 @@ def plan(metadata, siaf_path, cutouts, record):
 
 
 def stream_level2(url, output):
-    limit = 300_000_000
+    limit = MAX_ASDF_BYTES
     try:
         # Some archive objects are reachable on the ranged route even when a
         # full request fails. This range explicitly covers the entire object.
@@ -198,6 +198,17 @@ def stream_level2(url, output):
         raise DownloadError(error.code, 'archive response') from None
 
 
+def locked_cutout_digest(output, product):
+    manifest = output / 'manifest.json'
+    if not manifest.is_file():
+        return None
+    payload = json.loads(manifest.read_text())
+    for item in payload.get('verified', ()):
+        if item.get('product') == product:
+            return item.get('cutout_sha256')
+    return None
+
+
 def retain(row, sky, output):
     path = output / row['product']
     if path.is_file():
@@ -205,14 +216,19 @@ def retain(row, sky, output):
             previous = dict(item['provenance'])
         if any(previous[k] != v for k, v in row.items()) or previous['sky_deg'] != sky:
             raise ValueError('Saved cutout does not match the locked position or product')
-        return dict(previous, cutout_sha256=sha(path))
+        digest = sha(path)
+        expected = row.get('cutout_sha256') or previous.get('cutout_sha256') or locked_cutout_digest(output, row['product'])
+        if expected not in (None, digest):
+            raise ValueError('Cached cutout checksum mismatch')
+        return dict(previous, cutout_sha256=digest)
     for attempt in range(3):
         try:
-            url, cloud_object = cloud_download(row['product'])
+            url, cloud_object, receipt = cloud_download(row['product'])
             with io.BytesIO() as scratch:
                 stream_level2(url, scratch)
                 scratch.seek(0)
                 raw_sha = hashlib.file_digest(scratch, 'sha256').hexdigest()
+                verify_archive_digest(raw_sha, receipt, body=scratch.getvalue())
                 scratch.seek(0)
                 with datamodels.open(scratch) as model:
                     meta = model.meta

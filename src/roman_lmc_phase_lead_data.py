@@ -68,7 +68,7 @@ def receipt(row,stars,flavor):
         if delay:
             time.sleep(delay)
         try:
-            url,cloud=cloud_download(row['product'])
+            url,cloud,_receipt=cloud_download(row['product'])
             with requests.Session() as session:
                 obj=RemoteObject(session,url)
                 prefix,wcs,meta=header_tree(obj.read(0,131072))
