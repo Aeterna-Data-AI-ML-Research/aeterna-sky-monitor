@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive sky map · Aeterna Sky Monitor</title>
+  <meta name="description" content="Explore Roman observations of the Large Magellanic Cloud. Locate five variable-star candidates and mark positions on the sky.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../dashboard.css">
+  <link rel="stylesheet" href="../roman-theme.css">
+  <link rel="stylesheet" href="map.css">
+  <script defer src="../vendor/d3.v7.min.js"></script>
+  <script defer src="map.js"></script>
+</head>
+<body class="roman-site">
+<a class="skip" href="#objects">Skip to object list</a>
+<header class="mast"><div class="mast-inner">
+  <a class="brand" href="../"><span class="aperture" aria-hidden="true"></span>Aeterna Sky Monitor</a>
+  <nav class="site-links" aria-label="Main navigation">
+    <a href="./" aria-current="page">Sky map</a>
+    <a href="../#framework">Framework</a>
+    <a href="../#discoveries">Candidates</a>
+    <a href="../#research-notes">Notes</a>
+    <a href="../#dashboard">Dashboard</a>
+  </nav>
+</div></header>
+<main>
+  <header class="intro">
+    <div>
+      <p class="eyebrow">Campaign 1 · Large Magellanic Cloud</p>
+      <h1>Interactive sky map</h1>
+    </div>
+    <p id="guide">Drag to pan. Scroll or pinch to zoom. Select a star to explore its evidence, or mark a position of your own.</p>
+  </header>
+  <div id="loading" role="status">Loading the Roman sky map…</div>
+  <noscript>This map requires JavaScript. <a href="../images/lmc-five-sources.png">Open the static sky map</a>.</noscript>
+  <div class="workspace" hidden>
+    <section class="plate" aria-label="Roman F146 observations">
+      <div class="tools">
+        <div class="fields" role="group" aria-label="Detector">
+          <button data-field="WFI09" aria-pressed="true">WFI09</button>
+          <button data-field="WFI01" aria-pressed="false">WFI01</button>
+        </div>
+        <button id="labels" aria-pressed="true" title="Toggle object labels">Labels</button>
+        <button id="mark" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>
+          <span>Mark position</span>
+        </button>
+      </div>
+      <div class="scene">
+        <div id="viewport" tabindex="0" role="region" aria-label="Sky image" aria-describedby="guide keys">
+          <img id="sky" draggable="false" alt="">
+          <div id="markers"></div>
+        </div>
+        <div id="hint" role="status" hidden></div>
+        <div class="zoom" role="group" aria-label="Map controls">
+          <button id="plus" aria-label="Zoom in" title="Zoom in (+)">+</button>
+          <button id="minus" aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <button id="reset" aria-label="Reset view" title="Reset view (Home)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="2"/></svg>
+          </button>
+        </div>
+        <div id="scale" aria-hidden="true"></div>
+        <svg id="compass" viewBox="-40 -40 80 80" aria-label="North and east at field center" role="img"></svg>
+      </div>
+      <div class="readout"><span id="coords"></span><span id="magnification"></span></div>
+      <a id="selection" hidden></a>
+    </section>
+    <aside id="objects" tabindex="-1" aria-label="Objects and marks">
+      <section>
+        <h2>Variable-star candidates</h2>
+        <div id="candidates"></div>
+      </section>
+      <section class="saved">
+        <div class="row"><h2>My marks</h2><button id="export" hidden>Export CSV ↓</button></div>
+        <p id="storage">Marks are saved in this browser only.</p>
+        <div id="pins"></div>
+      </section>
+    </aside>
+  </div>
+  <details>
+    <summary>Image sources, coordinates &amp; controls</summary>
+    <p>Roman Wide Field Instrument · F146 · Dataset M · Program 1018. WFI09 shows a full detector. WFI01 shows a separate 137 × 137 pixel cutout around source 820. These observations cover different parts of the sky.</p>
+    <p id="product"></p>
+    <p>The images use a nonlinear brightness scale. Gray pixels indicate masked data. The readout shows approximate ICRS coordinates in degrees at the pointer or the center of the view, interpolated from the calibrated detector coordinates. The compass and scale refer to the field center.</p>
+    <p id="keys">With the map focused, use the arrow keys to pan, + and − to zoom, Home to reset, M to mark the center and Escape to cancel. A personal mark records a position, without identifying or classifying the object.</p>
+  </details>
+</main>
+<dialog id="editor" aria-labelledby="edit-title">
+  <form>
+    <h2 id="edit-title">Mark position</h2>
+    <p id="pin-coords"></p>
+    <label for="name">Label</label>
+    <input id="name" maxlength="48" required pattern=".*\S.*" autocomplete="off" autofocus>
+    <div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Save mark</button></div>
+  </form>
+</dialog>
+</body>
+</html>

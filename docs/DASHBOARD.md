@@ -33,7 +33,33 @@ COPYFILE_DISABLE=1 tar --no-xattrs --exclude='._*' --exclude='.DS_Store' -cf - \
 
 ## Homepage exposure
 
-The homepage shows a detail of Figure 1B from the [discovery graphics](discoveries/variable-stars/GALLERY.md#location-map). The figure uses the calibrated WFI09/F146 exposure from visit `0101802001001001001`. The three labels link to their articles using positions in the original PNG's pixel coordinates. The **Full figure** link opens the original PNG with its axes and footprint map.
+The homepage shows four labeled candidates on the WFI09/F146 exposure from visit `0101802001001001001`. **Full sky map** opens a static figure that also locates WFI01-820. **Sky map** in the header and **Interactive map** below the image open the [interactive explorer](../site/sky-map/index.html) at `site/sky-map/`.
+
+## Interactive sky map
+
+Drag to pan, scroll or pinch to zoom, and use the reset button to return to the starting view. Select a candidate in the list to switch to its field and center the view. **Save marker** bookmarks that position. **Mark position** lets you select and label any point in the image. Marks stay in the current browser's local storage. Export a CSV before clearing site data or switching devices. Each row contains a label, detector, approximate ICRS right ascension and declination in degrees, and the exposure filename.
+
+The explorer serves two separate, checksum-verified Dataset M observations. WFI09 is a full 4,088 × 4,088 detector and WFI01 is a 137 × 137 cutout from visit `0101802001001001081`. The WebP images use an asinh display stretch. Masked pixels appear gray. Use the original calibrated data for photometry.
+
+The [renderer](../scripts/render_sky_explorer.py) projects the five source positions through the original world coordinate systems. It records a 64 × 64 cell grid per image and checks the interpolated coordinates at all cell centers against the original transforms. The build fails if any midpoint differs by more than 0.01 arcseconds. This check measures interpolation error only. It does not quantify absolute astrometric accuracy.
+
+The static assets are included in the Pages build. Regeneration requires the local WFI09 exposure, the WFI01 independent archive, and the cached Pillow 12.0.0 wheel for the pinned science image. From the repository root run
+
+```sh
+mkdir -p tmp/sky-explorer
+docker run --rm --pull=never --network none --cpus 1.5 --memory 2g --memory-swap 2g \
+  -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e PYTHONPATH=/repo/src:/deps \
+  -v "$PWD/src:/repo/src:ro" -v "$PWD/scripts:/repo/scripts:ro" \
+  -v "$PWD/docs/discoveries:/repo/docs/discoveries:ro" \
+  -v "$PWD/data/lmc-sample:/science/lmc-sample:ro" \
+  -v "${ROMAN_17DET_STORAGE_ROOT:-/Volumes/RomanSweep}/archives/source-820-independent/20261212T030500Z:/independent:ro" \
+  -v "$PWD/tmp/roman-lmc-graphics/wheels:/wheels:ro" \
+  -v "$PWD/tmp/sky-explorer:/repo/site/sky-map" -w /repo --entrypoint sh \
+  sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c \
+  -ec 'python -m pip install --no-index --no-deps --target=/deps /wheels/pillow-12.0.0-*.whl
+       python scripts/render_sky_explorer.py' &&
+cp tmp/sky-explorer/WFI01.webp tmp/sky-explorer/WFI09.webp tmp/sky-explorer/fields.json site/sky-map/
+```
 
 ## Update the articles
 
