@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../roman-theme.css">
   <link rel="stylesheet" href="map.css">
   <script defer src="../vendor/d3.v7.min.js"></script>
+  <script defer src="atlas.js"></script>
   <script defer src="map.js"></script>
 </head>
 <body class="roman-site">
@@ -30,14 +31,15 @@
       <p class="eyebrow">Campaign 1 · Large Magellanic Cloud</p>
       <h1>Interactive sky map</h1>
     </div>
-    <p id="guide">Drag to pan. Scroll or pinch to zoom. Select a star to explore its evidence, or mark a position of your own.</p>
+    <p id="guide">Scroll or pinch to zoom. Choose a Roman field to see its stars in infrared, or select a candidate to read its article.</p>
   </header>
   <div id="loading" role="status">Loading the Roman sky map…</div>
   <noscript>This map requires JavaScript. <a href="../images/lmc-five-sources.png">Open the static sky map</a>.</noscript>
   <div class="workspace" hidden>
-    <section class="plate" aria-label="Roman F146 observations">
+    <section class="plate" aria-label="Large Magellanic Cloud and Roman observations">
       <div class="tools">
-        <div class="fields" role="group" aria-label="Detector">
+        <div class="fields" role="group" aria-label="Sky view">
+          <button data-field="LMC" aria-pressed="false" disabled>LMC</button>
           <button data-field="WFI09" aria-pressed="true">WFI09</button>
           <button data-field="WFI01" aria-pressed="false">WFI01</button>
         </div>
@@ -49,9 +51,14 @@
       </div>
       <div class="scene">
         <div id="viewport" tabindex="0" role="region" aria-label="Sky image" aria-describedby="guide keys">
+          <div id="atlas"></div>
+          <canvas id="exposures" aria-hidden="true"></canvas>
+          <svg id="footprints" aria-hidden="true"></svg>
+          <div id="groups"></div>
           <img id="sky" draggable="false" alt="">
           <div id="markers"></div>
         </div>
+        <div id="source"></div>
         <div id="hint" role="status" hidden></div>
         <div class="zoom" role="group" aria-label="Map controls">
           <button id="plus" aria-label="Zoom in" title="Zoom in (+)">+</button>
@@ -64,6 +71,8 @@
         <svg id="compass" viewBox="-40 -40 80 80" aria-label="North and east at field center" role="img"></svg>
       </div>
       <div class="readout"><span id="coords"></span><span id="magnification"></span></div>
+      <p id="credit"><a href="https://irsa.ipac.caltech.edu/data/SPITZER/SAGE/overview.html">Spitzer SAGE-LMC</a> · Courtesy NASA/JPL-Caltech · <a href="https://irsa.ipac.caltech.edu/data/hips/Spitzer/SAGE-LMC/properties">Caltech/IPAC-IRSA</a><br>Roman F146 · NASA / STScI · Viewer by <a href="https://github.com/cds-astro/aladin-lite">CDS Aladin Lite</a></p>
+      <p id="notice" role="status">Loading Aladin Lite…</p>
       <a id="selection" hidden></a>
     </section>
     <aside id="objects" tabindex="-1" aria-label="Objects and marks">
@@ -80,9 +89,11 @@
   </div>
   <details>
     <summary>Image sources, coordinates &amp; controls</summary>
+    <p>The overview streams public <a href="https://doi.org/10.26131/IRSA404">Spitzer SAGE-LMC observations</a> from NASA/IPAC. The colors show infrared light at 24 µm (red), 8 µm (green) and 3.6 µm (blue). The dark area outside the survey has no coverage. See <a href="https://ui.adsabs.harvard.edu/abs/2006AJ....132.2268M/abstract">Meixner et al. (2006)</a>, the <a href="https://irsa.ipac.caltech.edu/data/SPITZER/SAGE/images/">source files</a> and <a href="https://www.ipac.caltech.edu/page/image-use-policy">image use policy</a>.</p>
+    <p>Mint outlines trace the two Roman observations. Field labels show candidate counts. Zoom in to see the grayscale Roman images and individual candidates.</p>
     <p>Roman Wide Field Instrument · F146 · Dataset M · Program 1018. WFI09 shows a full detector. WFI01 shows a separate 137 × 137 pixel cutout around source 820. These observations cover different parts of the sky.</p>
     <p id="product"></p>
-    <p>The images use a nonlinear brightness scale. Gray pixels indicate masked data. The readout shows approximate ICRS coordinates in degrees at the pointer or the center of the view, interpolated from the calibrated detector coordinates. The compass and scale refer to the field center.</p>
+    <p>The images use a nonlinear brightness scale. Gray pixels indicate masked data. The readout shows approximate ICRS coordinates in degrees and the width of the sky view. North is up and east is left in the atlas. Marks on the survey have empty detector and exposure fields in the CSV. If the atlas is unavailable, the detector viewer shows the original orientation, compass and magnification.</p>
     <p id="keys">With the map focused, use the arrow keys to pan, + and − to zoom, Home to reset, M to mark the center and Escape to cancel. A personal mark records a position, without identifying or classifying the object.</p>
   </details>
 </main>

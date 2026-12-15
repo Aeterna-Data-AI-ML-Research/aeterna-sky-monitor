@@ -4,7 +4,7 @@ const view = $('#viewport');
 const layer = $('#markers');
 const editor = $('#editor');
 const key = 'aeterna.campaign1.marks.v1';
-let fields, field, selected, draft;
+let fields, field, selected, draft, atlas;
 let pins = [];
 let width = 0, height = 0, minZoom = 1, maxZoom = 1;
 let marking = false;
@@ -18,7 +18,8 @@ function element(tag, text, className) {
 }
 
 // Coordinates use image edges with +y down, including the half-pixel offset.
-function position({field, x, y}) {
+function position({field, x, y, ra, dec}) {
+  if (field==='LMC') return [ra,dec];
   const {grid, width, height} = fields[field];
   const n = grid[0].length - 1;
   const u = x * n / width, v = y * n / height;
@@ -34,12 +35,15 @@ function format([ra, dec]) {
 }
 
 function valid(p) {
+  if (p?.field==='LMC') return Number.isFinite(p.ra) && Number.isFinite(p.dec) &&
+    p.ra>=0 && p.ra<360 && Math.abs(p.dec)<=90;
   const f = fields[p?.field];
   return f && Number.isFinite(p.x) && Number.isFinite(p.y) &&
     p.x >= 0 && p.y >= 0 && p.x < f.width && p.y < f.height;
 }
 
 function point(screen) {
+  if (atlas) return atlas.locate(...screen);
   const [x,y] = transform.invert(screen);
   const p = {field,x,y};
   return valid(p) ? p : null;
@@ -51,6 +55,7 @@ function readout(screen) {
 }
 
 function render() {
+  if (atlas) return atlas.update();
   const {k,x,y} = transform;
   $('#sky').style.transform = 'translate('+x+'px,'+y+'px) scale('+k+')';
   for (const button of layer.children) {
@@ -68,7 +73,7 @@ function render() {
   const arcsec = [120,60,30,15,10,5,2,1,.5,.2,.1,.05].find(a => a*perArcsec <= 88);
   $('#scale').style.width = arcsec * perArcsec + 'px';
   $('#scale').textContent = arcsec + '″';
-  readout([width/2,height/2]);
+  readout([view.clientWidth/2,view.clientHeight/2]);
 }
 
 const zoom = d3.zoom().filter(e => e.type === 'wheel' ||
@@ -85,6 +90,8 @@ function centerAt(x, y, k) {
 }
 
 function resize(reset = false) {
+  if (atlas) return atlas.update();
+  if (!field) return;
   const w = view.clientWidth, h = view.clientHeight;
   if (!w || !h || (!reset && w === width && h === height)) return;
   const previous = width && height ? transform.invert([width/2,height/2]) : null;
@@ -117,8 +124,15 @@ function compass(axes) {
 
 function changeField(name) {
   setMarking(false);
-  field = name;
   selected = null;
+  if (atlas) {
+    atlas.focus(name);
+    populate();
+    return;
+  }
+  if (name==='LMC') return;
+  field = name;
+  $('#source').textContent = 'Roman · '+name+' / F146';
   const f = fields[field];
   for (const button of document.querySelectorAll('[data-field]')) {
     button.setAttribute('aria-pressed', button.dataset.field === name);
@@ -133,12 +147,13 @@ function changeField(name) {
 }
 
 function select(p) {
-  if (p.field !== field) changeField(p.field);
+  if (!atlas && p.field !== field && p.field!=='LMC') changeField(p.field);
   setMarking(false);
   selected = p;
   populate();
-  centerAt(p.x,p.y,Math.min(maxZoom, Math.max(transform.k, field==='WFI09' ? 1.5 : 6)));
-  if (view.getBoundingClientRect().bottom < 150) view.scrollIntoView({block:'center'});
+  if (atlas) atlas.focus(p.field,p);
+  else if (p.field!=='LMC') centerAt(p.x,p.y,Math.min(maxZoom, Math.max(transform.k, field==='WFI09' ? 1.5 : 6)));
+  if ((atlas || p.field!=='LMC') && view.getBoundingClientRect().top < 0) view.scrollIntoView({block:'center'});
 }
 
 function populate() {
@@ -167,7 +182,7 @@ function populate() {
     row.append(locate);
     if (active) {
       const info = element('div',undefined,'info');
-      info.append(element('p',p.field+' · F146'), element('p',format(p.sky || position(p))));
+      info.append(element('p',p.field==='LMC' ? 'Sky position' : p.field+' · F146'), element('p',format(p.sky || position(p))));
       if (pin) {
         const remove = element('button','Remove mark');
         remove.onclick = () => { pins = pins.filter(item => item !== p); selected = null; savePins(); };
@@ -185,7 +200,9 @@ function populate() {
       row.append(info);
     }
     $(pin?'#pins':'#candidates').append(row);
-    if (p.field !== field) continue;
+    if (!atlas && p.field !== field) continue;
+    // Keep the article clickable under an exact bookmark. It remains in My marks.
+    if (pin && fields[p.field]?.objects.some(o=>o.x===p.x && o.y===p.y)) continue;
     const marker = element('button', undefined, 'marker'+(pin?' pin':'')+(active?' active':''));
     marker.source = p;
     marker.title = name;
@@ -217,7 +234,7 @@ function beginMark(p, label) {
   if (!p) { $('#hint').textContent = 'Choose a point inside the image.'; return; }
   draft = p;
   setMarking(false);
-  $('#pin-coords').textContent = field+' · '+format(position(p));
+  $('#pin-coords').textContent = (p.field==='LMC' ? 'Sky position' : p.field)+' · '+format(position(p));
   $('#name').value = label || 'Mark '+(pins.length+1);
   editor.showModal();
   $('#name').select();
@@ -242,7 +259,7 @@ $('#export').onclick = () => {
   for (const p of pins) {
     // Quote spreadsheet formula prefixes as text in the exported label.
     const label = p.name.replace(/^[=+@-]/, "'$&").replaceAll('"','""');
-    rows.push(['"'+label+'"',p.field,...position(p).map(x=>x.toFixed(7)),fields[p.field].product].join(','));
+    rows.push(['"'+label+'"',p.field==='LMC'?'':p.field,...position(p).map(x=>x.toFixed(7)),fields[p.field]?.product || ''].join(','));
   }
   const link = element('a');
   link.href = URL.createObjectURL(new Blob([rows.join('\r\n')+'\r\n'], {type:'text/csv'}));
@@ -250,30 +267,49 @@ $('#export').onclick = () => {
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
-$('#labels').onclick = () => $('#labels').setAttribute('aria-pressed', !layer.classList.toggle('quiet'));
-$('#plus').onclick = () => surface.call(zoom.scaleBy,1.6);
-$('#minus').onclick = () => surface.call(zoom.scaleBy,1/1.6);
-$('#reset').onclick = () => changeField(field);
+$('#labels').onclick = () => {
+  const quiet = layer.classList.toggle('quiet');
+  $('#groups').classList.toggle('quiet',quiet);
+  $('#labels').setAttribute('aria-pressed',!quiet);
+};
+function zoomBy(factor) {
+  if (atlas) atlas.zoomBy(factor);
+  else surface.call(zoom.scaleBy,factor);
+}
+$('#plus').onclick = () => zoomBy(1.6);
+$('#minus').onclick = () => zoomBy(1/1.6);
+$('#reset').onclick = () => changeField(atlas ? 'LMC' : field);
 for (const button of document.querySelectorAll('[data-field]')) {
   button.onclick = () => changeField(button.dataset.field);
 }
 view.addEventListener('pointermove', e => {
   if (e.pointerType==='mouse' && !e.buttons) readout(d3.pointer(e,view));
 });
-view.addEventListener('pointerleave', () => readout([width/2,height/2]));
+view.addEventListener('pointerleave', () => readout([view.clientWidth/2,view.clientHeight/2]));
 view.onkeydown = event => {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   const steps = {ArrowLeft:[64,0], ArrowRight:[-64,0], ArrowUp:[0,64], ArrowDown:[0,-64]};
   const k = event.key;
-  if (steps[k]) surface.call(zoom.translateBy, ...steps[k].map(d => d/transform.k));
+  if (steps[k] && atlas) atlas.pan(...steps[k]);
+  else if (steps[k]) surface.call(zoom.translateBy, ...steps[k].map(d => d/transform.k));
   else if (k==='+' || k==='=') $('#plus').click();
   else if (k==='-') $('#minus').click();
   else if (k==='Home') $('#reset').click();
-  else if (k.toLowerCase()==='m') beginMark(point([width/2,height/2]));
+  else if (k.toLowerCase()==='m') beginMark(point([view.clientWidth/2,view.clientHeight/2]));
   else return;
   event.preventDefault();
 };
 document.addEventListener('keydown', e => { if (e.key==='Escape' && marking) setMarking(false); });
+
+function useDetectorView() {
+  atlas = null;
+  view.classList.remove('overview');
+  surface.call(zoom);
+  $('[data-field=LMC]').disabled = true;
+  $('#notice').hidden = false;
+  $('#notice').textContent = 'Sky overview unavailable. Showing the original Roman detector views.';
+  changeField('WFI09');
+}
 
 async function start() {
   const response = await fetch('fields.json');
@@ -288,8 +324,21 @@ async function start() {
   } catch { $('#storage').textContent = 'Browser storage unavailable. Export your marks before leaving.'; }
   $('#loading').hidden = true;
   $('.workspace').hidden = false;
-  changeField('WFI09');
+  $('.workspace').inert = true;
   new ResizeObserver(()=>resize()).observe(view);
+  try {
+    atlas = await createAtlas();
+    surface.on('.zoom', null);
+    view.classList.add('overview');
+    $('[data-field=LMC]').disabled = false;
+    $('#notice').hidden = true;
+    changeField('LMC');
+  } catch (error) {
+    console.warn(error);
+    useDetectorView();
+  } finally {
+    $('.workspace').inert = false;
+  }
 }
 
 function failed() {
