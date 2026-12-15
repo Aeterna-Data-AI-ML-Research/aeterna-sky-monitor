@@ -1,6 +1,6 @@
 # Roman LMC project documentation
 
-- [Discovery verification protocol](protocols/VERIFICATION_PROTOCOL.md) defines the eight stages and the required [gate receipt schema](protocols/gate_schema.json).
+- [Discovery verification protocol](protocols/VERIFICATION_PROTOCOL.md) defines the eight stages and the required [gate receipt schema](protocols/gate_schema.json). GitHub Actions runs those sealed-input tests in [`.github/workflows/integrity.yml`](../.github/workflows/integrity.yml).
 
 - [Discovery records](discoveries/README.md) has source-by-source evidence, graphics, and publication drafts.
 - [Project guide](PROJECT_GUIDE.md) covers the Level 2 pilot, Docker setup, and analysis replay commands.

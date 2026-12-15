@@ -2,7 +2,7 @@
 
 9 December 2026
 
-The experiment uses the same 12 real WFI14/F146 Level 2 exposures from program 1055 and the previously selected 512 × 512 outer patch at reference pixels `(3104, 224)`. The 16.63-hour span is sampled about every 1.5 hours. This is a sensitivity test for this patch and cadence. [Outer-patch PSF benchmark](M13_LOCAL_PSF.md)
+The experiment uses the same 12 real WFI14/F146 Level 2 exposures from program 1055 and the previously selected 512 × 512 outer patch at reference pixels `(3104, 224)`. Analysis refuses to start unless `data/m13-f146/manifest.json` has SHA-256 `d8d97899437a3e436a6ea5fc0eadb29b9e79d661541808bcdd351ce3f2616539` and each listed ASDF matches `row['sha256']`. The 16.63-hour span is sampled about every 1.5 hours. This is a sensitivity test for this patch and cadence. [Outer-patch PSF benchmark](M13_LOCAL_PSF.md)
 
 ## Experiment
 

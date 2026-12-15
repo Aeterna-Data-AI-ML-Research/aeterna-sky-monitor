@@ -5,7 +5,7 @@ The commissioning benchmark tests whether near-two-minute sampling improves Roma
 ## Data and validation
 
 - Program 1018, CAR-166.1, dataset M, late LMC block, detector WFI09, filter F146, Level 2 `ImageModel` products. The official visit list selects 120 consecutive visits from `0101802001001001058` through `0101802001001001183` on 2026-11-30 UTC. The selection minimizes the largest inter-visit gap to the second and breaks ties by proximity to the late-block midpoint. It spans 4.098 hours, with a 116.798-second median cadence and a 246.703-second maximum gap. [STScI dataset M and visit index](https://roman-docs.stsci.edu/roman-news-hub/roman-commissioning-datasets/high-cadence-time-series-datasets)
-- Each staged product contains native `data`, `err`, and `dq`, the original WCS, detector-coordinate bounds, exposure time, and archive provenance. The final manifest records SHA-256 for the original product and retained two-patch cutout. The archive acquisition keeps previously downloaded products read-only and discards temporary new full frames after validating and retaining their cutouts.
+- Each staged product contains native `data`, `err`, and `dq`, the original WCS, detector-coordinate bounds, exposure time, and archive provenance. The final manifest records SHA-256 for the original product and retained two-patch cutout. A download compares the Level 2 SHA-256 to the archive-supplied digest when MAST publishes one. On resume, an existing cutout is accepted only when its on-disk SHA-256 matches the locked `cutout_sha256`. The archive acquisition keeps previously downloaded products read-only and discards temporary new full frames after validating and retaining their cutouts.
 - The two 1,024-pixel windows have reference-detector origins `(224, 2304)` for development and `(1088, 512)` for holdout. The flux fitting excludes all flagged DQ pixels. Within each patch, training stars for extraction and injection PSFs, throughput stars, noise calibration stars, and science validation targets are disjoint. Targets include both isolated and blended stars. The final ePSFs combine vetted native detector samples in a four-times oversampled grid, using a median within each subpixel bin. The source photometry evaluates the resulting model at each exposure’s original pixel centers.
 - The comparison tests a transferred pooled effective PSF, a local effective PSF, a local simultaneous neighbor fit, and that joint fit with a leave-one-epoch-out pointing, background, and throughput correction. It also evaluates every sixth frame from the direct extractions as a controlled lower-cadence comparison. The preferred method is selected on the development patch before evaluation on the holdout.
 - Fixed 0.5-, 1-, and 2-hour event windows measure depth scatter directly against bracketing baselines. Actual exposure lengths set the fractional overlap at ingress and egress. The test propagates native pixel stamps from the independent injection PSF through the fixed weighted photometry operator. This is equivalent to perturbing the stamp and refitting at fixed centroids, weights, neighbor profiles, and masks. It treats those inputs and the ensemble reference as fixed and preserves the noise already present in the real data.
@@ -52,13 +52,14 @@ COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata --exclude='._*' \
   --exclude='__pycache__' -cf - Dockerfile requirements.txt .dockerignore src config |
   docker build -t roman-dense-analysis -
 
-docker run -d --name roman-dense-acquisition-v2 --restart on-failure:2 \
+digest=$(docker image inspect --format '{{.Id}}' roman-dense-analysis)
+docker run -d --name roman-dense-acquisition-v2 --read-only --tmpfs /tmp:size=64m \
   --cpus 1.5 --memory 2g --memory-swap 2g \
   -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e TMPDIR=/scratch \
   --mount "type=bind,source=$PWD/data,target=/archive,readonly" \
   --mount "type=bind,source=$frames,target=/data" \
   --mount "type=bind,source=$work/acquisition,target=/scratch" \
-  --entrypoint python roman-dense-analysis /app/src/roman_dense_cutouts.py
+  --entrypoint python "$digest" /app/src/roman_dense_cutouts.py
 
 python3 - <<'PY'
 from pathlib import Path
@@ -74,7 +75,7 @@ with (work / 'supervisor.log').open('ab', buffering=0) as log:
 PY
 ```
 
-The supervisor starts offline Docker analysis automatically after acquisition exits successfully and publishes the manifest. It checks both SQLite databases and archives successful stage histories, resource logs, the visit selection, per-trial CSVs, and `roman_dense_readiness.json` under `outputs/roman-dense-overnight/`. Analysis mounts all science inputs read-only and uses `--network none` with the same Docker limits. Live SQLite writes and temporary files stay in the project-owned `tmp` directory.
+The supervisor starts offline Docker analysis automatically after acquisition exits successfully and publishes the manifest. It checks both SQLite databases and archives successful stage histories, resource logs, the visit selection, per-trial CSVs, and `roman_dense_readiness.json` under `outputs/roman-dense-overnight/`. Analysis pins the local image digest, runs `--read-only --network none` with `ROMAN_NETWORK_DISABLED=1`, and does not restart a failed Python process against the same SQLite tree. Live SQLite writes and temporary files stay in the project-owned `tmp` directory.
 
 ```bash
 docker logs --tail 12 roman-dense-acquisition-v2

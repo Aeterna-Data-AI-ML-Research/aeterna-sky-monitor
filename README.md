@@ -10,7 +10,7 @@ The central question is whether a change in brightness comes from the target sta
 
 | Step | What happens |
 | --- | --- |
-| **1. Fetch** | Check sky coverage and cadence, acquire calibrated native-pixel cutouts and record their archive identifiers and SHA-256 checksums. |
+| **1. Fetch** | Check sky coverage and cadence, acquire calibrated native-pixel cutouts, compare local SHA-256 to the archive-supplied digest (never an ETag) and record identifiers. Resume from cache only when the locked cutout hash still matches. |
 | **2. Scan** | Search light curves offline without catalog labels. Test timing on held-out visits and use the pixels to locate the changing light. |
 | **3. Catalog** | Compare sky positions and periods against 25 catalogs. An empty search leaves novelty open. |
 | **4. Confirm** | Apply preregistered checks for detector effects, nearby stars, competing periods and other explanations. Record the outcome in a sealed verification receipt. |
@@ -46,7 +46,7 @@ Start with a small integrity check. From the repository root, verify the archive
 
 This checks that the files match the archived hashes. To evaluate the scientific conclusion, read the [detector-history analysis](docs/research/roman-lmc-classes/WFI09-180283/wing-followup/README.md) alongside the [receipt](docs/discoveries/variable-stars/wfi09-180283/files/gate_receipt.json).
 
-For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.md). Science runs separate network acquisition from offline analysis, mount inputs read-only and log progress to SQLite. The large exposure archives and working databases stay outside Git.
+For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.md). Science runs separate network acquisition from offline analysis, pin the image digest, run `--read-only --network none`, and log progress to SQLite. The large exposure archives and working databases stay outside Git. The [Integrity tests workflow](.github/workflows/integrity.yml) runs the verification unit tests and Docker-launcher checks on pull requests.
 
 - [Preview the dashboard locally](docs/DASHBOARD.md#serve-with-docker)
 - [Review the blind search and injection-recovery benchmarks](docs/research/roman-lmc-classes/SPRINT_B.md)

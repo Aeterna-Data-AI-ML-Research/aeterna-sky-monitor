@@ -88,7 +88,7 @@ COPYFILE_DISABLE=1 tar --format ustar --no-xattrs -cf - \
   | docker build -t roman-lmc-pilot -
 ```
 
-The run uses `config/pilot-products.json` as its fixed visit manifest. It writes only validated files into `data/`. Interrupted or invalid downloads do not replace completed files. A rerun reads and validates files that already exist. It reports errors per product and returns a nonzero exit status if any of the three files fail.
+The run uses `config/pilot-products.json` as its fixed visit manifest. It writes only validated files into `data/`. After a download, the local SHA-256 is compared to the MAST-supplied digest when one is present; an ETag is recorded but never treated as SHA-256. Transfers are capped at 300 MiB. Interrupted or invalid downloads do not replace completed files. A rerun reads and validates files that already exist. It reports errors per product and returns a nonzero exit status if any of the three files fail.
 
 ## Verify locally
 
