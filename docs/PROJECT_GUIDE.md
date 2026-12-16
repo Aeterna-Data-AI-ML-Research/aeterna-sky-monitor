@@ -47,7 +47,7 @@ data/     Local downloaded files, ignored by Git
 
 The [photometry dashboard](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/) opens the 33-visit LMC field, source light curves, detector images, and archived pipeline logs. [Local preview and snapshot refresh](DASHBOARD.md)
 
-To browse **your** local SQLite ledger, screening, light curves, and stamps in a browser, run the graphic research server (Docker, port 8080):
+To browse **your** local SQLite ledger, screening, light curves, and stamps in a browser, run the graphic research server (port 8080). The default `host` mode can start a new search from the page; `view` is the Docker read-only UI:
 
 ```sh
 bash scripts/run_discovery_browser.sh

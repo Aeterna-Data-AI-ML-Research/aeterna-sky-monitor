@@ -22,17 +22,17 @@ Open `http://127.0.0.1:8000/site/`. The container serves the Roman exposure, ful
 
 ## Local research dashboard (graphic web server)
 
-The live ledger UI is the graphic local web server for research on this machine. It reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). It shows last-scan stats, waiting stars, pipeline activity, discovery-score charts, and top findings ranked by score (including WFI01-820). It does not download MAST data.
+The live ledger UI is the graphic local web server for research on this machine. It reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). It shows last-scan stats, waiting stars, pipeline activity, discovery-score charts, and top findings ranked by score (including WFI01-820). From **Run a new search** it can start the finder on photos already on disk and show live progress. It does not download MAST data.
 
-From the repository root, with Docker running:
+From the repository root:
 
 ```sh
 bash scripts/run_discovery_browser.sh
 ```
 
-Open `http://127.0.0.1:8080`. Stop with Ctrl-C.
+Open `http://127.0.0.1:8080`. Stop with Ctrl-C. Read-only Docker UI: `bash scripts/run_discovery_browser.sh view`.
 
-Root README: [Run the local research dashboard](../README.md#run-the-local-research-dashboard). Dockerfile, mounts, and a manual `docker run`: [web/discovery-browser/README.md](../web/discovery-browser/README.md). The research-server launcher already uses a tar stream, so you do not need a manual `docker build` for port 8080.
+Root README: [Run the local research dashboard](../README.md#run-the-local-research-dashboard). Dockerfile, mounts, and a manual `docker run`: [web/discovery-browser/README.md](../web/discovery-browser/README.md). The `view` launcher already uses a tar stream, so you do not need a manual `docker build` for port 8080.
 
 On a macOS volume where Docker reports an `xattr` error while building the **static Pages** image (port 8000), build from a tar stream with the same dashboard files:
 

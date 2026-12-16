@@ -227,7 +227,7 @@ def connect():
     path = sqlite_path()
     if not path.is_file():
         raise FileNotFoundError(f"Missing {path}")
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
     try:
         db.execute("PRAGMA query_only = ON")
         yield db
@@ -390,6 +390,53 @@ def screening_batches():
         ))
     batches.sort(key=lambda row: row["at"], reverse=True)
     return batches
+
+
+def _event_preview(raw):
+    try:
+        details = json.loads(raw) if raw else {}
+    except (TypeError, json.JSONDecodeError, ValueError):
+        return {}
+    if not isinstance(details, dict):
+        return {}
+    keep = ("patch", "candidates", "visits", "catalog", "error_type")
+    return {key: details[key] for key in keep if key in details}
+
+
+def live_pipeline():
+    try:
+        with connect() as db:
+            if not has_table(db, "runs"):
+                return dict(run=None, events=[])
+            db.row_factory = sqlite3.Row
+            run = db.execute(
+                "SELECT id, job, status, started_at, finished_at FROM runs "
+                "WHERE status='running' ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            if run is None:
+                run = db.execute(
+                    "SELECT id, job, status, started_at, finished_at FROM runs "
+                    "ORDER BY id DESC LIMIT 1"
+                ).fetchone()
+            events = []
+            if run is not None and has_table(db, "events"):
+                events = [
+                    dict(
+                        stage=row["stage"],
+                        status=row["status"],
+                        at=row["recorded_at"],
+                        details=_event_preview(row["details"]),
+                    )
+                    for row in db.execute(
+                        "SELECT stage, status, recorded_at, details FROM events "
+                        "WHERE run_id=? ORDER BY id DESC LIMIT 40",
+                        (run["id"],),
+                    )
+                ]
+                events.reverse()
+    except FileNotFoundError:
+        return dict(run=None, events=[])
+    return dict(run=None if run is None else dict(run), events=events)
 
 
 def pipeline_runs():

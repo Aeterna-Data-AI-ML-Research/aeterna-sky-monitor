@@ -2,16 +2,19 @@
 
 Graphic local web server for [Aeterna Sky Monitor](https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor).
 
-Use this when you already have discovery files on disk and want to browse them in a browser: `progress.sqlite3`, screening JSON, light curves, and native stamps. It is read-only. It does not download MAST exposures and does not re-run discovery.
+Use this when you already have discovery files on disk and want to browse them in a browser: `progress.sqlite3`, screening JSON, light curves, and native stamps.
+
+The default launcher (`host`) can start a new search from the page and show live progress. That search only runs the finder on photos already on this computer. It does not download MAST exposures.
 
 This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/). That static site is a separate Docker preview on port 8000; see [docs/DASHBOARD.md](../../docs/DASHBOARD.md#serve-with-docker).
 
 ## Need
 
-- Docker running
 - Repository root as the working directory
 - `tmp/roman-lmc-discovery/progress.sqlite3`
 - `tmp/roman-verification/` (screening JSON from local research runs)
+- Python 3 with `venv` (for the default `host` server)
+- Docker running, if you want **Run search** (the finder still uses the science image) or the read-only `view` container
 
 ## Start
 
@@ -21,7 +24,15 @@ bash scripts/run_discovery_browser.sh
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine only (`127.0.0.1`).
 
-The launcher refuses to start if the SQLite ledger is missing, so Docker cannot create empty bind-mount directories. It builds [`Dockerfile`](Dockerfile) from a tar stream (skips macOS `._*` xattr errors) and mounts:
+The default `host` mode installs pinned FastAPI/Uvicorn into `web/discovery-browser/.venv`, binds localhost, and turns **Run search** on. Stop with Ctrl-C.
+
+Read-only Docker UI (no search from the page):
+
+```sh
+bash scripts/run_discovery_browser.sh view
+```
+
+`view` refuses to start if the SQLite ledger is missing, so Docker cannot create empty bind-mount directories. It builds [`Dockerfile`](Dockerfile) from a tar stream (skips macOS `._*` xattr errors) and mounts:
 
 | Host path | Container path | Mode |
 | --- | --- | --- |
@@ -32,10 +43,22 @@ The launcher refuses to start if the SQLite ledger is missing, so Docker cannot 
 
 The image and container are named `aeterna-sky-monitor`. Stop with Ctrl-C. The container uses `--rm`.
 
-Health check: `GET /api/health`.
+Health check: `GET /api/health` (`jobs` is `true` in `host` mode).
+
+## Run a new search
+
+On the dashboard, **Run search** starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). The page polls `GET /api/jobs` about every two seconds while a job is running and shows:
+
+- running / succeeded / failed
+- the latest pipeline event from `progress.sqlite3`
+- the log tail
+- **Stop**, which ends the running job
+
+Only one search at a time. MAST `acquire` is not available from the dashboard.
 
 ## What you can do
 
+- Run a new search from the page and watch progress (`host` mode)
 - Published findings: the five verified articles (WFI01-820, WFI09-184508, WFI09-212287, LMC-1272, WFI09-180283) with tier and a link to the report
 - Dashboard: last scan, waiting stars (need more photos), open findings, pipeline runs
 - Charts: how the last scan ended, pipeline activity, discovery scores, photos on hand for waiting stars
@@ -46,7 +69,7 @@ Health check: `GET /api/health`.
 
 ## Dockerfile (manual)
 
-Prefer the root launcher above. On a macOS volume, `docker build .` inside this folder often fails with `failed to xattr …/._*`.
+Prefer the root launcher above. On a macOS volume, `docker build .` inside this folder often fails with `failed to xattr …/._*`. This path is view-only.
 
 ```sh
 cd web/discovery-browser

@@ -5,7 +5,7 @@ FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY browser.py app.py ./
+COPY browser.py app.py jobs.py ./
 COPY static ./static
 ENV ROMAN_DISCOVERY_ROOT=/data/discovery \
     ROMAN_VERIFICATION_ROOT=/data/verification \

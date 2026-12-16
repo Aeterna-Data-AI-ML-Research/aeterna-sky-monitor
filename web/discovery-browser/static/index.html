@@ -232,6 +232,41 @@
     .pub-card h3 { margin: 0; font-size: 1.05rem; text-transform: none; letter-spacing: 0; color: var(--fg); }
     .pub-card p { margin: 0; color: var(--muted); font-size: 13px; }
     .pub-card a { color: var(--accent); }
+    .job-panel { margin-bottom: 12px; }
+    .job-panel .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    button.run:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.ghost {
+      border: 1px solid var(--line);
+      background: var(--wash);
+      color: var(--fg);
+      border-radius: 8px;
+      min-height: 44px;
+      padding: 0 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .log {
+      margin: 12px 0 0;
+      max-height: 240px;
+      overflow: auto;
+      background: #0d1624;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .meter > span.pulse {
+      width: 40%;
+      background: var(--accent);
+      animation: jobpulse 1.6s ease-in-out infinite;
+    }
+    @keyframes jobpulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
   </style>
 </head>
 <body>
@@ -257,6 +292,7 @@
   </header>
   <main id="main">
     <section class="lede" id="lede"></section>
+    <section class="card job-panel" id="job" aria-live="polite"></section>
     <section id="published"></section>
     <section class="kpis" id="kpis" aria-live="polite"></section>
     <section class="charts">
@@ -284,6 +320,9 @@
   <script>
     let preset = "all";
     let selected = null;
+    let jobTimer = null;
+    let lastJobStatus = null;
+    let jobError = "";
     const $ = (id) => document.getElementById(id);
     const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -333,6 +372,103 @@
       const res = await fetch(url);
       if (!res.ok) throw new Error(await res.text());
       return res.json();
+    }
+
+    async function post(url) {
+      const res = await fetch(url, { method: "POST" });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { throw new Error(text); }
+      if (!res.ok) {
+        const detail = data.detail;
+        throw new Error(typeof detail === "string" ? detail : text);
+      }
+      return data;
+    }
+
+    function jobLabel(status) {
+      return { running: "Running", succeeded: "Succeeded", failed: "Failed" }[status] || status || "—";
+    }
+
+    function eventLine(data) {
+      const run = data.pipeline && data.pipeline.run;
+      const events = (data.pipeline && data.pipeline.events) || [];
+      const last = events.length ? events[events.length - 1] : null;
+      if (last) {
+        const bits = [last.stage, last.status];
+        const details = last.details || {};
+        if (details.patch) bits.push(details.patch);
+        if (details.candidates != null) bits.push(`${details.candidates} candidates`);
+        if (details.visits != null) bits.push(`${details.visits} visits`);
+        if (details.error_type) bits.push(details.error_type);
+        return bits.filter(Boolean).join(" · ");
+      }
+      if (run) return `${run.job} · ${run.status}`;
+      return "Waiting for the first progress update.";
+    }
+
+    function renderJob(data) {
+      const spec = (data.catalog || [])[0] || {
+        id: "search",
+        title: "Search existing photos",
+        detail: "Run the finder on photos already on this computer. Does not download new exposures."
+      };
+      const job = data.job;
+      const running = Boolean(job && job.status === "running");
+      const log = (data.log || []).join("\n");
+      const actions = data.enabled
+        ? `<div class="row">
+             <button class="run" id="job-start" type="button" ${running ? "disabled" : ""}>Run search</button>
+             ${running ? `<button class="ghost" id="job-stop" type="button">Stop</button>` : ""}
+             <span class="sub">${esc(spec.detail)}</span>
+           </div>`
+        : `<p class="sub">This window is view-only. Start with <code>bash scripts/run_discovery_browser.sh</code> (not <code>view</code>) to run a search from here.</p>`;
+      const statusBlock = job
+        ? `<p><span class="pill ${job.status === "succeeded" ? "ok" : job.status === "failed" ? "no" : "wait"}">${esc(jobLabel(job.status))}</span>
+             ${esc(job.title || spec.title)} · started ${esc(relative(job.started_at))}</p>
+           <p class="sub">${esc(eventLine(data))}</p>
+           ${running ? `<div class="meter" role="progressbar" aria-valuetext="Running"><span class="pulse"></span></div>` : ""}
+           ${log ? `<pre class="log">${esc(log)}</pre>` : ""}`
+        : `<p class="sub">Runs the finder on photos already on this computer. Does not download new exposures from MAST.</p>`;
+      const err = jobError ? `<p class="empty">${esc(jobError)}</p>` : "";
+      $("job").innerHTML = `<h2>Run a new search</h2>${actions}${statusBlock}${err}`;
+      const start = $("job-start");
+      if (start) start.addEventListener("click", () => startJob(spec.id));
+      const stop = $("job-stop");
+      if (stop) stop.addEventListener("click", stopJob);
+    }
+
+    async function loadJobs() {
+      const data = await json("/api/jobs");
+      const status = data.job && data.job.status;
+      if (lastJobStatus === "running" && status && status !== "running") {
+        loadDashboard().catch(() => {});
+      }
+      lastJobStatus = status;
+      renderJob(data);
+      clearTimeout(jobTimer);
+      jobTimer = setTimeout(() => loadJobs().catch(() => {}), status === "running" ? 2000 : 8000);
+    }
+
+    async function startJob(id) {
+      jobError = "";
+      try {
+        await post(`/api/jobs?job=${encodeURIComponent(id || "search")}`);
+        lastJobStatus = "running";
+      } catch (err) {
+        jobError = err.message;
+      }
+      await loadJobs();
+    }
+
+    async function stopJob() {
+      jobError = "";
+      try {
+        await post("/api/jobs/stop");
+      } catch (err) {
+        jobError = err.message;
+      }
+      await loadJobs();
     }
 
     function markPreset() {
@@ -588,6 +724,7 @@
 
     markPreset();
     loadDashboard().catch((err) => { $("kpis").innerHTML = `<p class="empty">${esc(err.message)}</p>`; });
+    loadJobs().catch((err) => { $("job").innerHTML = `<p class="empty">${esc(err.message)}</p>`; });
   </script>
 </body>
 </html>

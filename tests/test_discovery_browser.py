@@ -2,9 +2,11 @@
 import csv
 import json
 import os
+import signal
 import sqlite3
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -45,9 +47,16 @@ class DiscoveryBrowser(unittest.TestCase):
                     id INTEGER PRIMARY KEY, job TEXT, status TEXT,
                     started_at TEXT, finished_at TEXT
                 );
+                CREATE TABLE events (
+                    id INTEGER PRIMARY KEY, run_id INTEGER, stage TEXT, status TEXT,
+                    recorded_at TEXT, details TEXT
+                );
                 INSERT INTO runs VALUES
                     (1, 'lmc_m_search', 'succeeded', '2020-01-01T00:00:00Z', '2020-01-01T00:01:00Z'),
                     (2, 'lmc_m_search', 'succeeded', '2026-12-16T13:55:39Z', '2026-12-16T13:57:06Z');
+                INSERT INTO events VALUES
+                    (1, 2, 'search', 'running', '2026-12-16T13:56:00Z',
+                     '{"patch":"wfi09-development","candidates":3}');
                 INSERT INTO possible_leads_needs_data VALUES
                     ('wfi09-development-4732', 80.2, -69.2, 4, 7, '2026-12-16T15:57:40Z');
                 INSERT INTO receipts VALUES
@@ -94,6 +103,7 @@ class DiscoveryBrowser(unittest.TestCase):
         os.environ["ROMAN_VERIFICATION_ROOT"] = str(self.ver.parent)
         os.environ["ROMAN_DISCOVERIES_ROOT"] = str(self.root / "discoveries")
         os.environ["ROMAN_SITE_ROOT"] = str(self.root / "site")
+        os.environ.pop("ROMAN_JOBS_ENABLED", None)
         (self.root / "discoveries").mkdir()
         (self.root / "site").mkdir()
         browser.vetting_by_id.cache_clear() if hasattr(browser.vetting_by_id, "cache_clear") else None
@@ -159,10 +169,19 @@ class DiscoveryBrowser(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
         client = TestClient(webapp.app)
+        health = client.get("/api/health")
+        self.assertEqual(health.status_code, 200)
+        self.assertFalse(health.json()["jobs"])
+        jobs = client.get("/api/jobs")
+        self.assertEqual(jobs.status_code, 200)
+        self.assertFalse(jobs.json()["enabled"])
+        self.assertEqual(jobs.json()["catalog"][0]["id"], "search")
+        blocked = client.post("/api/jobs?job=search")
+        self.assertEqual(blocked.status_code, 403)
         score = client.get("/api/scoreboard")
         self.assertEqual(score.status_code, 200)
         self.assertEqual(score.json()["parked"], 6)
-        bad = client.get("/api/star/../secret")
+        bad = client.get("/api/star/..secret")
         self.assertEqual(bad.status_code, 400)
         missing = client.get("/api/star/wfi09-holdout-9999")
         self.assertEqual(missing.status_code, 200)
@@ -234,6 +253,151 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(overlay["tier_label"], "Tier 3 · Exploratory")
         hits = browser.search("820", "published")
         self.assertEqual(hits[0]["display_name"], "WFI01-820")
+
+    def test_live_pipeline_reads_recent_events(self):
+        live = browser.live_pipeline()
+        self.assertEqual(live["run"]["job"], "lmc_m_search")
+        self.assertEqual(live["run"]["status"], "succeeded")
+        self.assertEqual(live["events"][-1]["details"]["patch"], "wfi09-development")
+        self.assertEqual(live["events"][-1]["details"]["candidates"], 3)
+
+
+class DiscoveryJobs(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.disc = self.root / "discovery"
+        self.disc.mkdir()
+        with sqlite3.connect(self.disc / "progress.sqlite3") as db:
+            db.executescript(
+                """
+                CREATE TABLE runs (
+                    id INTEGER PRIMARY KEY, job TEXT, status TEXT,
+                    started_at TEXT, finished_at TEXT
+                );
+                CREATE TABLE events (
+                    id INTEGER PRIMARY KEY, run_id INTEGER, stage TEXT, status TEXT,
+                    recorded_at TEXT, details TEXT
+                );
+                INSERT INTO runs VALUES
+                    (1, 'lmc_m_search', 'running', '2026-12-16T17:00:00Z', NULL);
+                INSERT INTO events VALUES
+                    (1, 1, 'search', 'running', '2026-12-16T17:00:05Z',
+                     '{"patch":"wfi09-development","candidates":4}');
+                """
+            )
+        self.repo = self.root / "repo"
+        (self.repo / "scripts").mkdir(parents=True)
+        self.script = self.repo / "scripts" / "run_roman_lmc_discovery.sh"
+        self.script.write_text("#!/bin/sh\necho searching\nexit 0\n")
+        self.script.chmod(0o755)
+        self._env = {
+            key: os.environ.get(key)
+            for key in (
+                "ROMAN_DISCOVERY_ROOT",
+                "ROMAN_VERIFICATION_ROOT",
+                "ROMAN_REPO_ROOT",
+                "ROMAN_JOBS_ENABLED",
+            )
+        }
+        os.environ["ROMAN_DISCOVERY_ROOT"] = str(self.disc)
+        os.environ["ROMAN_VERIFICATION_ROOT"] = str(self.root / "verification")
+        os.environ["ROMAN_REPO_ROOT"] = str(self.repo)
+        os.environ["ROMAN_JOBS_ENABLED"] = "1"
+        import jobs
+        jobs._PROC = None
+        path = jobs.state_path()
+        if path.is_file():
+            path.unlink()
+
+    def tearDown(self):
+        import jobs
+        state = jobs._read_state()
+        if state and state.get("pid"):
+            try:
+                os.killpg(int(state["pid"]), signal.SIGKILL)
+            except OSError:
+                pass
+        if jobs._PROC is not None:
+            try:
+                jobs._PROC.kill()
+                jobs._PROC.wait(timeout=2)
+            except Exception:
+                pass
+        jobs._PROC = None
+        for key, value in self._env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        self.tmp.cleanup()
+
+    def _status_until(self, wanted, timeout=5):
+        import jobs
+        deadline = time.time() + timeout
+        payload = jobs.status()
+        while time.time() < deadline:
+            job = payload.get("job") or {}
+            if job.get("status") == wanted:
+                return payload
+            time.sleep(0.05)
+            payload = jobs.status()
+        return payload
+
+    def test_catalog_is_search_only(self):
+        import jobs
+        self.assertEqual([row["id"] for row in jobs.catalog()], ["search"])
+        with self.assertRaises(ValueError):
+            jobs.start("acquire")
+
+    def test_view_only_refuses_start(self):
+        import jobs
+        os.environ["ROMAN_JOBS_ENABLED"] = "0"
+        with self.assertRaises(PermissionError):
+            jobs.start("search")
+
+    def test_start_succeeds_and_tails_log(self):
+        import jobs
+        payload = jobs.start("search")
+        self.assertEqual(payload["status"], "running")
+        done = self._status_until("succeeded")
+        self.assertEqual(done["job"]["status"], "succeeded")
+        self.assertEqual(done["job"]["returncode"], 0)
+        self.assertTrue(any("searching" in line for line in done["log"]))
+        self.assertEqual(done["pipeline"]["run"]["status"], "running")
+        self.assertEqual(done["pipeline"]["events"][-1]["details"]["candidates"], 4)
+
+    def test_cancel_stops_a_running_search(self):
+        import jobs
+        self.script.write_text("#!/bin/sh\necho hold\nexec sleep 30\n")
+        jobs.start("search")
+        stopped = jobs.cancel()
+        self.assertEqual(stopped["status"], "failed")
+        self.assertFalse(jobs._alive(stopped["pid"]))
+
+    def test_rejects_a_second_running_search(self):
+        import jobs
+        self.script.write_text("#!/bin/sh\nexec sleep 30\n")
+        jobs.start("search")
+        with self.assertRaisesRegex(ValueError, "already running"):
+            jobs.start("search")
+
+    def test_http_start_and_stop(self):
+        try:
+            from fastapi.testclient import TestClient
+            import app as webapp
+        except ImportError:
+            self.skipTest("fastapi TestClient unavailable")
+        self.script.write_text("#!/bin/sh\necho hold\nexec sleep 30\n")
+        client = TestClient(webapp.app)
+        started = client.post("/api/jobs?job=search")
+        self.assertEqual(started.status_code, 200)
+        self.assertEqual(started.json()["status"], "running")
+        live = client.get("/api/jobs")
+        self.assertTrue(live.json()["enabled"])
+        stopped = client.post("/api/jobs/stop")
+        self.assertEqual(stopped.status_code, 200)
+        self.assertEqual(stopped.json()["status"], "failed")
 
 
 if __name__ == "__main__":

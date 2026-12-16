@@ -2,6 +2,8 @@
 # Aeterna Sky Monitor — http://127.0.0.1:8080
 # https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor
 # Dockerfile and usage: web/discovery-browser/README.md
+# host (default): local server with Run search
+# view: Docker read-only UI
 set -euo pipefail
 cd "$(dirname "$0")/.."
 disc="$PWD/tmp/roman-lmc-discovery"
@@ -24,20 +26,61 @@ if [[ ! -f "$site/index.html" ]]; then
   printf 'Missing public site: %s\n' "$site/index.html" >&2
   exit 1
 fi
-export COPYFILE_DISABLE=1
-set -o pipefail
-tar --no-xattrs --exclude='._*' --exclude='.DS_Store' -C web/discovery-browser -cf - \
-  Dockerfile requirements.txt browser.py app.py static \
-  | docker build -t aeterna-sky-monitor -
-exec docker run --rm --name aeterna-sky-monitor --read-only --tmpfs /tmp \
-  --cpus 1.5 --memory 1g --memory-swap 1g \
-  -p 127.0.0.1:8080:8080 \
-  -e ROMAN_DISCOVERY_ROOT=/data/discovery \
-  -e ROMAN_VERIFICATION_ROOT=/data/verification \
-  -e ROMAN_DISCOVERIES_ROOT=/data/discoveries \
-  -e ROMAN_SITE_ROOT=/data/site \
-  --mount "type=bind,src=$disc,dst=/data/discovery,readonly" \
-  --mount "type=bind,src=$ver,dst=/data/verification,readonly" \
-  --mount "type=bind,src=$pubs,dst=/data/discoveries,readonly" \
-  --mount "type=bind,src=$site,dst=/data/site,readonly" \
-  aeterna-sky-monitor
+
+run_view() {
+  export COPYFILE_DISABLE=1
+  set -o pipefail
+  tar --no-xattrs --exclude='._*' --exclude='.DS_Store' -C web/discovery-browser -cf - \
+    Dockerfile requirements.txt browser.py app.py jobs.py static \
+    | docker build -t aeterna-sky-monitor -
+  exec docker run --rm --name aeterna-sky-monitor --read-only --tmpfs /tmp \
+    --cpus 1.5 --memory 1g --memory-swap 1g \
+    -p 127.0.0.1:8080:8080 \
+    -e ROMAN_DISCOVERY_ROOT=/data/discovery \
+    -e ROMAN_VERIFICATION_ROOT=/data/verification \
+    -e ROMAN_DISCOVERIES_ROOT=/data/discoveries \
+    -e ROMAN_SITE_ROOT=/data/site \
+    --mount "type=bind,src=$disc,dst=/data/discovery,readonly" \
+    --mount "type=bind,src=$ver,dst=/data/verification,readonly" \
+    --mount "type=bind,src=$pubs,dst=/data/discoveries,readonly" \
+    --mount "type=bind,src=$site,dst=/data/site,readonly" \
+    aeterna-sky-monitor
+}
+
+run_host() {
+  local venv="$PWD/web/discovery-browser/.venv"
+  local py="$venv/bin/python"
+  if [[ ! -x "$py" ]]; then
+    python3 -m venv "$venv"
+  fi
+  "$py" -m pip install -q -r web/discovery-browser/requirements.txt
+  docker rm -f aeterna-sky-monitor >/dev/null 2>&1 || true
+  export COPYFILE_DISABLE=1
+  export ROMAN_DISCOVERY_ROOT="$disc"
+  export ROMAN_VERIFICATION_ROOT="$ver"
+  export ROMAN_DISCOVERIES_ROOT="$pubs"
+  export ROMAN_SITE_ROOT="$site"
+  export ROMAN_REPO_ROOT="$PWD"
+  export ROMAN_JOBS_ENABLED=1
+  export OMP_NUM_THREADS=1
+  export OPENBLAS_NUM_THREADS=1
+  export MKL_NUM_THREADS=1
+  export PYTHONDONTWRITEBYTECODE=1
+  export PYTHONUNBUFFERED=1
+  cd web/discovery-browser
+  exec "$py" -m uvicorn app:app --host 127.0.0.1 --port 8080
+}
+
+case "${1:-host}" in
+  view) run_view ;;
+  host) run_host ;;
+  -h|--help)
+    printf 'usage: %s [host|view]\n' "${0##*/}"
+    printf '  host  local server; Run search is on (default)\n'
+    printf '  view  Docker read-only UI\n'
+    ;;
+  *)
+    printf 'unknown command: %s (try host or view)\n' "$1" >&2
+    exit 2
+    ;;
+esac

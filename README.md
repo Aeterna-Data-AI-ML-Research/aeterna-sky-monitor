@@ -50,9 +50,9 @@ For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.m
 
 ## Run the local research dashboard
 
-This is the graphic local web server for **your** discovery files on disk: SQLite ledger, screening results, light curves, and stamps. It does not download MAST exposures and does not re-run the search. It is separate from the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/).
+This is the graphic local web server for **your** discovery files on disk: SQLite ledger, screening results, light curves, and stamps. It does not download MAST exposures. It is separate from the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/).
 
-**Need:** Docker Desktop (or another Docker engine) running, plus a local ledger at `tmp/roman-lmc-discovery/progress.sqlite3` and screening files under `tmp/roman-verification/`.
+**Need:** a local ledger at `tmp/roman-lmc-discovery/progress.sqlite3` and screening files under `tmp/roman-verification/`. The default `host` server uses a Python venv. Docker is required to actually run a new search (the finder still uses the science image) or to use the read-only `view` container.
 
 From the repository root:
 
@@ -60,9 +60,11 @@ From the repository root:
 bash scripts/run_discovery_browser.sh
 ```
 
-Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. The first start builds the `aeterna-sky-monitor` image; later starts reuse it. Stop with Ctrl-C.
+Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. Stop with Ctrl-C.
 
-You should see the five **published findings** (WFI01-820 and the other articles) with their Tier 3 reports, then last-scan totals, charts, and the live search queue. Search a star id in the header. Time chips filter pipeline runs to 24 hours, 7 days, 30 days, or all time.
+You should see **Run a new search**, the five **published findings** (WFI01-820 and the other articles) with their Tier 3 reports, then last-scan totals, charts, and the live search queue. **Run search** starts the finder on photos already on disk and streams progress on the page. Search a star id in the header. Time chips filter pipeline runs to 24 hours, 7 days, 30 days, or all time.
+
+Read-only Docker UI: `bash scripts/run_discovery_browser.sh view`.
 
 If the launcher says the ledger is missing, run a discovery/screening pass first so `tmp/roman-lmc-discovery/progress.sqlite3` exists. On a macOS volume, use this script rather than `docker build .` in `web/discovery-browser/` (macOS `._*` files can fail `xattr`).
 

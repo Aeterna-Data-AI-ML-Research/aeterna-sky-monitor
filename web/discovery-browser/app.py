@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import browser
+import jobs
 
 STATIC = Path(__file__).resolve().parent / "static"
 app = FastAPI(title="Aeterna Sky Monitor")
@@ -28,6 +29,7 @@ def health():
         discovery=str(discovery),
         verification=str(verification),
         sqlite=str(browser.sqlite_path()),
+        jobs=jobs.enabled(),
     )
     if not payload["ok"]:
         return JSONResponse(payload, status_code=503)
@@ -60,6 +62,34 @@ def star(candidate_id: str):
     try:
         return browser.star_record(candidate_id)
     except (ValueError, FileNotFoundError, sqlite3.OperationalError, OSError) as exc:
+        fail(exc)
+
+
+@app.get("/api/jobs")
+def job_status():
+    try:
+        return jobs.status()
+    except (ValueError, FileNotFoundError, sqlite3.OperationalError, OSError) as exc:
+        fail(exc)
+
+
+@app.post("/api/jobs/stop")
+def job_cancel():
+    try:
+        return jobs.cancel()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (ValueError, OSError) as exc:
+        fail(exc)
+
+
+@app.post("/api/jobs")
+def job_start(job: str = "search"):
+    try:
+        return jobs.start(job)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (ValueError, FileNotFoundError, OSError) as exc:
         fail(exc)
 
 
