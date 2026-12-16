@@ -19,8 +19,9 @@ STAGES = ("stage_0_provenance", "stage_1_hygiene", "stage_2_persistence",
           "stage_3_localization", "stage_4_timing_gp", "stage_5_multiband_physics",
           "stage_6_catalog_novelty")
 KILL = {1, 2, 3, 6}
-POLICY_REVISION = "2026.2.2"
-REVISED_POLICIES = {"2026.2.1", POLICY_REVISION}
+POLICY_REVISION = "2026.2.3"
+REVISED_POLICIES = {"2026.2.1", "2026.2.2", POLICY_REVISION}
+CURRENT_POLICIES = {"2026.2.2", POLICY_REVISION}
 MIN_MORPHOLOGY_CONTROLS = 25
 CORE_GATES = tuple(k for i, k in enumerate(STAGES) if i != 5)
 
@@ -340,7 +341,7 @@ def disclose_aliases(stage, current=False):
 def assess(i, stage, plan):
     """Derive mechanical gates from signed-off stage metrics, never upgrade a warning."""
     require(stage["status"] in {"PASS", "WARN", "UNAVAILABLE", "FAIL"}, "Unexpected stage status")
-    current = plan.get("policy_revision") == POLICY_REVISION
+    current = plan.get("policy_revision") in CURRENT_POLICIES
     if i == 2 and plan.get("schema_version") == "2026.2":
         audit_block_tests(stage, 16384 if current else 8192)
     require(i != 3 or stage["status"] != "FAIL",
@@ -414,8 +415,15 @@ def decide(receipt, plan):
     revised = plan.get("policy_revision") in REVISED_POLICIES
     commit = plan.get("preregistration_commit_sha")
     lock = plan.get("preregistration_file_sha256")
-    if any(receipt[STAGES[i]]["status"] == "FAIL" for i in KILL):
+    hard_fail = any(receipt[STAGES[i]]["status"] == "FAIL" for i in KILL)
+    skipped = any(receipt[k]["status"] == "SKIPPED" for k in STAGES)
+    if hard_fail:
         tier, action = "TIER_4_REJECTED", "Archive the rejection and the specific cause."
+    elif plan.get("policy_revision") == POLICY_REVISION and (
+            receipt[STAGES[0]]["status"] != "PASS" or skipped):
+        return dict(tier="UNVERIFIED", publication_ready=False, blocking_gates=blockers,
+                    preregistration_commit_sha=commit, preregistration_file_sha256=lock,
+                    recommended_next_action="Complete remaining protocol stages before assigning a verification tier.")
     elif (revised and not any(k in CORE_GATES for k in blockers)
           and receipt[STAGES[5]]["status"] in {"PASS", "WARN", "UNAVAILABLE"}):
         classified = not blockers
@@ -463,7 +471,7 @@ def read_inputs(root, log):
         require(plan["policy_revision"] in REVISED_POLICIES and receipt["schema_version"] == "2026.2",
                 "Unsupported verification policy revision")
         receipt["policy_revision"] = plan["policy_revision"]
-    if plan.get("policy_revision") == POLICY_REVISION:
+    if plan.get("policy_revision") in CURRENT_POLICIES:
         required = plan.get("requires_morphology", False)
         require(isinstance(required, bool), "requires_morphology must be a frozen boolean")
         receipt["requires_morphology"] = required
@@ -504,7 +512,7 @@ def read_inputs(root, log):
     if revised and "evidence" in receipt[STAGES[3]]:
         loc = receipt[STAGES[3]]
         neighbor_leakage_gate(loc, receipt[STAGES[4]].get("alias_periods_to_report_hr"),
-                              plan["policy_revision"] == POLICY_REVISION)
+                              plan.get("policy_revision") in CURRENT_POLICIES)
         log(STAGES[3], "succeeded", outcome=loc["status"], evidence=loc["evidence"])
     receipt["stage_7_decision"] = decide(receipt, plan)
     return receipt

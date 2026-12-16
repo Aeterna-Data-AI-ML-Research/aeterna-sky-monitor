@@ -502,6 +502,70 @@ class Verification(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             unique_pairs([("a", 1), ("a", 2)])
 
+    def test_v202623_stage0_warn_skipped_is_unverified(self):
+        self.current_input()
+        self.stages = self.stages[:1]
+        self.stages[0].update(status="WARN", reason="No candidate-specific freeze.")
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[0]]["status"], "WARN")
+        for key in gate.STAGES[1:]:
+            self.assertEqual(receipt[key]["status"], "SKIPPED")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "UNVERIFIED")
+        self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
+
+    def test_v202623_stage1_fail_skipped_is_tier4(self):
+        self.current_input()
+        self.stages = self.stages[:2]
+        self.stages[1]["bjd_converted_count"] = 9
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[1]]["status"], "FAIL")
+        self.assertEqual(receipt[gate.STAGES[2]]["status"], "SKIPPED")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_4_REJECTED")
+        self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
+
+    def test_v202623_executed_warn_unavailable_is_tier3(self):
+        self.current_input()
+        self.stages[1]["persistence_history"]["verified_checks"] = 94
+        self.stages[5].update(status="UNAVAILABLE", reason="No forced color.")
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[0]]["status"], "PASS")
+        self.assertEqual(receipt[gate.STAGES[1]]["status"], "WARN")
+        self.assertEqual(receipt[gate.STAGES[5]]["status"], "UNAVAILABLE")
+        self.assertTrue(all(receipt[k]["status"] != "SKIPPED" for k in gate.STAGES))
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_3_EXPLORATORY")
+        self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
+
+    def test_v202623_tier1_and_tier2_promotion(self):
+        self.current_input()
+        self.stages[5].update(status="UNAVAILABLE", reason="Classification precision limited.")
+        receipt = self.execute()
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_1A_CONFIRMED_VARIABLE")
+        self.assertTrue(receipt["stage_7_decision"]["publication_ready"])
+        self.assertFalse(receipt["stage_7_decision"]["classification_ready"])
+
+        self.setUp()
+        self.current_input()
+        receipt = self.execute()
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_1B_CLASSIFIED_DISCOVERY")
+        self.assertTrue(receipt["stage_7_decision"]["classification_ready"])
+
+        self.setUp()
+        self.current_input()
+        self.stages[3]["neighbor_constraints"][0]["neighbor_95pct_ul_pp"] = 1.
+        self.stages[5].update(status="UNAVAILABLE", reason="Classification precision limited.")
+        self.plan.update(preregistration_commit_sha="1234567", preregistration_file_sha256="a" * 64)
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[3]]["status"], "WARN")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_2_PRIORITY_HOLD")
+
+    def test_v202622_stage0_warn_still_tier3(self):
+        self.current_input()
+        self.plan["policy_revision"] = "2026.2.2"
+        self.stages = self.stages[:1]
+        self.stages[0].update(status="WARN", reason="No candidate-specific freeze.")
+        receipt = self.execute()
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_3_EXPLORATORY")
+
 
 if __name__ == "__main__":
     unittest.main()

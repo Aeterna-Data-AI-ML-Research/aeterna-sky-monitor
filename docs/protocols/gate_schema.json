@@ -344,7 +344,7 @@
   },
   "properties": {
     "schema_version": {"enum": ["2026.1", "2026.2"]},
-    "policy_revision": {"enum": ["2026.2.1", "2026.2.2"]},
+    "policy_revision": {"enum": ["2026.2.1", "2026.2.2", "2026.2.3"]},
     "requires_morphology": {"type": "boolean"},
     "candidate_id": {"type": "string", "minLength": 1},
     "icrs_coords": {
@@ -993,7 +993,7 @@
         "tier": {
           "type": "string",
           "enum": ["TIER_1_CONFIRMED", "TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY",
-            "TIER_2_PRIORITY_HOLD", "TIER_3_EXPLORATORY", "TIER_4_REJECTED"]
+            "TIER_2_PRIORITY_HOLD", "TIER_3_EXPLORATORY", "TIER_4_REJECTED", "UNVERIFIED"]
         },
         "publication_ready": {"type": "boolean"},
         "classification_ready": {"type": "boolean"},
@@ -1098,7 +1098,7 @@
       }}}}}}
     },
     {
-      "if": {"required": ["policy_revision"], "properties": {"policy_revision": {"const": "2026.2.2"}}},
+      "if": {"required": ["policy_revision"], "properties": {"policy_revision": {"enum": ["2026.2.2", "2026.2.3"]}}},
       "then": {"required": ["requires_morphology"], "properties": {
         "stage_1_hygiene": {
           "if": {"properties": {"status": {"const": "PASS"}}},
@@ -1128,6 +1128,29 @@
           "then": {"properties": {"stage_3_localization": {"required": ["morphology_scene_scaling"]}}}
         }
       ]
+      }
+    },
+    {
+      "if": {"required": ["policy_revision"], "properties": {"policy_revision": {"const": "2026.2.3"}}},
+      "then": {
+        "allOf": [
+          {
+            "if": {"properties": {"stage_0_provenance": {"not": {"properties": {"status": {"const": "PASS"}}}}}},
+            "then": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "UNVERIFIED"}}}}}
+          },
+          {
+            "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_3_EXPLORATORY"}}}}},
+            "then": {"properties": {
+              "stage_0_provenance": {"properties": {"status": {"const": "PASS"}}},
+              "stage_1_hygiene": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}},
+              "stage_2_persistence": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}},
+              "stage_3_localization": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}},
+              "stage_4_timing_gp": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}},
+              "stage_5_multiband_physics": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}},
+              "stage_6_catalog_novelty": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}}
+            }}
+          }
+        ]
       }
     },
     {
