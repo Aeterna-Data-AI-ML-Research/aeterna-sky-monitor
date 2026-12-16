@@ -263,14 +263,11 @@ def period_finding(row) -> str:
     if fits:
         p = fits[0]["period_hr"]
         amp = fits[0]["semiamplitude_pct"]
-        return (
-            f"{p['value']:.3f} h trial, {amp['value']:.2f}% semi-amplitude "
-            f"(Stage 2 {rec['stage_2_persistence']['status']})"
-        )
+        return f"{p['value']:.3f} h, {amp['value']:.2f}% signal"
     period = row["lead"].get("period_hours")
     if period:
-        return f"Discovery trial period {period:.3f} h (Stage 2 {rec['stage_2_persistence']['status']})"
-    return f"No period reported (Stage 2 {rec['stage_2_persistence']['status']})"
+        return f"{period:.3f} h discovery trial"
+    return "no period measured"
 
 
 def pixel_finding(row) -> str:
@@ -318,8 +315,17 @@ def tier1_gap(row) -> str:
     if rec["stage_5_multiband_physics"]["status"] == "FAIL":
         missing.append("multiband physics")
     if not missing:
-        return "Resolve remaining open warnings."
-    return "Still needs " + missing[0] + " for Tier 1."
+        return "human review before any public release"
+    plain = {
+        "a candidate-specific file freeze (Stage 0 PASS)": "a freeze of this star's files",
+        "BJD_TDB hygiene": "barycentric time conversion",
+        "holdout persistence": "a stronger holdout persistence test",
+        "native phased DIA": "native-pixel localization",
+        "a correlated-noise GP": "a correlated-noise model",
+        "a complete catalog novelty audit": "a complete catalog check",
+        "multiband physics": "multiband photometry",
+    }
+    return plain.get(missing[0], missing[0])
 
 
 def rank_key(row):
@@ -393,45 +399,31 @@ def render(root: Path, batch: Path, catalog: dict, rows: list) -> str:
     lines = [
         f"# {n} open leads on {field} — protocol check",
         "",
-        "## Executive Summary",
+        "## Summary",
         "",
-        f"- **Tested:** {n} open variable-star leads on {field} ({patch_counts(rows)}), "
-        "using archived light curves, cutouts, and local catalogs. No new downloads.",
-        f"- **Verified (Tier 1–2):** {len(verified)}.",
-        f"- **Good exploratory leads that survived (Tier 3):** {len(good3)}.",
-        f"- **Rejected (Tier 4):** {len(rejected)}"
-        + (f" — {reject_why(rows)}." if rejected else ".")
-        + (f" **Unverified (stages skipped):** {len(unverified)}." if unverified else ""),
-        "",
-        "## Verified & Good Leads Only (Tier 1–3)",
+        f"**Scanned {n} / Confirmed {len(verified)} / Good Leads {len(good3)} / "
+        f"Ruled Out {len(rejected)} / Untested {len(unverified)}**",
         "",
     ]
     if not survivors:
         lines.append(
-            "No lead reached Tier 1–3. Rejected and unverified cases are in the appendix."
+            "No confirmed or good leads: every object was ruled out or left untested "
+            "(see Audit Details)."
         )
         lines.append("")
     else:
-        lines.extend([
-            "Ranked strongest first. Stage 0 is still only a retrospective warning, "
-            "so none of these can be Tier 1 until a candidate-specific freeze exists.",
-            "",
-            "| Rank | Lead | Status | Period / signal | Pixel offset | Catalog | Needed for Tier 1 |",
-            "|---:|---|---|---|---|---|---|",
-        ])
-        for i, row in enumerate(survivors, 1):
-            status = row["decision"]["tier"]
-            link = f"[{status}]({row['run'] / 'gate_receipt.json'})"
+        for row in survivors:
+            confirmed = row["decision"]["tier"] in VERIFIED_TIERS
+            kind = "Confirmed" if confirmed else "Good lead"
+            gap = tier1_gap(row)
+            need = gap if confirmed else f"still needs {gap}"
             lines.append(
-                f"| {i} | {cell(row['lead']['candidate_id'])} | {link} | "
-                f"{cell(period_finding(row))} | {cell(pixel_finding(row))} | "
-                f"{cell(catalog_finding(row))} | {cell(tier1_gap(row))} |"
+                f"- **{row['lead']['candidate_id']}** ({kind}) — {period_finding(row)} — {need}."
             )
         lines.append("")
 
     lines.extend([
-        "<details>",
-        "<summary>Technical &amp; Audit Appendix</summary>",
+        "## Audit Details",
         "",
         "### How this was run",
         "",
@@ -450,7 +442,7 @@ def render(root: Path, batch: Path, catalog: dict, rows: list) -> str:
         "",
         f"Receipts: `{root / 'tmp/roman-verification'}/<run-id>/`.",
         "",
-        "### Rejected (Tier 4)",
+        "### Ruled out",
         "",
     ])
     if not rejected:
@@ -469,7 +461,7 @@ def render(root: Path, batch: Path, catalog: dict, rows: list) -> str:
             )
             lines.append(f"| {row['lead']['candidate_id']} | TIER_4_REJECTED | {cell(cause)} |")
         lines.append("")
-    lines.extend(["### Unverified (missing stages)", ""])
+    lines.extend(["### Untested", ""])
     if not unverified:
         lines.append("None.")
         lines.append("")
@@ -517,8 +509,6 @@ def render(root: Path, batch: Path, catalog: dict, rows: list) -> str:
         "Each run directory was checked with its own `SHA256SUMS` before this report was written. "
         "Re-check with `shasum -a 256 --check SHA256SUMS` in that directory. "
         "This report does not modify receipts, hashes, or archived science outputs.",
-        "",
-        "</details>",
         "",
     ])
     return "\n".join(lines)
