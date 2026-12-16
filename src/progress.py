@@ -40,6 +40,16 @@ CREATE TABLE IF NOT EXISTS possible_leads_needs_data (
 );
 """
 
+RECEIPTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS receipts (
+    lead_id TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    receipt_path TEXT NOT NULL,
+    receipt_sha256 TEXT NOT NULL,
+    PRIMARY KEY (lead_id, run_id)
+);
+"""
+
 SHA256_HEX = re.compile(r'^[a-f0-9]{64}$')
 MD5_HEX = re.compile(r'^[a-f0-9]{32}$')
 SQLITE_SIDECARS = ('-wal', '-shm', '-journal')

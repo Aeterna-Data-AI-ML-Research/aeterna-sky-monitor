@@ -122,7 +122,18 @@ class SharedPeriodAndParking(unittest.TestCase):
         self.assertIn("Parked in SQLite (not enough photos): 1", text)
         with sqlite3.connect(self.work / "park.sqlite3") as db:
             parked = db.execute("SELECT lead_id, visits_needed FROM possible_leads_needs_data").fetchall()
+            receipts = db.execute(
+                "SELECT lead_id, run_id, receipt_path, receipt_sha256 FROM receipts ORDER BY lead_id"
+            ).fetchall()
         self.assertEqual(parked, [("wfi09-holdout-3", 7)])
+        self.assertEqual(len(receipts), 3)
+        for lead_id, run_id, path, sha in receipts:
+            self.assertEqual(run_id, lead_id)
+            self.assertTrue(Path(path).is_file())
+            self.assertRegex(sha, r"^[a-f0-9]{64}$")
+            self.assertNotIn(sha, text)
+        self.assertNotIn("Receipt files", text)
+        self.assertNotIn("Integrity", text)
 
     def test_report_scoreboard_and_none_leads(self):
         doc = dict(
@@ -144,8 +155,11 @@ class SharedPeriodAndParking(unittest.TestCase):
         self.assertIn("None", text)
         self.assertIn("8 rejected — shared patch periods (2.049 h, 1.205 h)", text)
         self.assertNotIn("gate_receipt", text)
+        self.assertNotIn("Receipt files", text)
+        self.assertNotIn("Integrity", text)
         self.assertNotIn("UNAVAILABLE", text)
         self.assertIn("SQLite: `/tmp/progress.sqlite3`", text)
+        self.assertEqual(text.strip().splitlines()[-1], "SQLite: `/tmp/progress.sqlite3`")
 
 
 if __name__ == "__main__":

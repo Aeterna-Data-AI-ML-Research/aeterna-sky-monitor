@@ -31,7 +31,7 @@ python3 - <<PY
 import json, shutil, sys
 from pathlib import Path
 sys.path.insert(0, "src")
-from roman_lmc_open_leads_verify import merge_park
+from roman_lmc_open_leads_verify import merge_ledger
 src = Path("$leads")
 catalog = json.loads(src.read_text())
 batch = Path("$batch")
@@ -44,7 +44,7 @@ for lead in catalog["leads"]:
     out.append(row)
 (batch / "leads.json").write_text(json.dumps(dict(catalog, leads=out), indent=2) + "\n")
 shutil.copy(producer / "screening.json", batch / "screening.json")
-merge_park(producer / "progress.sqlite3", Path("tmp/roman-lmc-discovery/progress.sqlite3"), ids)
+merge_ledger(producer / "progress.sqlite3", Path("tmp/roman-lmc-discovery/progress.sqlite3"), ids)
 print(batch / "screening.json")
 PY
 

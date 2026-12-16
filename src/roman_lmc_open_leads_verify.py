@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from progress import PARK_SCHEMA, SCHEMA, network_disabled
+from progress import PARK_SCHEMA, RECEIPTS_SCHEMA, SCHEMA, network_disabled
 
 POLICY_REVISION = "2026.2.3"
 HOLD_BLOCKS_NEEDED = 7
@@ -107,7 +107,9 @@ def seal_input(dest, plan, stages):
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
     allowed = {"run.json", "progress.sqlite3", *(k + ".json" for k in STAGES)}
     files = sorted(p for p in dest.iterdir() if p.is_file() and p.name in allowed)
-    (dest / "SHA256SUMS").write_text("".join(f"{digest(p)}  {p.name}\n" for p in files))
+    sums = dest / "SHA256SUMS"
+    sums.write_text("".join(f"{digest(p)}  {p.name}\n" for p in files))
+    return str(sums.resolve()), digest(sums)
 
 
 def park_rows(path, rows):
@@ -158,6 +160,48 @@ def merge_park(src, dest, batch_ids=None):
         )
         db.commit()
     return dest, len(rows)
+
+
+def write_receipts(path, rows):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(path) as db:
+        db.executescript(RECEIPTS_SCHEMA)
+        db.execute("DELETE FROM receipts")
+        db.executemany(
+            "INSERT OR REPLACE INTO receipts"
+            "(lead_id, run_id, receipt_path, receipt_sha256) VALUES (?,?,?,?)",
+            [
+                (row["lead_id"], row["run_id"], row["receipt_path"], row["receipt_sha256"])
+                for row in rows
+            ],
+        )
+        db.commit()
+    return path
+
+
+def merge_receipts(src, dest, batch_ids=None):
+    src, dest = Path(src), Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(src) as incoming, sqlite3.connect(dest) as db:
+        db.executescript(RECEIPTS_SCHEMA)
+        if batch_ids:
+            db.executemany("DELETE FROM receipts WHERE lead_id=?", [(i,) for i in batch_ids])
+        rows = incoming.execute(
+            "SELECT lead_id, run_id, receipt_path, receipt_sha256 FROM receipts"
+        ).fetchall()
+        db.executemany(
+            "INSERT OR REPLACE INTO receipts"
+            "(lead_id, run_id, receipt_path, receipt_sha256) VALUES (?,?,?,?)",
+            rows,
+        )
+        db.commit()
+    return dest, len(rows)
+
+
+def merge_ledger(src, dest, batch_ids=None):
+    merge_park(src, dest, batch_ids)
+    return merge_receipts(src, dest, batch_ids)
 
 
 def usable_curve(path, discovery, holdout):
@@ -527,10 +571,16 @@ def screen_one(lead, candidate, clusters, vetting_sha256, dest):
         if status == "FAIL" and (i == 0 or i in {1, 2, 3, 6}):
             stop = name
     stages = {k: stages[k] for k in ordered}
+    run_id = lead.get("run_id") or lead["candidate_id"]
+    receipt_path = receipt_sha256 = None
     if dest is not None:
-        seal_input(dest, plan, stages)
+        receipt_path, receipt_sha256 = seal_input(dest, plan, stages)
+        run_id = lead.get("run_id") or Path(dest).parent.name
     return dict(
         candidate_id=lead["candidate_id"],
+        run_id=run_id,
+        receipt_path=receipt_path,
+        receipt_sha256=receipt_sha256,
         ra_deg=lead["ra_deg"],
         dec_deg=lead["dec_deg"],
         patch=lead["patch"],
@@ -668,10 +718,19 @@ def screen_leads(leads, by_id, vetting_sha256, work, park_sqlite):
             ))
     local_sqlite = work / "progress.sqlite3"
     park_rows(local_sqlite, parked)
+    write_receipts(local_sqlite, [
+        dict(
+            lead_id=row["candidate_id"],
+            run_id=row["run_id"],
+            receipt_path=row["receipt_path"],
+            receipt_sha256=row["receipt_sha256"],
+        )
+        for row in rows if row.get("receipt_sha256")
+    ])
     durable = Path(park_sqlite) if park_sqlite else local_sqlite
     batch_ids = [lead["candidate_id"] for lead in leads]
     try:
-        merge_park(local_sqlite, durable, batch_ids)
+        merge_ledger(local_sqlite, durable, batch_ids)
         sqlite_path = durable
     except sqlite3.OperationalError:
         sqlite_path = local_sqlite
