@@ -218,6 +218,20 @@
     .detail h3 { margin: 0 0 12px; font-size: 1rem; text-transform: none; letter-spacing: 0; color: var(--fg); }
     .results { margin-top: 12px; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .published { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .pub-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--wash);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 100%;
+    }
+    .pub-card h3 { margin: 0; font-size: 1.05rem; text-transform: none; letter-spacing: 0; color: var(--fg); }
+    .pub-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .pub-card a { color: var(--accent); }
   </style>
 </head>
 <body>
@@ -243,6 +257,7 @@
   </header>
   <main id="main">
     <section class="lede" id="lede"></section>
+    <section id="published"></section>
     <section class="kpis" id="kpis" aria-live="polite"></section>
     <section class="charts">
       <article class="card"><div id="mix"></div></article>
@@ -253,7 +268,7 @@
     <section class="split">
       <article class="card">
         <h2>Top findings</h2>
-        <p class="sub">Highest scores first. This includes published stars such as WFI01-820. Rejected stars stay out of this list.</p>
+        <p class="sub">Highest scores from the live search queue. Published articles are listed above. Rejected stars stay out of this list.</p>
         <div id="top"></div>
       </article>
       <article class="card">
@@ -289,6 +304,10 @@
     }
     function statusLabel(row) {
       const bucket = row.bucket || row.disposition || "";
+      if (row.tier_label || (row.published && row.published.tier_label)) {
+        return row.tier_label || row.published.tier_label;
+      }
+      if (bucket === "published") return "Tier 3 · Exploratory";
       if (bucket === "parked" || row.why === "need_more_photos") return "Waiting for more photos";
       if (bucket === "confirmed") return "Confirmed";
       if (bucket === "lead" || bucket === "real_lead") return "Lead";
@@ -398,13 +417,30 @@
       $("lede").innerHTML = `
         <h2>${esc(data.headline || "Roman WFI LMC discovery")}</h2>
         <p>Last scan ${esc(relative(data.last_scan_at))} · ${esc(when(data.last_scan_at))} · ${last.scanned} stars checked</p>`;
+      if (!data.published || !data.published.length) {
+        $("published").innerHTML = "";
+      } else {
+        $("published").innerHTML = `<article class="card" style="margin-bottom:12px">
+          <h2>Published findings</h2>
+          <p class="sub">Detailed reports from the verification campaign. The first automated search can still say “crowded field”; the article is the later check.</p>
+          <div class="published">${data.published.map((row) => {
+            const id = row.ledger_id || row.candidate_id;
+            return `<article class="pub-card">
+              <h3><button type="button" class="chip" data-id="${esc(id)}" style="min-height:32px">${esc(row.display_name)}</button></h3>
+              <p><span class="pill ok">${esc(row.tier_label || "Tier 3 · Exploratory")}</span> · ${esc(row.period_label || "—")}</p>
+              <p>${esc(row.summary || "")}</p>
+              <p><a href="${esc(row.article_url)}" target="_blank" rel="noopener">Read article</a></p>
+            </article>`;
+          }).join("")}</div>
+        </article>`;
+      }
       $("kpis").innerHTML = `
         <article class="card"><h2>Last scan</h2><div class="value" style="font-size:1.15rem">${esc(relative(data.last_scan_at))}</div>
           <div class="sub">${esc(data.last_scan_job || "No pipeline job")} · ${esc(data.last_scan_status || "—")}</div></article>
         <article class="card"><h2>Waiting for more photos</h2><div class="value">${last.parked}</div>
           <div class="sub">Interesting, but not enough later photos yet</div></article>
         <article class="card"><h2>Open findings</h2><div class="value">${data.findings_open}</div>
-          <div class="sub">${data.findings_total} findings on disk</div></article>
+          <div class="sub">${data.findings_total} findings on disk · ${(data.published || []).length} published reports</div></article>
         <article class="card"><h2>Pipeline runs</h2><div class="value">${data.scans_ran}</div>
           <div class="sub">${data.failed_scans} failed · ${data.screening_scans} screening ${data.screening_scans === 1 ? "batch" : "batches"}</div></article>`;
       $("mix").innerHTML = mixChart(
@@ -489,14 +525,24 @@
       const photos = star.parked
         ? `${star.parked.visits_available} of ${star.parked.visits_needed} later photo chunks`
         : "—";
+      const pub = star.published;
+      const early = star.disposition === "UNRESOLVED_LOCALIZATION"
+        ? "Crowded field meant the first scan could not tell which nearby star blinked. The article is the later, detailed report."
+        : (star.disposition || "—");
+      const publishedBlock = pub ? `
+          <dt>Published report</dt><dd><span class="pill ok">${esc(pub.tier_label || "Tier 3 · Exploratory")}</span>
+            · <a href="${esc(pub.article_url)}" target="_blank" rel="noopener">Read article</a></dd>
+          <dt>What we know</dt><dd>${esc(pub.summary || "")}</dd>
+          <dt>Early search label</dt><dd>${esc(early)}</dd>` : "";
       $("detail").innerHTML = `
         <h3>${esc(star.display_name || star.candidate_id)}</h3>
         <p class="sub">${esc(star.candidate_id)}</p>
         <dl>
           <dt>Verdict</dt><dd><span class="pill ${tone(star)}">${esc(statusLabel(star))}</span></dd>
-          <dt>Period</dt><dd>${esc(period)}</dd>
+          <dt>Period</dt><dd>${esc(pub && pub.period_label ? pub.period_label : period)}</dd>
           <dt>Brightness swing</dt><dd>${esc(amp)}</dd>
           <dt>Later photos</dt><dd>${esc(photos)}</dd>
+          ${publishedBlock}
           <dt>Catalog</dt><dd>${esc(catalog)}</dd>
         </dl>
         <canvas id="curve" height="120" aria-label="Light curve"></canvas>
@@ -519,6 +565,11 @@
       if (row) showStar(row.dataset.id);
     });
     $("parked").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-id]");
+      if (button) showStar(button.dataset.id);
+    });
+    $("published").addEventListener("click", (event) => {
+      if (event.target.closest("a")) return;
       const button = event.target.closest("[data-id]");
       if (button) showStar(button.dataset.id);
     });

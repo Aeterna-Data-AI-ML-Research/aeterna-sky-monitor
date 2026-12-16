@@ -27,6 +27,8 @@ The launcher refuses to start if the SQLite ledger is missing, so Docker cannot 
 | --- | --- | --- |
 | `tmp/roman-lmc-discovery` | `/data/discovery` | read-only |
 | `tmp/roman-verification` | `/data/verification` | read-only |
+| `docs/discoveries` | `/data/discoveries` | read-only |
+| `site` | `/data/site` | read-only |
 
 The image and container are named `aeterna-sky-monitor`. Stop with Ctrl-C. The container uses `--rm`.
 
@@ -34,6 +36,7 @@ Health check: `GET /api/health`.
 
 ## What you can do
 
+- Published findings: the five verified articles (WFI01-820, WFI09-184508, WFI09-212287, LMC-1272, WFI09-180283) with tier and a link to the report
 - Dashboard: last scan, waiting stars (need more photos), open findings, pipeline runs
 - Charts: how the last scan ended, pipeline activity, discovery scores, photos on hand for waiting stars
 - Top findings ranked by score (human names such as WFI01-820)
@@ -52,7 +55,11 @@ docker run --rm --name aeterna-sky-monitor --read-only --tmpfs /tmp --cpus 1.5 -
   -p 127.0.0.1:8080:8080 \
   -e ROMAN_DISCOVERY_ROOT=/data/discovery \
   -e ROMAN_VERIFICATION_ROOT=/data/verification \
+  -e ROMAN_DISCOVERIES_ROOT=/data/discoveries \
+  -e ROMAN_SITE_ROOT=/data/site \
   --mount "type=bind,src=$(cd ../.. && pwd)/tmp/roman-lmc-discovery,dst=/data/discovery,readonly" \
   --mount "type=bind,src=$(cd ../.. && pwd)/tmp/roman-verification,dst=/data/verification,readonly" \
+  --mount "type=bind,src=$(cd ../.. && pwd)/docs/discoveries,dst=/data/discoveries,readonly" \
+  --mount "type=bind,src=$(cd ../.. && pwd)/site,dst=/data/site,readonly" \
   aeterna-sky-monitor
 ```

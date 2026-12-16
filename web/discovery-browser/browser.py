@@ -10,6 +10,7 @@ from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
+from html import unescape
 from pathlib import Path
 
 import numpy as np
@@ -25,12 +26,29 @@ TABLES = (
     "receipts",
 )
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
+PUBLIC_SITE = "https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site"
+TIER_LABELS = {
+    "TIER_1_CONFIRMED": "Tier 1 · Confirmed",
+    "TIER_1A_CONFIRMED_VARIABLE": "Tier 1A · Confirmed variable",
+    "TIER_1B_CLASSIFIED_DISCOVERY": "Tier 1B · Classified discovery",
+    "TIER_2_PRIORITY_HOLD": "Tier 2 · Priority hold",
+    "TIER_3_EXPLORATORY": "Tier 3 · Exploratory",
+    "TIER_4_REJECTED": "Tier 4 · Rejected",
+}
 
 
 def roots():
     discovery = Path(os.environ.get("ROMAN_DISCOVERY_ROOT", "/data/discovery"))
     verification = Path(os.environ.get("ROMAN_VERIFICATION_ROOT", "/data/verification"))
     return discovery, verification
+
+
+def discoveries_root():
+    return Path(os.environ.get("ROMAN_DISCOVERIES_ROOT", "/data/discoveries"))
+
+
+def site_root():
+    return Path(os.environ.get("ROMAN_SITE_ROOT", "/data/site"))
 
 
 def require_id(value):
@@ -55,6 +73,149 @@ def display_name(candidate_id):
         return candidate_id
     field = patch.split("-")[0].upper()
     return f"{field}-{source}"
+
+
+def _plain(text):
+    return re.sub(
+        r"\s+", " ",
+        unescape(re.sub(r"<[^>]+>", "", text or "")).replace("\xa0", " "),
+    ).strip()
+
+
+def _receipt_in(folder):
+    files = folder / "files"
+    if not files.is_dir():
+        return None, {}
+    for name in ("verification-gate-receipt.json", "gate_receipt.json"):
+        path = files / name
+        if path.is_file() and not path.name.startswith("._"):
+            try:
+                return path, load_json(path)
+            except (OSError, json.JSONDecodeError, ValueError):
+                return path, {}
+    return None, {}
+
+
+def _tier_label(code, fallback=""):
+    if code in TIER_LABELS:
+        return TIER_LABELS[code]
+    text = fallback or code or ""
+    if "Tier" in text:
+        return re.sub(r"\s+", " ", text).strip()
+    return text or None
+
+
+def published_from_site():
+    path = site_root() / "index.html"
+    if not path.is_file():
+        return []
+    try:
+        html = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    rows = []
+    for block in re.finditer(r'<article class="discovery-card">(.*?)</article>', html, re.S):
+        text = block.group(1)
+        name = re.search(r"<h3>(.*?)</h3>", text, re.S)
+        summary = re.search(r'<p class="discovery-summary">(.*?)</p>', text, re.S)
+        measure = re.search(r'<p class="discovery-measurement">(.*?)</p>', text, re.S)
+        href = re.search(r'class="discovery-report" href="([^"]+)"', text)
+        tier = re.search(r'class="discovery-tier".*?>(.*?)</p>', text, re.S)
+        if not name:
+            continue
+        display = _plain(name.group(1))
+        link = href.group(1) if href else f"discoveries/{display.lower()}/"
+        slug = link.strip("/").rstrip("/").split("/")[-1]
+        if slug == "discoveries":
+            slug = display.lower()
+        rows.append(dict(
+            slug=slug,
+            display_name=display,
+            summary=_plain(summary.group(1) if summary else ""),
+            period_label=_plain(measure.group(1) if measure else ""),
+            tier_label=_plain(tier.group(1) if tier else "Tier 3 · Exploratory"),
+            article_path=link,
+        ))
+    return rows
+
+
+def published_from_docs():
+    root = discoveries_root() / "variable-stars"
+    if not root.is_dir():
+        root = discoveries_root()
+    if not root.is_dir():
+        return []
+    rows = []
+    for readme in sorted(root.glob("*/README.md")):
+        if readme.name.startswith("._") or readme.parent.name.startswith("._"):
+            continue
+        slug = readme.parent.name
+        receipt_path, receipt = _receipt_in(readme.parent)
+        candidate_id = receipt.get("candidate_id") or slug.upper()
+        heading = ""
+        for line in readme.read_text(encoding="utf-8").splitlines():
+            if line.startswith("# "):
+                heading = line[2:].strip()
+                break
+        rows.append(dict(
+            slug=slug,
+            display_name=heading or candidate_id,
+            candidate_id=candidate_id,
+            receipt_path=None if receipt_path is None else str(receipt_path),
+            tier_code=(receipt.get("stage_7_decision") or {}).get("tier"),
+            ra_deg=(receipt.get("icrs_coords") or {}).get("ra_deg"),
+            dec_deg=(receipt.get("icrs_coords") or {}).get("dec_deg"),
+        ))
+    return rows
+
+
+def published_records():
+    cards = {row["slug"]: row for row in published_from_site()}
+    docs = {row["slug"]: row for row in published_from_docs()}
+    slugs = list(dict.fromkeys([*cards, *docs]))
+    records = []
+    for slug in slugs:
+        site = cards.get(slug) or {}
+        doc = docs.get(slug) or {}
+        display = site.get("display_name") or doc.get("display_name") or slug
+        candidate_id = doc.get("candidate_id") or display
+        tier_code = doc.get("tier_code")
+        tier_label = _tier_label(tier_code, site.get("tier_label") or "Tier 3 · Exploratory")
+        href = site.get("article_path") or f"discoveries/{slug}/"
+        if href.startswith("http"):
+            article_url = href
+        else:
+            article_url = f"{PUBLIC_SITE}/{href.lstrip('./')}"
+        records.append(dict(
+            slug=slug,
+            display_name=display,
+            candidate_id=candidate_id,
+            ledger_id=None,
+            bucket="published",
+            tier_code=tier_code,
+            tier_label=tier_label,
+            period_label=site.get("period_label"),
+            summary=site.get("summary") or "",
+            article_url=article_url,
+            receipt_path=doc.get("receipt_path"),
+            ra_deg=doc.get("ra_deg"),
+            dec_deg=doc.get("dec_deg"),
+        ))
+    by_name = {display_name(f"{row['patch']}-{row['source']}"): f"{row['patch']}-{row['source']}"
+               for row in candidate_rows()}
+    for rec in records:
+        rec["ledger_id"] = by_name.get(rec["display_name"])
+    return records
+
+
+def published_for(candidate_id):
+    name = display_name(candidate_id)
+    for rec in published_records():
+        if candidate_id in {rec["candidate_id"], rec.get("ledger_id"), rec["display_name"], rec["slug"]}:
+            return rec
+        if rec["display_name"] == name:
+            return rec
+    return None
 
 
 def sqlite_path():
@@ -256,14 +417,18 @@ def findings_catalog():
         produced_row = produced.get(candidate_id) or {}
         bucket = produced_row.get("bucket") or ("parked" if candidate_id in parked else None)
         vetting = vetting_by_id().get(candidate_id) or {}
+        published = published_for(candidate_id)
         rows.append(dict(
             candidate_id=candidate_id,
             display_name=display_name(candidate_id),
             score=score,
             disposition=disposition,
-            bucket=bucket or disposition,
+            bucket="published" if published else (bucket or disposition),
             period_hours=vetting.get("period_hours") or produced_row.get("period_hours"),
             why=produced_row.get("why"),
+            tier_label=None if not published else published.get("tier_label"),
+            summary=None if not published else published.get("summary"),
+            article_url=None if not published else published.get("article_url"),
         ))
     rows.sort(key=lambda item: (item["score"] is None, -(item["score"] or 0)))
     return rows
@@ -329,6 +494,7 @@ def dashboard(since=None, until=None, preset=None):
         scan_activity=scan_activity(runs),
         score_histogram=score_histogram(findings),
         parked_progress=parked_progress(),
+        published=published_records(),
         top_findings=open_findings[:15],
         recent_scans=runs[:12],
         sqlite=str(sqlite_path()),
@@ -566,26 +732,29 @@ def catalog_summary(candidate):
 
 def star_record(candidate_id):
     candidate_id = require_id(candidate_id)
-    vetting = vetting_by_id().get(candidate_id) or {}
+    published = published_for(candidate_id)
+    lookup = (published or {}).get("ledger_id") or candidate_id
+    vetting = vetting_by_id().get(lookup) or vetting_by_id().get(candidate_id) or {}
     summary = next(
         (row for row in candidate_rows()
-         if f"{row['patch']}-{row['source']}" == candidate_id),
+         if f"{row['patch']}-{row['source']}" in {lookup, candidate_id}),
         {},
     )
-    produced = producer_by_id().get(candidate_id) or {}
-    parked = next((row for row in parked_rows() if row["lead_id"] == candidate_id), None)
-    curve = curve_points(candidate_id)
+    produced = producer_by_id().get(lookup) or producer_by_id().get(candidate_id) or {}
+    parked = next((row for row in parked_rows() if row["lead_id"] in {lookup, candidate_id}), None)
+    curve = curve_points(lookup) if curve_path(lookup) else curve_points(candidate_id)
     return dict(
-        candidate_id=candidate_id,
-        display_name=display_name(candidate_id),
+        candidate_id=lookup,
+        display_name=(published or {}).get("display_name") or display_name(lookup),
+        published=published,
         patch=vetting.get("patch") or summary.get("patch") or produced.get("patch"),
         source=vetting.get("source") or summary.get("source"),
-        ra_deg=vetting.get("ra_deg") or produced.get("ra_deg"),
-        dec_deg=vetting.get("dec_deg") or produced.get("dec_deg"),
+        ra_deg=vetting.get("ra_deg") or produced.get("ra_deg") or (published or {}).get("ra_deg"),
+        dec_deg=vetting.get("dec_deg") or produced.get("dec_deg") or (published or {}).get("dec_deg"),
         period_hours=vetting.get("period_hours") or produced.get("period_hours"),
         score=vetting.get("score") or (float(summary["score"]) if summary.get("score") else None),
         disposition=summary.get("disposition") or vetting.get("disposition"),
-        bucket=produced.get("bucket") or ("parked" if parked else None),
+        bucket="published" if published else produced.get("bucket") or ("parked" if parked else None),
         why=produced.get("why"),
         amplitude_pct=(
             produced["amplitude_pct"] if produced.get("amplitude_pct") is not None
@@ -594,11 +763,13 @@ def star_record(candidate_id):
         pixel=produced.get("pixel") or vetting.get("centroid"),
         catalog=catalog_summary(vetting),
         parked=parked,
-        receipt=receipt_for(candidate_id),
-        has_curve=curve_path(candidate_id) is not None,
-        has_stamp=stamp_path(candidate_id) is not None,
+        receipt=receipt_for(lookup) or receipt_for(candidate_id),
+        has_curve=curve_path(lookup) is not None or curve_path(candidate_id) is not None,
+        has_stamp=stamp_path(lookup) is not None or stamp_path(candidate_id) is not None,
         curve=curve,
-        stamp=stamp_frame(candidate_id) if stamp_path(candidate_id) else None,
+        stamp=stamp_frame(lookup) if stamp_path(lookup) else (
+            stamp_frame(candidate_id) if stamp_path(candidate_id) else None
+        ),
     )
 
 
@@ -615,6 +786,25 @@ def search(query="", bucket="", limit=80):
         if not query:
             return True
         return query.lower() in text.lower()
+
+    if bucket in {"", "published"}:
+        for rec in published_records():
+            blob = " ".join(str(v) for v in (
+                rec["display_name"], rec["candidate_id"], rec.get("ledger_id"),
+                rec.get("summary"), rec.get("tier_label"),
+            ))
+            if not matches_query(blob):
+                continue
+            hits.append(dict(
+                candidate_id=rec.get("ledger_id") or rec["candidate_id"],
+                display_name=rec["display_name"],
+                kind="published",
+                bucket="published",
+                tier_label=rec.get("tier_label"),
+                article_url=rec.get("article_url"),
+                summary=rec.get("summary"),
+                period_hours=None,
+            ))
 
     if bucket in {"", "screened", "parked", "rejected", "confirmed", "leads"}:
         for candidate_id, row in produced.items():

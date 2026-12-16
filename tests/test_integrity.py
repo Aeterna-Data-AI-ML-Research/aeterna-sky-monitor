@@ -102,6 +102,8 @@ class DockerContract(unittest.TestCase):
         self.assertIn('COPYFILE_DISABLE', text)
         self.assertIn('web/discovery-browser', text)
         self.assertIn('aeterna-sky-monitor', text)
+        self.assertIn('docs/discoveries', text)
+        self.assertIn('ROMAN_SITE_ROOT', text)
         self.assertIn('readonly', text)
         self.assertNotIn('--restart', text)
         self.assertRegex(text, r'--cpus[ =]1\.5')

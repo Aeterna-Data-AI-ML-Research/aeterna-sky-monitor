@@ -92,6 +92,10 @@ class DiscoveryBrowser(unittest.TestCase):
         )]))
         os.environ["ROMAN_DISCOVERY_ROOT"] = str(self.disc)
         os.environ["ROMAN_VERIFICATION_ROOT"] = str(self.ver.parent)
+        os.environ["ROMAN_DISCOVERIES_ROOT"] = str(self.root / "discoveries")
+        os.environ["ROMAN_SITE_ROOT"] = str(self.root / "site")
+        (self.root / "discoveries").mkdir()
+        (self.root / "site").mkdir()
         browser.vetting_by_id.cache_clear() if hasattr(browser.vetting_by_id, "cache_clear") else None
         browser._vetting.cache_clear()
 
@@ -189,6 +193,47 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(sum(bin["count"] for bin in board["score_histogram"]["bins"]), 2)
         self.assertEqual(len(board["scan_activity"]), 2)
         self.assertIn("Waiting for more photos", [row["label"] for row in board["outcome_mix"]])
+        self.assertEqual(board["published"], [])
+
+    def test_published_reports_override_early_search_labels(self):
+        folder = self.root / "discoveries" / "variable-stars" / "wfi01-820" / "files"
+        folder.mkdir(parents=True)
+        (folder / "verification-gate-receipt.json").write_text(json.dumps(dict(
+            candidate_id="WFI01-820",
+            icrs_coords=dict(ra_deg=80.37, dec_deg=-69.53),
+            stage_7_decision=dict(tier="TIER_3_EXPLORATORY"),
+        )))
+        (folder.parent / "README.md").write_text("# WFI01-820\n\n**Tier 3 · Exploratory**\n")
+        (self.root / "site" / "index.html").write_text("""
+            <article class="discovery-card">
+              <h3>WFI01-820</h3>
+              <p class="discovery-tier">Tier 3 · Exploratory</p>
+              <p class="discovery-measurement">≈1.60 <span>h</span></p>
+              <p class="discovery-summary">The signal repeated independently.</p>
+              <a class="discovery-report" href="discoveries/wfi01-820/">Read article</a>
+            </article>
+            <article class="discovery-card">
+              <h3>WFI09-184508</h3>
+              <p class="discovery-tier">Tier 3 · Exploratory</p>
+              <p class="discovery-measurement">2.641 / 2.310 h</p>
+              <p class="discovery-summary">Two signals support a multiperiodic pulsator candidate.</p>
+              <a class="discovery-report" href="discoveries/wfi09-184508/">Read article</a>
+            </article>
+        """)
+        names = [row["display_name"] for row in browser.published_records()]
+        self.assertEqual(names, ["WFI01-820", "WFI09-184508"])
+        star = browser.star_record("wfi01-cadence-820")
+        self.assertEqual(star["bucket"], "published")
+        self.assertEqual(star["published"]["tier_label"], "Tier 3 · Exploratory")
+        self.assertIn("repeated independently", star["published"]["summary"])
+        board = browser.dashboard(preset="all")
+        self.assertEqual(board["published"][0]["display_name"], "WFI01-820")
+        self.assertTrue(board["published"][0]["article_url"].endswith("discoveries/wfi01-820/"))
+        overlay = next(row for row in board["top_findings"] if "820" in row["candidate_id"])
+        self.assertEqual(overlay["bucket"], "published")
+        self.assertEqual(overlay["tier_label"], "Tier 3 · Exploratory")
+        hits = browser.search("820", "published")
+        self.assertEqual(hits[0]["display_name"], "WFI01-820")
 
 
 if __name__ == "__main__":

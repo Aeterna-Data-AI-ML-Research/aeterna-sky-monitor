@@ -9,6 +9,8 @@ COPY browser.py app.py ./
 COPY static ./static
 ENV ROMAN_DISCOVERY_ROOT=/data/discovery \
     ROMAN_VERIFICATION_ROOT=/data/verification \
+    ROMAN_DISCOVERIES_ROOT=/data/discoveries \
+    ROMAN_SITE_ROOT=/data/site \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 EXPOSE 8080

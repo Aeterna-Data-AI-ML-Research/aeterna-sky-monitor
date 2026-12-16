@@ -62,7 +62,7 @@ bash scripts/run_discovery_browser.sh
 
 Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. The first start builds the `aeterna-sky-monitor` image; later starts reuse it. Stop with Ctrl-C.
 
-You should see last-scan totals, charts (how the last scan ended, pipeline activity, discovery scores, waiting stars), and a **Top findings** table ranked by score (including stars such as WFI01-820). Search a star id in the header. Time chips filter pipeline runs to 24 hours, 7 days, 30 days, or all time.
+You should see the five **published findings** (WFI01-820 and the other articles) with their Tier 3 reports, then last-scan totals, charts, and the live search queue. Search a star id in the header. Time chips filter pipeline runs to 24 hours, 7 days, 30 days, or all time.
 
 If the launcher says the ledger is missing, run a discovery/screening pass first so `tmp/roman-lmc-discovery/progress.sqlite3` exists. On a macOS volume, use this script rather than `docker build .` in `web/discovery-browser/` (macOS `._*` files can fail `xattr`).
 
