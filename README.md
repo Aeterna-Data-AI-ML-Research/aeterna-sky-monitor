@@ -49,6 +49,7 @@ This checks that the files match the archived hashes. To evaluate the scientific
 For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.md). Science runs separate network acquisition from offline analysis, pin the image digest, run `--read-only --network none`, and log progress to SQLite. The large exposure archives and working databases stay outside Git. The [Integrity tests workflow](.github/workflows/integrity.yml) runs the verification unit tests and Docker-launcher checks on pull requests.
 
 - [Preview the dashboard locally](docs/DASHBOARD.md#serve-with-docker)
+- [Browse the live discovery SQLite and screening in Docker](web/discovery-browser/README.md)
 - [Review the blind search and injection-recovery benchmarks](docs/research/roman-lmc-classes/SPRINT_B.md)
 - [Compare the finder with known variables and quiet controls](docs/research/roman-lmc-classes/KNOWN_OBJECTS_PHASE_B.md)
 - [Explore the separate Roman transit-recovery experiments](docs/ROMAN_REPEATED_TRANSIT_SEARCH.md)

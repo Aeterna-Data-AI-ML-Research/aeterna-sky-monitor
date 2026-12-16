@@ -41,6 +41,7 @@ config/   Pilot visit manifest
 docs/     Scientific goals, methods, and success criteria
 src/      Pilot downloader, ASDF verifier, and photometry smoke test
 site/     Static GitHub Pages data explorer
+web/      Local Docker UI over discovery SQLite and downloaded files
 data/     Local downloaded files, ignored by Git
 ```
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Browse local discovery SQLite, screening, light curves, and stamps at http://127.0.0.1:8080
+# Dockerfile and usage: web/discovery-browser/README.md
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export COPYFILE_DISABLE=1
