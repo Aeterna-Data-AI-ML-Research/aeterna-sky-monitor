@@ -523,6 +523,15 @@ class Verification(unittest.TestCase):
         self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_4_REJECTED")
         self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
 
+    def test_v202623_stage0_warn_executed_caps_at_tier3(self):
+        self.current_input()
+        self.stages[0].update(status="WARN", reason="No candidate-specific freeze.")
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[0]]["status"], "WARN")
+        self.assertTrue(all(receipt[k]["status"] != "SKIPPED" for k in gate.STAGES[1:]))
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_3_EXPLORATORY")
+        self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
+
     def test_v202623_executed_warn_unavailable_is_tier3(self):
         self.current_input()
         self.stages[1]["persistence_history"]["verified_checks"] = 94

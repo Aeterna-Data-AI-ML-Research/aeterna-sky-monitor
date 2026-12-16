@@ -1134,14 +1134,21 @@
       "if": {"required": ["policy_revision"], "properties": {"policy_revision": {"const": "2026.2.3"}}},
       "then": {
         "allOf": [
-          {
-            "if": {"properties": {"stage_0_provenance": {"not": {"properties": {"status": {"const": "PASS"}}}}}},
-            "then": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "UNVERIFIED"}}}}}
-          },
+        {
+          "if": {"anyOf": [
+            {"properties": {"stage_1_hygiene": {"properties": {"status": {"const": "SKIPPED"}}}}},
+            {"properties": {"stage_2_persistence": {"properties": {"status": {"const": "SKIPPED"}}}}},
+            {"properties": {"stage_3_localization": {"properties": {"status": {"const": "SKIPPED"}}}}},
+            {"properties": {"stage_4_timing_gp": {"properties": {"status": {"const": "SKIPPED"}}}}},
+            {"properties": {"stage_5_multiband_physics": {"properties": {"status": {"const": "SKIPPED"}}}}},
+            {"properties": {"stage_6_catalog_novelty": {"properties": {"status": {"const": "SKIPPED"}}}}}
+          ]},
+          "then": {"properties": {"stage_7_decision": {"properties": {"tier": {"enum": ["UNVERIFIED", "TIER_4_REJECTED"]}}}}}
+        },
           {
             "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_3_EXPLORATORY"}}}}},
             "then": {"properties": {
-              "stage_0_provenance": {"properties": {"status": {"const": "PASS"}}},
+              "stage_0_provenance": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
               "stage_1_hygiene": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}},
               "stage_2_persistence": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}},
               "stage_3_localization": {"properties": {"status": {"enum": ["PASS", "WARN", "UNAVAILABLE", "UNDERPOWERED", "FAIL"]}}},
@@ -1204,7 +1211,7 @@
       }
     },
     {
-      "if": {"properties": {"stage_0_provenance": {"not": {"properties": {"status": {"const": "PASS"}}}}}},
+      "if": {"properties": {"stage_0_provenance": {"properties": {"status": {"const": "FAIL"}}}}},
       "then": {
         "properties": {
           "stage_1_hygiene": {"properties": {"status": {"const": "SKIPPED"}}},
@@ -1212,7 +1219,8 @@
           "stage_3_localization": {"properties": {"status": {"const": "SKIPPED"}}},
           "stage_4_timing_gp": {"properties": {"status": {"const": "SKIPPED"}}},
           "stage_5_multiband_physics": {"properties": {"status": {"const": "SKIPPED"}}},
-          "stage_6_catalog_novelty": {"properties": {"status": {"const": "SKIPPED"}}}
+          "stage_6_catalog_novelty": {"properties": {"status": {"const": "SKIPPED"}}},
+          "stage_7_decision": {"properties": {"tier": {"const": "TIER_4_REJECTED"}}}
         }
       }
     },

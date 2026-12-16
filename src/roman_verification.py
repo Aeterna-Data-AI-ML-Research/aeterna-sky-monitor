@@ -340,7 +340,8 @@ def disclose_aliases(stage, current=False):
 
 def assess(i, stage, plan):
     """Derive mechanical gates from signed-off stage metrics, never upgrade a warning."""
-    require(stage["status"] in {"PASS", "WARN", "UNAVAILABLE", "FAIL"}, "Unexpected stage status")
+    require(stage["status"] in {"PASS", "WARN", "UNAVAILABLE", "FAIL", "UNDERPOWERED"},
+            "Unexpected stage status")
     current = plan.get("policy_revision") in CURRENT_POLICIES
     if i == 2 and plan.get("schema_version") == "2026.2":
         audit_block_tests(stage, 16384 if current else 8192)
@@ -415,12 +416,12 @@ def decide(receipt, plan):
     revised = plan.get("policy_revision") in REVISED_POLICIES
     commit = plan.get("preregistration_commit_sha")
     lock = plan.get("preregistration_file_sha256")
-    hard_fail = any(receipt[STAGES[i]]["status"] == "FAIL" for i in KILL)
+    hard_fail = receipt[STAGES[0]]["status"] == "FAIL" or any(
+        receipt[STAGES[i]]["status"] == "FAIL" for i in KILL)
     skipped = any(receipt[k]["status"] == "SKIPPED" for k in STAGES)
     if hard_fail:
         tier, action = "TIER_4_REJECTED", "Archive the rejection and the specific cause."
-    elif plan.get("policy_revision") == POLICY_REVISION and (
-            receipt[STAGES[0]]["status"] != "PASS" or skipped):
+    elif plan.get("policy_revision") == POLICY_REVISION and skipped:
         return dict(tier="UNVERIFIED", publication_ready=False, blocking_gates=blockers,
                     preregistration_commit_sha=commit, preregistration_file_sha256=lock,
                     recommended_next_action="Complete remaining protocol stages before assigning a verification tier.")
@@ -488,6 +489,10 @@ def read_inputs(root, log):
                 receipt[key] = dict(status="SKIPPED", reason=f"Stopped at {stop}.")
                 continue
             name = key + ".json"
+            if i > 0 and name not in hashes:
+                receipt[key] = dict(status="SKIPPED", reason="Later protocol gates were not supplied.")
+                stop = key
+                continue
             stage = decode(checked(name).read_text())
             run_id = stage.pop("sqlite_run_id")
             events = db.execute(
@@ -507,7 +512,7 @@ def read_inputs(root, log):
             receipt[key] = stage
             if not revised or i != 3:
                 log(key, "succeeded", outcome=stage["status"], evidence=stage["evidence"])
-            if (i == 0 and stage["status"] != "PASS") or (i in KILL and stage["status"] == "FAIL"):
+            if stage["status"] == "FAIL" and (i == 0 or i in KILL):
                 stop = key
     if revised and "evidence" in receipt[STAGES[3]]:
         loc = receipt[STAGES[3]]

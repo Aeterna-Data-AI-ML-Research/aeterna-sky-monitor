@@ -53,6 +53,27 @@ STATUS_NEXT = {
     "TIER_1_CONFIRMED": "Human review before any public release.",
 }
 
+GOOD_TIERS = {
+    "TIER_1B_CLASSIFIED_DISCOVERY",
+    "TIER_1A_CONFIRMED_VARIABLE",
+    "TIER_1_CONFIRMED",
+    "TIER_2_PRIORITY_HOLD",
+    "TIER_3_EXPLORATORY",
+}
+VERIFIED_TIERS = {
+    "TIER_1B_CLASSIFIED_DISCOVERY",
+    "TIER_1A_CONFIRMED_VARIABLE",
+    "TIER_1_CONFIRMED",
+    "TIER_2_PRIORITY_HOLD",
+}
+RANK = {
+    "TIER_1B_CLASSIFIED_DISCOVERY": 0,
+    "TIER_1A_CONFIRMED_VARIABLE": 1,
+    "TIER_1_CONFIRMED": 2,
+    "TIER_2_PRIORITY_HOLD": 3,
+    "TIER_3_EXPLORATORY": 4,
+}
+
 DEFAULT_STORE_DOCS = Path(
     "/Users/mz/Library/Application Support/Cursor/AgentStores/"
     "cursor_agent_stores/bc-a03b52d0-38b8-4b9f-b265-3c2aa0dafe5b/files/docs"
@@ -236,6 +257,96 @@ def coordinates(lead: dict) -> str:
     return f"{lead['ra_deg']:.4f}, {lead['dec_deg']:.4f}"
 
 
+def period_finding(row) -> str:
+    rec = row["receipt"]
+    fits = rec.get("stage_2_persistence", {}).get("per_detector_fits") or []
+    if fits:
+        p = fits[0]["period_hr"]
+        amp = fits[0]["semiamplitude_pct"]
+        return (
+            f"{p['value']:.3f} h trial, {amp['value']:.2f}% semi-amplitude "
+            f"(Stage 2 {rec['stage_2_persistence']['status']})"
+        )
+    period = row["lead"].get("period_hours")
+    if period:
+        return f"Discovery trial period {period:.3f} h (Stage 2 {rec['stage_2_persistence']['status']})"
+    return f"No period reported (Stage 2 {rec['stage_2_persistence']['status']})"
+
+
+def pixel_finding(row) -> str:
+    reason = row["receipt"]["stage_3_localization"].get("reason") or ""
+    status = row["receipt"]["stage_3_localization"]["status"]
+    for part in reason.split(". "):
+        if "centroid shift" in part.lower() or "pixel offset" in part.lower():
+            return f"{part.rstrip('.')} (Stage 3 {status})"
+    if reason:
+        return f"{reason.split('.')[0]} (Stage 3 {status})"
+    return f"Stage 3 {status}"
+
+
+def catalog_finding(row) -> str:
+    s6 = row["receipt"]["stage_6_catalog_novelty"]
+    known = s6.get("known_variable_matches_within_association_cone")
+    nearest = s6.get("nearest_catalog_source_arcsec")
+    if s6["status"] == "SKIPPED":
+        return "Catalog novelty was not run."
+    bits = [f"Stage 6 {s6['status']}"]
+    if known is not None:
+        bits.append(f"{known} known variable(s) inside 2″")
+    if nearest is not None:
+        bits.append(f"nearest source {nearest:.2f}″")
+    return "; ".join(bits)
+
+
+def tier1_gap(row) -> str:
+    rec = row["receipt"]
+    tier = row["decision"]["tier"]
+    if tier in VERIFIED_TIERS:
+        return "Human review before any public release."
+    missing = []
+    if rec["stage_0_provenance"]["status"] != "PASS":
+        missing.append("a candidate-specific file freeze (Stage 0 PASS)")
+    for key, label in (
+        ("stage_1_hygiene", "BJD_TDB hygiene"),
+        ("stage_2_persistence", "holdout persistence"),
+        ("stage_3_localization", "native phased DIA"),
+        ("stage_4_timing_gp", "a correlated-noise GP"),
+        ("stage_6_catalog_novelty", "a complete catalog novelty audit"),
+    ):
+        if rec[key]["status"] != "PASS":
+            missing.append(label)
+    if rec["stage_5_multiband_physics"]["status"] == "FAIL":
+        missing.append("multiband physics")
+    if not missing:
+        return "Resolve remaining open warnings."
+    return "Still needs " + missing[0] + " for Tier 1."
+
+
+def rank_key(row):
+    rec = row["receipt"]
+    tier = row["decision"]["tier"]
+    persist = 0 if rec["stage_2_persistence"]["status"] == "PASS" else 1
+    nearest = rec["stage_6_catalog_novelty"].get("nearest_catalog_source_arcsec")
+    nearest = 99.0 if nearest is None else nearest
+    return (RANK.get(tier, 9), persist, nearest, row["lead"]["candidate_id"])
+
+
+def reject_why(rows) -> str:
+    rejected = [r for r in rows if r["decision"]["tier"] == "TIER_4_REJECTED"]
+    if not rejected:
+        return "none"
+    parts = []
+    for row in rejected:
+        rec = row["receipt"]
+        cause = next(
+            (f"{k} {rec[k]['status']}: {rec[k].get('reason', '')}" for k in STAGES
+             if rec[k]["status"] == "FAIL"),
+            "hard FAIL",
+        )
+        parts.append(f"{row['lead']['candidate_id']} ({cause})")
+    return english_list(parts)
+
+
 def load_rows(root: Path, batch: Path):
     catalog = load(batch / "leads.json")
     rows = []
@@ -266,56 +377,68 @@ def load_rows(root: Path, batch: Path):
 
 def render(root: Path, batch: Path, catalog: dict, rows: list) -> str:
     n = len(rows)
-    mapped, headline = headline_counts(rows)
+    mapped, _headline = headline_counts(rows)
     policy = rows[0]["receipt"].get("policy_revision", "unknown")
     digest = rows[0]["receipt"]["stage_0_provenance"].get("docker_image_digest", "")
     field = field_label(rows)
+    verified = [r for r in rows if r["decision"]["tier"] in VERIFIED_TIERS]
+    good3 = [r for r in rows if r["decision"]["tier"] == "TIER_3_EXPLORATORY"]
+    rejected = [r for r in rows if r["decision"]["tier"] == "TIER_4_REJECTED"]
+    unverified = [r for r in rows if r["decision"]["tier"] == "UNVERIFIED"]
+    survivors = sorted(
+        [r for r in rows if r["decision"]["tier"] in GOOD_TIERS],
+        key=rank_key,
+    )
 
     lines = [
         f"# {n} open leads on {field} — protocol check",
         "",
         "## Executive Summary",
         "",
-        f"- **What was tested:** {n} open variable-star leads on {field} "
-        f"({patch_counts(rows)}). This is a protocol check of already-found leads, not a new search.",
-        f"- **Headline verdict:** {headline}.",
-        f"- **Why they stopped:** {stop_sentence(rows)}",
-        f"- **Already on disk:** {archived_summary(rows, batch)}",
-        f"- **Recommended next step:** {recommended_next(rows, mapped)}",
+        f"- **Tested:** {n} open variable-star leads on {field} ({patch_counts(rows)}), "
+        "using archived light curves, cutouts, and local catalogs. No new downloads.",
+        f"- **Verified (Tier 1–2):** {len(verified)}.",
+        f"- **Good exploratory leads that survived (Tier 3):** {len(good3)}.",
+        f"- **Rejected (Tier 4):** {len(rejected)}"
+        + (f" — {reject_why(rows)}." if rejected else ".")
+        + (f" **Unverified (stages skipped):** {len(unverified)}." if unverified else ""),
         "",
-        "## Lead Overview",
+        "## Verified & Good Leads Only (Tier 1–3)",
         "",
-        "Coordinates are ICRS degrees. Visits are the discovery split / holdout split. "
-        "Archived-data notes come from the discovery queue and did not enter Stages 1–6.",
-        "",
-        "| Lead | Coordinates | Visits (disc / holdout) | Archived Data Ready | Status | Plain-English Next Step |",
-        "|---|---|---:|---|---|---|",
     ]
-    for row in rows:
-        lead = row["lead"]
-        disc = len(lead.get("discovery_visit_ids") or [])
-        hold = len(lead.get("holdout_visit_ids") or [])
-        status = row["decision"]["tier"]
-        link = f"[{status}]({row['run'] / 'gate_receipt.json'})"
+    if not survivors:
         lines.append(
-            f"| {cell(lead['candidate_id'])} | {coordinates(lead)} | {disc} / {hold} | "
-            f"{cell(archived_ready(lead))} | {link} | {cell(next_step(row))} |"
+            "No lead reached Tier 1–3. Rejected and unverified cases are in the appendix."
         )
+        lines.append("")
+    else:
+        lines.extend([
+            "Ranked strongest first. Stage 0 is still only a retrospective warning, "
+            "so none of these can be Tier 1 until a candidate-specific freeze exists.",
+            "",
+            "| Rank | Lead | Status | Period / signal | Pixel offset | Catalog | Needed for Tier 1 |",
+            "|---:|---|---|---|---|---|---|",
+        ])
+        for i, row in enumerate(survivors, 1):
+            status = row["decision"]["tier"]
+            link = f"[{status}]({row['run'] / 'gate_receipt.json'})"
+            lines.append(
+                f"| {i} | {cell(row['lead']['candidate_id'])} | {link} | "
+                f"{cell(period_finding(row))} | {cell(pixel_finding(row))} | "
+                f"{cell(catalog_finding(row))} | {cell(tier1_gap(row))} |"
+            )
+        lines.append("")
 
     lines.extend([
-        "",
         "<details>",
         "<summary>Technical &amp; Audit Appendix</summary>",
         "",
         "### How this was run",
         "",
-        "Producer: the documented retrospective Stage-0 path used by the "
-        "20261215T074300Z time-domain review (`review.py`). Each lead gets a sealed "
-        "directory with `run.json`, `stage_0_provenance.json`, `progress.sqlite3`, "
-        "and `SHA256SUMS`. Discovery visits are the chronological first 60% of that "
-        "source's archived light-curve visit IDs; holdout is the remaining 40%. "
-        "There was no candidate-specific verification freeze, so Stage 0 is WARN "
-        "and later gates are SKIPPED when that path is used. Finalizer: "
+        "Science producer: `src/roman_lmc_open_leads_verify.py` on archived discovery "
+        "light curves, native cutouts, and local catalog receipts. A Stage 0 `WARN` "
+        "(no prior freeze) no longer skips Stages 1–6. Missing BJD_TDB, phased DIA, "
+        "GP, or forced color is `UNAVAILABLE`, not `SKIPPED`. Finalizer: "
         "`bash scripts/run_roman_verification.sh INPUT_DIRECTORY NEW_RUN_ID` "
         f"with image `roman-verification:2026.2` (`{digest}`). "
         f"Policy revision on these receipts: `{policy}`.",
@@ -327,23 +450,39 @@ def render(root: Path, batch: Path, catalog: dict, rows: list) -> str:
         "",
         f"Receipts: `{root / 'tmp/roman-verification'}/<run-id>/`.",
         "",
-        "Stage order is 0 provenance, 1 hygiene, 2 repeatability, 3 localization, "
-        "4 timing and noise, 5 multiband physics and 6 catalog novelty. "
-        "WARN leaves the gate open. SKIPPED means untested after a stop.",
-        "",
-        "### Stage 0 messages",
+        "### Rejected (Tier 4)",
         "",
     ])
-    reasons = {}
-    for row in rows:
-        reasons.setdefault(row["receipt"]["stage_0_provenance"].get("reason", "").strip(), []).append(
-            row["lead"]["candidate_id"]
-        )
-    for reason, names in reasons.items():
-        if len(names) == len(rows):
-            lines.append(f"All {len(rows)} leads: {reason}")
-        else:
-            lines.append(f"{', '.join(names)}: {reason}")
+    if not rejected:
+        lines.append("None.")
+        lines.append("")
+    else:
+        lines.extend([
+            "| Lead | Status | Cause |",
+            "|---|---|---|",
+        ])
+        for row in rejected:
+            rec = row["receipt"]
+            cause = next(
+                (f"{k}: {rec[k].get('reason', '')}" for k in STAGES if rec[k]["status"] == "FAIL"),
+                "",
+            )
+            lines.append(f"| {row['lead']['candidate_id']} | TIER_4_REJECTED | {cell(cause)} |")
+        lines.append("")
+    lines.extend(["### Unverified (missing stages)", ""])
+    if not unverified:
+        lines.append("None.")
+        lines.append("")
+    else:
+        lines.extend([
+            "| Lead | Status | Next step |",
+            "|---|---|---|",
+        ])
+        for row in unverified:
+            lines.append(
+                f"| {row['lead']['candidate_id']} | UNVERIFIED | "
+                f"{cell(next_step(row))} |"
+            )
         lines.append("")
     lines.extend([
         "### Gate statuses",
