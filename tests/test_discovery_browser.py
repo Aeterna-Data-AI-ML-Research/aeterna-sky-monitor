@@ -41,6 +41,13 @@ class DiscoveryBrowser(unittest.TestCase):
                     patch TEXT, source INTEGER, ra REAL, dec REAL, snr REAL,
                     crowding REAL, cohort INTEGER, eligibility TEXT, PRIMARY KEY (patch, source)
                 );
+                CREATE TABLE runs (
+                    id INTEGER PRIMARY KEY, job TEXT, status TEXT,
+                    started_at TEXT, finished_at TEXT
+                );
+                INSERT INTO runs VALUES
+                    (1, 'lmc_m_search', 'succeeded', '2020-01-01T00:00:00Z', '2020-01-01T00:01:00Z'),
+                    (2, 'lmc_m_search', 'succeeded', '2026-12-16T13:55:39Z', '2026-12-16T13:57:06Z');
                 INSERT INTO possible_leads_needs_data VALUES
                     ('wfi09-development-4732', 80.2, -69.2, 4, 7, '2026-12-16T15:57:40Z');
                 INSERT INTO receipts VALUES
@@ -155,6 +162,19 @@ class DiscoveryBrowser(unittest.TestCase):
         missing = client.get("/api/star/wfi09-holdout-9999")
         self.assertEqual(missing.status_code, 200)
         self.assertEqual(missing.json()["curve"]["n"], 0)
+        dash = client.get("/api/dashboard?preset=all")
+        self.assertEqual(dash.status_code, 200)
+        self.assertGreaterEqual(dash.json()["scans_ran"], 1)
+
+    def test_dashboard_summarizes_scans_and_time_filter(self):
+        board = browser.dashboard(preset="all")
+        self.assertEqual(board["scans_ran"], 2)
+        self.assertEqual(board["findings_total"], 1)
+        self.assertEqual(board["last_scan"]["parked"], 6)
+        self.assertEqual(board["top_findings"][0]["candidate_id"], "wfi09-development-4732")
+        recent = browser.dashboard(preset="7d")
+        self.assertEqual(recent["scans_ran"], 1)
+        self.assertEqual(recent["recent_scans"][0]["job"], "lmc_m_search")
 
 
 if __name__ == "__main__":

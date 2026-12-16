@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -146,6 +147,183 @@ def scoreboard():
         rejected_groups=rejected,
         sqlite=str(sqlite_path()),
         screening_path=doc.get("screening_path"),
+        screening_mtime=None if not doc.get("screening_path") else
+            datetime.fromtimestamp(Path(doc["screening_path"]).stat().st_mtime, timezone.utc).isoformat(),
+    )
+
+
+def parse_iso(text):
+    if not text:
+        return None
+    raw = str(text).strip().replace("Z", "+00:00")
+    try:
+        stamp = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(timezone.utc)
+
+
+def time_window(since=None, until=None, preset=None):
+    end = parse_iso(until) or datetime.now(timezone.utc)
+    if since:
+        start = parse_iso(since)
+    elif preset in {"24h", "1d"}:
+        start = end - timedelta(hours=24)
+    elif preset == "7d":
+        start = end - timedelta(days=7)
+    elif preset == "30d":
+        start = end - timedelta(days=30)
+    else:
+        start = None
+    return start, end
+
+
+def in_window(stamp, start, end):
+    if stamp is None:
+        return start is None
+    if start and stamp < start:
+        return False
+    if end and stamp > end:
+        return False
+    return True
+
+
+def screening_batches():
+    _, verification = roots()
+    if not verification.is_dir():
+        return []
+    batches = []
+    for path in verification.glob("*/screening.json"):
+        if path.parent.name.endswith("-producer"):
+            continue
+        try:
+            doc = load_json(path)
+        except (OSError, json.JSONDecodeError, ValueError):
+            continue
+        mtime = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+        confirmed = doc.get("confirmed") or []
+        real = doc.get("real_leads") or []
+        rejected = doc.get("rejected_groups") or []
+        batches.append(dict(
+            id=path.parent.name,
+            path=str(path),
+            at=mtime.isoformat(),
+            scanned=int(doc.get("scanned") or 0),
+            confirmed=len(confirmed),
+            real_leads=len(real),
+            rejected=sum(g.get("count", 0) for g in rejected),
+            parked=int(doc.get("parked") or 0),
+            title_field=doc.get("title_field"),
+        ))
+    batches.sort(key=lambda row: row["at"], reverse=True)
+    return batches
+
+
+def pipeline_runs():
+    try:
+        with connect() as db:
+            if not has_table(db, "runs"):
+                return []
+            db.row_factory = sqlite3.Row
+            rows = db.execute(
+                "SELECT id, job, status, started_at, finished_at FROM runs ORDER BY id DESC"
+            ).fetchall()
+    except FileNotFoundError:
+        return []
+    return [dict(row) for row in rows]
+
+
+def findings_catalog():
+    produced = producer_by_id()
+    parked = {row["lead_id"] for row in parked_rows()}
+    rows = []
+    for row in candidate_rows():
+        candidate_id = f"{row['patch']}-{row['source']}"
+        score = float(row["score"]) if row.get("score") else None
+        disposition = row.get("disposition") or ""
+        produced_row = produced.get(candidate_id) or {}
+        bucket = produced_row.get("bucket") or ("parked" if candidate_id in parked else None)
+        vetting = vetting_by_id().get(candidate_id) or {}
+        rows.append(dict(
+            candidate_id=candidate_id,
+            score=score,
+            disposition=disposition,
+            bucket=bucket or disposition,
+            period_hours=vetting.get("period_hours") or produced_row.get("period_hours"),
+            why=produced_row.get("why"),
+        ))
+    rows.sort(key=lambda item: (item["score"] is None, -(item["score"] or 0)))
+    return rows
+
+
+def dashboard(since=None, until=None, preset=None):
+    start, end = time_window(since, until, preset)
+    runs = [
+        row for row in pipeline_runs()
+        if in_window(parse_iso(row.get("started_at") or row.get("finished_at")), start, end)
+    ]
+    batches = [
+        row for row in screening_batches()
+        if in_window(parse_iso(row.get("at")), start, end)
+    ]
+    findings = findings_catalog()
+    closed = {"REJECTED_ARTIFACT", "KNOWN_VARIABLE_ASSOCIATION"}
+    open_findings = [
+        row for row in findings
+        if row.get("bucket") != "rejected" and (
+            row["disposition"] not in closed or row.get("bucket") in {"parked", "lead", "confirmed"}
+        )
+    ]
+
+    def finding_rank(row):
+        bucket = row.get("bucket")
+        if bucket == "confirmed":
+            priority = 0
+        elif bucket in {"lead", "real_lead"}:
+            priority = 1
+        elif bucket == "parked":
+            priority = 2
+        elif row["disposition"] == "PENDING_INDEPENDENT_SIGNAL_REVIEW":
+            priority = 3
+        else:
+            priority = 4
+        return (priority, -(row["score"] or 0))
+
+    open_findings.sort(key=finding_rank)
+    last_run = runs[0] if runs else None
+    last_batch = batches[0] if batches else None
+    last_at = None
+    for stamp in (
+        parse_iso((last_batch or {}).get("at")),
+        parse_iso((last_run or {}).get("finished_at") or (last_run or {}).get("started_at")),
+    ):
+        if stamp and (last_at is None or stamp > last_at):
+            last_at = stamp
+    last_stats = last_batch or scoreboard()
+    return dict(
+        preset=preset or "all",
+        since=start.isoformat() if start else None,
+        until=end.isoformat() if end else None,
+        scans_ran=len(runs),
+        screening_scans=len(batches),
+        last_scan_at=last_at.isoformat() if last_at else None,
+        last_scan_job=(last_run or {}).get("job"),
+        last_scan_status=(last_run or {}).get("status"),
+        findings_total=len(findings),
+        findings_open=len(open_findings),
+        last_scan=dict(
+            scanned=last_stats.get("scanned") or 0,
+            confirmed=last_stats.get("confirmed") or 0,
+            real_leads=last_stats.get("real_leads") or 0,
+            rejected=last_stats.get("rejected") or 0,
+            parked=last_stats.get("parked") or 0,
+            id=last_stats.get("id") or last_stats.get("screening_path"),
+        ),
+        top_findings=open_findings[:10],
+        recent_scans=runs[:12],
+        sqlite=str(sqlite_path()),
     )
 
 

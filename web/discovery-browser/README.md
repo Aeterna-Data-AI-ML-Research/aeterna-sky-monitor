@@ -23,10 +23,10 @@ Stop with Ctrl-C. The container uses `--rm`.
 
 ## What you can do
 
-- Scoreboard for the latest screening (`Scanned · Confirmed · Real Leads · Rejected · Parked`)
-- Search stars by id, patch, period, or disposition
+- Dashboard: scans ran, last scan time, findings total, last-scan stats, top findings
+- Time filter: 24h / 7d / 30d / all
 - Open a star: period, catalog cone, light curve, median stamp
-- Browse SQLite tables (`possible_leads_needs_data`, `receipts`, and the rest of the ledger)
+- Search any star id
 
 This does not download MAST exposures or re-run discovery.
 

@@ -34,6 +34,14 @@ def health():
     return payload
 
 
+@app.get("/api/dashboard")
+def dashboard(since: str = "", until: str = "", preset: str = "all"):
+    try:
+        return browser.dashboard(since or None, until or None, preset or None)
+    except (ValueError, FileNotFoundError, sqlite3.OperationalError, OSError) as exc:
+        fail(exc)
+
+
 @app.get("/api/scoreboard")
 def scoreboard():
     return browser.scoreboard()
