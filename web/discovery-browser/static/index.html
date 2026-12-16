@@ -253,7 +253,7 @@
     <section class="split">
       <article class="card">
         <h2>Top findings</h2>
-        <p class="sub">Waiting stars first, then other open work. Rejected stars stay out of this list.</p>
+        <p class="sub">Highest scores first. This includes published stars such as WFI01-820. Rejected stars stay out of this list.</p>
         <div id="top"></div>
       </article>
       <article class="card">
@@ -292,9 +292,11 @@
       if (bucket === "parked" || row.why === "need_more_photos") return "Waiting for more photos";
       if (bucket === "confirmed") return "Confirmed";
       if (bucket === "lead" || bucket === "real_lead") return "Lead";
+      if (bucket === "UNRESOLVED_LOCALIZATION" || String(row.disposition || "") === "UNRESOLVED_LOCALIZATION") return "Crowded field";
       if (bucket === "rejected" || String(bucket).includes("REJECTED") || String(bucket).includes("KNOWN_VARIABLE")) return "Rejected";
       if (bucket === "succeeded") return "Succeeded";
       if (bucket === "failed") return "Failed";
+      if (String(bucket).includes("PENDING")) return "Needs review";
       return String(bucket).replaceAll("_", " ").toLowerCase() || "Open";
     }
     function tone(row) {
@@ -419,7 +421,7 @@
       } else {
         $("top").innerHTML = `<table><thead><tr><th>Star</th><th>Score</th><th>Period</th><th>Status</th></tr></thead><tbody>${
           data.top_findings.map((row) => `<tr data-id="${esc(row.candidate_id)}" ${row.candidate_id === selected ? 'aria-selected="true"' : ""}>
-            <td>${esc(row.candidate_id)}</td>
+            <td>${esc(row.display_name || row.candidate_id)}</td>
             <td>${row.score == null ? "—" : Number(row.score).toFixed(2)}</td>
             <td>${row.period_hours ? Number(row.period_hours).toFixed(3) + " h" : "—"}</td>
             <td><span class="pill ${tone(row)}">${esc(statusLabel(row))}</span></td>
@@ -488,7 +490,8 @@
         ? `${star.parked.visits_available} of ${star.parked.visits_needed} later photo chunks`
         : "—";
       $("detail").innerHTML = `
-        <h3>${esc(star.candidate_id)}</h3>
+        <h3>${esc(star.display_name || star.candidate_id)}</h3>
+        <p class="sub">${esc(star.candidate_id)}</p>
         <dl>
           <dt>Verdict</dt><dd><span class="pill ${tone(star)}">${esc(statusLabel(star))}</span></dd>
           <dt>Period</dt><dd>${esc(period)}</dd>
@@ -524,7 +527,7 @@
       const q = event.target.q.value;
       const data = await json(`/api/search?q=${encodeURIComponent(q)}&bucket=`);
       $("results").innerHTML = data.results.length
-        ? `<article class="card"><h2>Search</h2><table><tbody>${data.results.map((row) => `<tr data-id="${esc(row.candidate_id)}"><td>${esc(row.candidate_id)}</td><td><span class="pill ${tone(row)}">${esc(statusLabel(row))}</span></td></tr>`).join("")}</tbody></table></article>`
+        ? `<article class="card"><h2>Search</h2><table><tbody>${data.results.map((row) => `<tr data-id="${esc(row.candidate_id)}"><td>${esc(row.display_name || row.candidate_id)}</td><td><span class="pill ${tone(row)}">${esc(statusLabel(row))}</span></td></tr>`).join("")}</tbody></table></article>`
         : `<p class="empty">No matches.</p>`;
     });
     $("results").addEventListener("click", (event) => {

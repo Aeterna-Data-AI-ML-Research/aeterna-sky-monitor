@@ -48,6 +48,15 @@ def split_id(candidate_id):
     return patch, int(source)
 
 
+def display_name(candidate_id):
+    try:
+        patch, source = split_id(candidate_id)
+    except ValueError:
+        return candidate_id
+    field = patch.split("-")[0].upper()
+    return f"{field}-{source}"
+
+
 def sqlite_path():
     return roots()[0] / "progress.sqlite3"
 
@@ -249,6 +258,7 @@ def findings_catalog():
         vetting = vetting_by_id().get(candidate_id) or {}
         rows.append(dict(
             candidate_id=candidate_id,
+            display_name=display_name(candidate_id),
             score=score,
             disposition=disposition,
             bucket=bucket or disposition,
@@ -278,21 +288,7 @@ def dashboard(since=None, until=None, preset=None):
         )
     ]
 
-    def finding_rank(row):
-        bucket = row.get("bucket")
-        if bucket == "confirmed":
-            priority = 0
-        elif bucket in {"lead", "real_lead"}:
-            priority = 1
-        elif bucket == "parked":
-            priority = 2
-        elif row["disposition"] == "PENDING_INDEPENDENT_SIGNAL_REVIEW":
-            priority = 3
-        else:
-            priority = 4
-        return (priority, -(row["score"] or 0))
-
-    open_findings.sort(key=finding_rank)
+    open_findings.sort(key=lambda row: (row["score"] is None, -(row["score"] or 0)))
     last_run = runs[0] if runs else None
     last_batch = batches[0] if batches else None
     last_at = None
@@ -333,7 +329,7 @@ def dashboard(since=None, until=None, preset=None):
         scan_activity=scan_activity(runs),
         score_histogram=score_histogram(findings),
         parked_progress=parked_progress(),
-        top_findings=open_findings[:10],
+        top_findings=open_findings[:15],
         recent_scans=runs[:12],
         sqlite=str(sqlite_path()),
     )
@@ -581,6 +577,7 @@ def star_record(candidate_id):
     curve = curve_points(candidate_id)
     return dict(
         candidate_id=candidate_id,
+        display_name=display_name(candidate_id),
         patch=vetting.get("patch") or summary.get("patch") or produced.get("patch"),
         source=vetting.get("source") or summary.get("source"),
         ra_deg=vetting.get("ra_deg") or produced.get("ra_deg"),
@@ -701,6 +698,8 @@ def search(query="", bucket="", limit=80):
         unique.append(row)
         if len(unique) >= limit:
             break
+    for row in unique:
+        row["display_name"] = display_name(row["candidate_id"])
     return unique
 
 

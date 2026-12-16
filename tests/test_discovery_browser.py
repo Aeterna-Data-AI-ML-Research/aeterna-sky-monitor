@@ -59,6 +59,7 @@ class DiscoveryBrowser(unittest.TestCase):
         (self.disc / "candidate_summary.csv").write_text(
             "patch,source,ra_deg,dec_deg,detector,score,disposition,evidence,native_stamps\n"
             "wfi09-development,4732,80.2,-69.2,variability,14.7,PENDING,c.csv,s.npz\n"
+            "wfi01-cadence,820,80.37,-69.53,periodic,10.7,UNRESOLVED_LOCALIZATION,c.csv,s.npz\n"
         )
         (self.disc / "candidate_vetting.json").write_text(json.dumps(dict(candidates=[dict(
             patch="wfi09-development", source=4732, ra_deg=80.2, dec_deg=-69.2,
@@ -169,9 +170,11 @@ class DiscoveryBrowser(unittest.TestCase):
     def test_dashboard_summarizes_scans_and_time_filter(self):
         board = browser.dashboard(preset="all")
         self.assertEqual(board["scans_ran"], 2)
-        self.assertEqual(board["findings_total"], 1)
+        self.assertEqual(board["findings_total"], 2)
         self.assertEqual(board["last_scan"]["parked"], 6)
         self.assertEqual(board["top_findings"][0]["candidate_id"], "wfi09-development-4732")
+        self.assertEqual(board["top_findings"][1]["candidate_id"], "wfi01-cadence-820")
+        self.assertEqual(board["top_findings"][1]["display_name"], "WFI01-820")
         recent = browser.dashboard(preset="7d")
         self.assertEqual(recent["scans_ran"], 1)
         self.assertEqual(recent["recent_scans"][0]["job"], "lmc_m_search")
@@ -183,7 +186,7 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(board["parked_progress"][0]["lead_id"], "wfi09-development-4732")
         self.assertEqual(board["parked_progress"][0]["have"], 4)
         self.assertEqual(board["parked_progress"][0]["needed"], 7)
-        self.assertEqual(sum(bin["count"] for bin in board["score_histogram"]["bins"]), 1)
+        self.assertEqual(sum(bin["count"] for bin in board["score_histogram"]["bins"]), 2)
         self.assertEqual(len(board["scan_activity"]), 2)
         self.assertIn("Waiting for more photos", [row["label"] for row in board["outcome_mix"]])
 
