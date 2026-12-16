@@ -14,12 +14,14 @@ on:
       - "src/tess_blind_benchmark.py"
       - "docs/protocols/**"
       - "tests/**"
+      - "web/discovery-browser/**"
       - "scripts/run_roman_verification.sh"
       - "scripts/run_roman_dense_analysis.sh"
       - "scripts/run_roman_lmc_discovery.sh"
       - "scripts/run_roman_lmc_night.sh"
       - "scripts/run_roman_lmc_followup.sh"
       - "scripts/run_lmc_cadence.sh"
+      - "scripts/run_discovery_browser.sh"
       - ".github/workflows/integrity.yml"
   pull_request:
     paths:
@@ -34,12 +36,14 @@ on:
       - "src/tess_blind_benchmark.py"
       - "docs/protocols/**"
       - "tests/**"
+      - "web/discovery-browser/**"
       - "scripts/run_roman_verification.sh"
       - "scripts/run_roman_dense_analysis.sh"
       - "scripts/run_roman_lmc_discovery.sh"
       - "scripts/run_roman_lmc_night.sh"
       - "scripts/run_roman_lmc_followup.sh"
       - "scripts/run_lmc_cadence.sh"
+      - "scripts/run_discovery_browser.sh"
       - ".github/workflows/integrity.yml"
   workflow_dispatch:
 
@@ -53,9 +57,11 @@ jobs:
           python-version: "3.12"
       - name: Install protocol test dependencies
         run: python -m pip install --no-cache-dir -r docs/protocols/requirements.txt
+      - name: Install discovery browser test dependencies
+        run: python -m pip install --no-cache-dir -r web/discovery-browser/requirements.txt httpx==0.28.1
       - name: Run verification and integrity unit tests
         env:
-          PYTHONPATH: src
-        run: python -m unittest tests.test_roman_verification tests.test_integrity tests.test_science_gates -v
+          PYTHONPATH: src:web/discovery-browser
+        run: python -m unittest tests.test_roman_verification tests.test_integrity tests.test_science_gates tests.test_discovery_browser -v
       - name: Document the Docker verification test entrypoint
         run: grep -F "unittest discover -s /app/tests" scripts/run_roman_verification.sh
