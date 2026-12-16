@@ -57,9 +57,24 @@ def connect():
         raise FileNotFoundError(f"Missing {path}")
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
+        db.execute("PRAGMA query_only = ON")
         yield db
     finally:
         db.close()
+
+
+def has_table(db, name):
+    return db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+    ).fetchone() is not None
+
+
+def under_discovery(*parts):
+    root = roots()[0].resolve()
+    path = (root.joinpath(*parts)).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        return None
+    return path
 
 
 def like_pattern(query):
@@ -135,45 +150,53 @@ def scoreboard():
 
 
 def parked_rows():
-    with connect() as db:
-        db.row_factory = sqlite3.Row
-        return [dict(row) for row in db.execute(
-            "SELECT lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc "
-            "FROM possible_leads_needs_data ORDER BY visits_available DESC, lead_id"
-        )]
+    try:
+        with connect() as db:
+            if not has_table(db, "possible_leads_needs_data"):
+                return []
+            db.row_factory = sqlite3.Row
+            return [dict(row) for row in db.execute(
+                "SELECT lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc "
+                "FROM possible_leads_needs_data ORDER BY visits_available DESC, lead_id"
+            )]
+    except FileNotFoundError:
+        return []
 
 
 def receipt_for(candidate_id):
-    with connect() as db:
-        db.row_factory = sqlite3.Row
-        row = db.execute(
-            "SELECT lead_id, run_id, receipt_path FROM receipts WHERE lead_id=? "
-            "ORDER BY run_id DESC LIMIT 1",
-            (candidate_id,),
-        ).fetchone()
+    try:
+        with connect() as db:
+            if not has_table(db, "receipts"):
+                return None
+            db.row_factory = sqlite3.Row
+            row = db.execute(
+                "SELECT lead_id, run_id, receipt_path FROM receipts WHERE lead_id=? "
+                "ORDER BY run_id DESC LIMIT 1",
+                (candidate_id,),
+            ).fetchone()
+    except FileNotFoundError:
+        return None
     return dict(row) if row else None
 
 
 def curve_path(candidate_id):
     patch, source = split_id(candidate_id)
-    path = roots()[0] / "candidate_light_curves" / f"{patch}_{source}.csv"
-    if not path.is_file():
-        return None
-    return path
+    return under_discovery("candidate_light_curves", f"{patch}_{source}.csv")
 
 
 def stamp_path(candidate_id):
     patch, source = split_id(candidate_id)
-    path = roots()[0] / "candidate_native_stamps" / f"{patch}_{source}.npz"
-    if not path.is_file():
-        return None
-    return path
+    return under_discovery("candidate_native_stamps", f"{patch}_{source}.npz")
+
+
+def empty_curve():
+    return dict(points=[], peak_to_peak_pct=None, n=0)
 
 
 def curve_points(candidate_id, limit=400):
     path = curve_path(candidate_id)
     if path is None:
-        return []
+        return empty_curve()
     points = []
     fluxes = []
     with path.open() as handle:
@@ -205,7 +228,7 @@ def stamp_frame(candidate_id):
     path = stamp_path(candidate_id)
     if path is None:
         return None
-    with np.load(path) as bundle:
+    with np.load(path, allow_pickle=False) as bundle:
         cube = np.asarray(bundle["background_subtracted_rate"], dtype=float)
         visits = bundle["visit"].tolist()
     frame = np.nanmedian(cube, axis=0)
@@ -262,7 +285,10 @@ def star_record(candidate_id):
         disposition=summary.get("disposition") or vetting.get("disposition"),
         bucket=produced.get("bucket") or ("parked" if parked else None),
         why=produced.get("why"),
-        amplitude_pct=produced.get("amplitude_pct") or curve.get("peak_to_peak_pct"),
+        amplitude_pct=(
+            produced["amplitude_pct"] if produced.get("amplitude_pct") is not None
+            else curve.get("peak_to_peak_pct")
+        ),
         pixel=produced.get("pixel") or vetting.get("centroid"),
         catalog=catalog_summary(vetting),
         parked=parked,
@@ -335,14 +361,20 @@ def search(query="", bucket="", limit=80):
 
     if bucket in {"", "sources"} and query and len(hits) < limit:
         pattern = like_pattern(query)
-        with connect() as db:
-            rows = db.execute(
-                "SELECT patch, source, ra, dec, snr, eligibility FROM sources "
-                "WHERE patch || '-' || CAST(source AS TEXT) LIKE ? ESCAPE '\\' "
-                "OR CAST(source AS TEXT) LIKE ? ESCAPE '\\' "
-                "LIMIT ?",
-                (pattern, pattern, limit),
-            ).fetchall()
+        try:
+            with connect() as db:
+                if not has_table(db, "sources"):
+                    rows = []
+                else:
+                    rows = db.execute(
+                        "SELECT patch, source, ra, dec, snr, eligibility FROM sources "
+                        "WHERE patch || '-' || CAST(source AS TEXT) LIKE ? ESCAPE '\\' "
+                        "OR CAST(source AS TEXT) LIKE ? ESCAPE '\\' "
+                        "LIMIT ?",
+                        (pattern, pattern, limit),
+                    ).fetchall()
+        except FileNotFoundError:
+            rows = []
         for patch, source, ra, dec, snr, eligibility in rows:
             hits.append(dict(
                 candidate_id=f"{patch}-{source}",
@@ -372,20 +404,29 @@ def table_rows(name, limit=50, offset=0, query=""):
         raise ValueError("Unknown table")
     limit = max(1, min(int(limit), 200))
     offset = max(0, int(offset))
-    with connect() as db:
-        db.row_factory = sqlite3.Row
-        total = db.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
-        columns = [row[1] for row in db.execute(f"PRAGMA table_info({name})")]
-        sql = f"SELECT * FROM {name}"
-        params = []
-        if query:
-            clauses = [f"CAST({col} AS TEXT) LIKE ? ESCAPE '\\'" for col in columns]
-            sql += " WHERE " + " OR ".join(clauses)
-            params.extend([like_pattern(query)] * len(columns))
-            total = db.execute(
-                f"SELECT COUNT(*) FROM {name} WHERE " + " OR ".join(clauses), params
-            ).fetchone()[0]
-        sql += " LIMIT ? OFFSET ?"
-        params.extend([limit, offset])
-        rows = [dict(row) for row in db.execute(sql, params)]
+    empty = dict(table=name, columns=[], total=0, offset=offset, rows=[])
+    try:
+        with connect() as db:
+            if not has_table(db, name):
+                return empty
+            db.row_factory = sqlite3.Row
+            total = db.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
+            columns = [
+                row[1] for row in db.execute(f"PRAGMA table_info({name})")
+                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", row[1])
+            ]
+            sql = f"SELECT * FROM {name}"
+            params = []
+            if query:
+                clauses = [f"CAST({col} AS TEXT) LIKE ? ESCAPE '\\'" for col in columns]
+                sql += " WHERE " + " OR ".join(clauses)
+                params.extend([like_pattern(query)] * len(columns))
+                total = db.execute(
+                    f"SELECT COUNT(*) FROM {name} WHERE " + " OR ".join(clauses), params
+                ).fetchone()[0]
+            sql += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+            rows = [dict(row) for row in db.execute(sql, params)]
+    except FileNotFoundError:
+        return empty
     return dict(table=name, columns=columns, total=total, offset=offset, rows=rows)

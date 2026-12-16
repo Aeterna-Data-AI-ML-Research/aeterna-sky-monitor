@@ -94,6 +94,18 @@ class DockerContract(unittest.TestCase):
         text = self.read('run_roman_verification.sh')
         self.assertIn('unittest discover -s /app/tests', text)
 
+    def test_discovery_browser_binds_localhost_and_requires_ledger(self):
+        text = self.read('run_discovery_browser.sh')
+        self.assertIn('127.0.0.1:8080:8080', text)
+        self.assertIn('--read-only', text)
+        self.assertIn('progress.sqlite3', text)
+        self.assertIn('COPYFILE_DISABLE', text)
+        self.assertIn('web/discovery-browser', text)
+        self.assertIn('readonly', text)
+        self.assertNotIn('--restart', text)
+        self.assertRegex(text, r'--cpus[ =]1\.5')
+        self.assertRegex(text, r'--memory[ =]1g')
+
 
 if __name__ == '__main__':
     unittest.main()

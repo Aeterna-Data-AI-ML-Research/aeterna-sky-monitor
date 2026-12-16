@@ -111,6 +111,51 @@ class DiscoveryBrowser(unittest.TestCase):
         with self.assertRaises(ValueError):
             browser.table_rows("sqlite_master")
 
+    def test_star_without_curve_does_not_crash(self):
+        star = browser.star_record("wfi09-holdout-9999")
+        self.assertEqual(star["curve"]["points"], [])
+        self.assertIsNone(star["curve"]["peak_to_peak_pct"])
+        self.assertIsNone(star["stamp"])
+
+    def test_pre_park_sqlite_search_and_tables(self):
+        with sqlite3.connect(self.disc / "progress.sqlite3") as db:
+            db.execute("DROP TABLE possible_leads_needs_data")
+            db.execute("DROP TABLE receipts")
+            db.commit()
+        hits = browser.search("4732", "parked")
+        self.assertEqual(hits[0]["candidate_id"], "wfi09-development-4732")
+        star = browser.star_record("wfi09-development-4732")
+        self.assertEqual(star["bucket"], "parked")
+        self.assertIsNone(star["receipt"])
+        empty = browser.table_rows("receipts")
+        self.assertEqual(empty["total"], 0)
+        self.assertEqual(empty["rows"], [])
+
+    def test_missing_sqlite_degrades(self):
+        (self.disc / "progress.sqlite3").unlink()
+        self.assertEqual(browser.parked_rows(), [])
+        self.assertIsNone(browser.receipt_for("wfi09-development-4732"))
+        self.assertEqual(browser.table_rows("sources")["rows"], [])
+        star = browser.star_record("wfi09-development-4732")
+        self.assertEqual(star["candidate_id"], "wfi09-development-4732")
+        self.assertEqual(browser.search("4732", "parked")[0]["candidate_id"], "wfi09-development-4732")
+
+    def test_http_routes(self):
+        try:
+            from fastapi.testclient import TestClient
+            import app as webapp
+        except ImportError:
+            self.skipTest("fastapi TestClient unavailable")
+        client = TestClient(webapp.app)
+        score = client.get("/api/scoreboard")
+        self.assertEqual(score.status_code, 200)
+        self.assertEqual(score.json()["parked"], 6)
+        bad = client.get("/api/star/../secret")
+        self.assertEqual(bad.status_code, 400)
+        missing = client.get("/api/star/wfi09-holdout-9999")
+        self.assertEqual(missing.status_code, 200)
+        self.assertEqual(missing.json()["curve"]["n"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

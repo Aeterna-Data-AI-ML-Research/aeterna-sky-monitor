@@ -12,7 +12,7 @@ bash scripts/run_discovery_browser.sh
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080).
 
-The launcher builds [`Dockerfile`](Dockerfile) (tar stream, so macOS `._*` xattr errors are skipped) and mounts:
+The launcher refuses to start if `tmp/roman-lmc-discovery/progress.sqlite3` is missing (so Docker cannot create empty bind-mount dirs). It builds [`Dockerfile`](Dockerfile) (tar stream, so macOS `._*` xattr errors are skipped) and mounts:
 
 | Host path | Container path | Mode |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ This does not download MAST exposures or re-run discovery.
 ```sh
 cd web/discovery-browser
 docker build -t roman-discovery-browser .
-docker run --rm --cpus 1.5 --memory 1g --memory-swap 1g \
+docker run --rm --read-only --tmpfs /tmp --cpus 1.5 --memory 1g --memory-swap 1g \
   -p 127.0.0.1:8080:8080 \
   -e ROMAN_DISCOVERY_ROOT=/data/discovery \
   -e ROMAN_VERIFICATION_ROOT=/data/verification \
