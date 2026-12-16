@@ -7,120 +7,264 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0b111c;
-      --panel: #111b2a;
-      --fg: #e5edf8;
-      --muted: #aabbd2;
-      --sea: #a5caff;
-      --wash: #15233a;
-      --line: #28374d;
-      --good: #8fd4a8;
-      --bad: #f0a3a0;
-      --park: #f6b586;
+      --bg: #0a0e14;
+      --surface: #121821;
+      --fg: #eef3f8;
+      --muted: #9aabbe;
+      --line: #2a384c;
+      --accent: #8ec0ff;
+      --ok: #7dcea0;
+      --wait: #e2b07a;
+      --no: #e8a09c;
+      --wash: #182232;
+      --focus: #c9dcff;
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--fg);
       font: 15px/1.45 ui-sans-serif, system-ui, sans-serif;
     }
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .skip {
+      position: absolute;
+      left: 12px;
+      top: -40px;
+      background: var(--accent);
+      color: #0a0e14;
+      padding: 8px 12px;
+      z-index: 2;
+    }
+    .skip:focus { top: 12px; }
     header {
       display: flex;
       flex-wrap: wrap;
       gap: 12px 20px;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 20px;
+      padding: 16px 24px;
       border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 1;
     }
-    header h1 { margin: 0; font-size: 1.15rem; font-weight: 500; }
+    .brand { display: flex; flex-direction: column; gap: 2px; min-width: 12rem; }
+    header h1 { margin: 0; font-size: 1.05rem; font-weight: 500; letter-spacing: -0.01em; }
     header h1 a { color: inherit; text-decoration: none; }
-    header h1 a:hover { color: var(--sea); }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .chip, select, input[type="datetime-local"] {
+    header h1 a:hover { color: var(--accent); }
+    .source { color: var(--muted); font-size: 12px; }
+    .source a { color: var(--muted); }
+    .tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    [role="radiogroup"] { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip, input[type="search"], button.run {
       border: 1px solid var(--line);
       background: var(--wash);
       color: var(--fg);
       border-radius: 8px;
-      min-height: 40px;
-      padding: 0 12px;
+      min-height: 44px;
+      padding: 0 14px;
       font: inherit;
     }
     .chip { border-radius: 999px; cursor: pointer; }
-    .chip[aria-pressed="true"] { border-color: var(--sea); color: var(--sea); }
-    main { padding: 16px 20px 40px; max-width: 1200px; }
-    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 800px) { .kpis { grid-template-columns: 1fr 1fr; } }
+    .chip[aria-checked="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #152238;
+    }
+    form.search { display: flex; gap: 8px; min-width: min(100%, 22rem); }
+    form.search input { flex: 1; min-width: 10rem; background: #0d1624; }
+    button.run {
+      border: 0;
+      background: var(--accent);
+      color: #0a0e14;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    main { padding: 24px; max-width: 1180px; margin: 0 auto; }
+    .lede { margin: 0 0 20px; }
+    .lede p { margin: 4px 0 0; color: var(--muted); }
+    .lede h2 { margin: 0; font-size: 1.35rem; font-weight: 500; letter-spacing: -0.02em; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 900px) {
+      .kpis, .charts, .split { grid-template-columns: 1fr 1fr; }
+      .split { grid-template-columns: 1fr; }
+      main { padding: 16px; }
+    }
+    @media (max-width: 640px) {
+      .kpis, .charts { grid-template-columns: 1fr; }
+    }
     .card {
-      background: var(--panel);
+      background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 16px 18px;
     }
-    .card h2 { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
-    .card .value { font-size: 1.6rem; font-weight: 500; }
-    .card .sub { color: var(--muted); margin-top: 4px; font-size: 13px; }
-    .grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 12px; margin-top: 12px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
-    th { color: var(--muted); font-weight: 500; }
+    .card h2, .card h3 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .value { font-size: 1.7rem; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); margin-top: 4px; font-size: 13px; }
+    figure { margin: 0; }
+    figcaption p { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
+    .stack {
+      display: flex;
+      height: 28px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--wash);
+      gap: 2px;
+    }
+    .seg { display: flex; align-items: center; justify-content: center; min-width: 0; font-size: 12px; font-weight: 500; color: #0a0e14; }
+    .seg.ok { background: var(--ok); }
+    .seg.lead { background: #9fd4c3; }
+    .seg.wait { background: var(--wait); }
+    .seg.no { background: var(--no); }
+    .seg.open { background: var(--accent); }
+    .legend, .bars, .meters { list-style: none; margin: 12px 0 0; padding: 0; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 13px; color: var(--muted); }
+    .swatch { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 6px; vertical-align: 1px; }
+    .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(28px, 1fr)); gap: 8px; align-items: end; height: 140px; }
+    .bars li { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; }
+    .bar {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      height: 100%;
+      background: var(--wash);
+      border-radius: 4px 4px 0 0;
+      overflow: hidden;
+    }
+    .bar span { width: 100%; }
+    .bar .ok { background: var(--ok); }
+    .bar .no { background: var(--no); }
+    .bar .accent { background: var(--accent); }
+    .bars label {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .meters li { margin-top: 12px; }
+    .meters .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+    .meter {
+      margin-top: 6px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--wash);
+      overflow: hidden;
+    }
+    .meter > span {
+      display: block;
+      height: 100%;
+      background: var(--wait);
+      border-radius: inherit;
+    }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
     tbody tr { cursor: pointer; }
     tbody tr:hover, tbody tr[aria-selected="true"] { background: var(--wash); }
-    .park { color: var(--park); }
-    .rejected, .failed { color: var(--bad); }
-    .succeeded, .confirmed, .lead { color: var(--good); }
-    .detail { margin-top: 12px; }
-    canvas { width: 100%; background: #0d1624; border: 1px solid var(--line); border-radius: 8px; }
-    dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 0 0 16px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--wash);
+    }
+    .pill.wait { color: var(--wait); }
+    .pill.no, .pill.rejected, .pill.failed { color: var(--no); }
+    .pill.ok, .pill.confirmed, .pill.lead, .pill.succeeded { color: var(--ok); }
+    dl { display: grid; grid-template-columns: 132px 1fr; gap: 8px 12px; margin: 0 0 16px; }
     dt { color: var(--muted); }
     dd { margin: 0; word-break: break-word; }
     .empty { color: var(--muted); }
-    form.search { display: flex; gap: 8px; margin: 12px 0; }
-    input[type="search"] {
-      flex: 1; min-height: 40px; border: 1px solid var(--line); border-radius: 8px;
-      background: #0d1624; color: var(--fg); padding: 0 12px; font: inherit;
-    }
-    button.run {
-      min-height: 40px; border: 0; border-radius: 8px; background: var(--sea);
-      color: #0b111c; font: inherit; font-weight: 500; padding: 0 14px; cursor: pointer;
-    }
+    canvas { width: 100%; background: #0d1624; border: 1px solid var(--line); border-radius: 8px; }
+    .detail h3 { margin: 0 0 12px; font-size: 1rem; text-transform: none; letter-spacing: 0; color: var(--fg); }
+    .results { margin-top: 12px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   </style>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to dashboard</a>
   <header>
-    <h1><a href="https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor">Aeterna Sky Monitor</a></h1>
-    <div class="filters">
-      <span class="empty">Time</span>
-      <button type="button" class="chip" data-preset="24h">24h</button>
-      <button type="button" class="chip" data-preset="7d">7d</button>
-      <button type="button" class="chip" data-preset="30d">30d</button>
-      <button type="button" class="chip" data-preset="all" aria-pressed="true">All</button>
+    <div class="brand">
+      <h1><a href="https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor">Aeterna Sky Monitor</a></h1>
+      <span class="source"><a href="https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor">GitHub</a></span>
+    </div>
+    <div class="tools">
+      <div role="radiogroup" aria-label="Time range" class="filters">
+        <button type="button" class="chip" role="radio" data-preset="24h" aria-checked="false">24 hours</button>
+        <button type="button" class="chip" role="radio" data-preset="7d" aria-checked="false">7 days</button>
+        <button type="button" class="chip" role="radio" data-preset="30d" aria-checked="false">30 days</button>
+        <button type="button" class="chip" role="radio" data-preset="all" aria-checked="true">All time</button>
+      </div>
+      <form class="search" id="search" role="search">
+        <label class="sr" for="q">Search star id</label>
+        <input id="q" type="search" name="q" placeholder="Search a star id" autocomplete="off">
+        <button class="run" type="submit">Search</button>
+      </form>
     </div>
   </header>
-  <main>
-    <section class="kpis" id="kpis"></section>
-    <section class="grid">
+  <main id="main">
+    <section class="lede" id="lede"></section>
+    <section class="kpis" id="kpis" aria-live="polite"></section>
+    <section class="charts">
+      <article class="card"><div id="mix"></div></article>
+      <article class="card"><div id="activity"></div></article>
+      <article class="card"><div id="scores"></div></article>
+      <article class="card"><div id="parked"></div></article>
+    </section>
+    <section class="split">
       <article class="card">
         <h2>Top findings</h2>
+        <p class="sub">Waiting stars first, then other open work. Rejected stars stay out of this list.</p>
         <div id="top"></div>
       </article>
       <article class="card">
-        <h2>Last scan</h2>
-        <div id="last"></div>
-        <h2 style="margin-top:16px">Recent pipeline scans</h2>
+        <h2>Pipeline runs</h2>
         <div id="scans"></div>
       </article>
     </section>
-    <section class="card detail" id="detail">
-      <p class="empty">Select a finding for period, catalogs, light curve, and stamp.</p>
+    <section class="card detail" id="detail" tabindex="-1">
+      <p class="empty">Select a finding to see its period, catalogs, light curve, and stamp.</p>
     </section>
-    <form class="search" id="search">
-      <input type="search" name="q" placeholder="Search any star id…" autocomplete="off">
-      <button class="run" type="submit">Search</button>
-    </form>
-    <div id="results"></div>
+    <div class="results" id="results"></div>
   </main>
   <script>
     let preset = "all";
@@ -130,6 +274,39 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
     const when = (iso) => iso ? new Date(iso).toLocaleString() : "—";
+    function relative(iso) {
+      if (!iso) return "—";
+      const delta = (Date.now() - new Date(iso).getTime()) / 1000;
+      const abs = Math.abs(delta);
+      const ago = delta >= 0;
+      const unit = abs < 60 ? [abs, "second"]
+        : abs < 3600 ? [abs / 60, "minute"]
+        : abs < 86400 ? [abs / 3600, "hour"]
+        : [abs / 86400, "day"];
+      const n = Math.max(1, Math.round(unit[0]));
+      const label = `${n} ${unit[1]}${n === 1 ? "" : "s"}`;
+      return ago ? `${label} ago` : `in ${label}`;
+    }
+    function statusLabel(row) {
+      const bucket = row.bucket || row.disposition || "";
+      if (bucket === "parked" || row.why === "need_more_photos") return "Waiting for more photos";
+      if (bucket === "confirmed") return "Confirmed";
+      if (bucket === "lead" || bucket === "real_lead") return "Lead";
+      if (bucket === "rejected" || String(bucket).includes("REJECTED") || String(bucket).includes("KNOWN_VARIABLE")) return "Rejected";
+      if (bucket === "succeeded") return "Succeeded";
+      if (bucket === "failed") return "Failed";
+      return String(bucket).replaceAll("_", " ").toLowerCase() || "Open";
+    }
+    function tone(row) {
+      const label = statusLabel(row);
+      if (label === "Waiting for more photos") return "wait";
+      if (label === "Rejected" || label === "Failed") return "no";
+      if (label === "Confirmed" || label === "Lead" || label === "Succeeded") return "ok";
+      return "";
+    }
+    function maxOf(rows, key) {
+      return Math.max(1, ...rows.map((row) => Number(row[key] || 0)));
+    }
 
     async function json(url) {
       const res = await fetch(url);
@@ -139,44 +316,124 @@
 
     function markPreset() {
       document.querySelectorAll("[data-preset]").forEach((button) => {
-        button.setAttribute("aria-pressed", button.dataset.preset === preset ? "true" : "false");
+        button.setAttribute("aria-checked", button.dataset.preset === preset ? "true" : "false");
       });
+    }
+
+    function mixChart(title, caption, rows, tones) {
+      const total = rows.reduce((sum, row) => sum + row.count, 0);
+      const used = rows.filter((row) => row.count > 0);
+      const bar = used.length
+        ? used.map((row) => `<span class="seg ${esc(tones[row.key] || "")}" style="flex:${row.count}" title="${esc(row.label)} ${row.count}">${row.count >= 2 ? row.count : ""}</span>`).join("")
+        : `<span class="empty" style="padding:6px 10px">No stars in this window.</span>`;
+      return `<figure>
+        <figcaption><h2>${esc(title)}</h2><p>${esc(caption)}</p></figcaption>
+        <div class="stack" role="img" aria-label="${esc(rows.map((row) => `${row.label} ${row.count}`).join(", "))}">${bar}</div>
+        <ul class="legend">${rows.map((row) => `<li><span class="swatch" style="background:var(--${esc({confirmed:"ok",lead:"ok",parked:"wait",rejected:"no",open:"accent",unreviewed:"muted"}[row.key] || "muted")})"></span>${esc(row.label)} · ${row.count}</li>`).join("")}</ul>
+        <p class="sr">Total ${total}</p>
+      </figure>`;
+    }
+
+    function activityChart(rows) {
+      if (!rows.length) return `<figure><figcaption><h2>Pipeline activity</h2><p>No runs in this window.</p></figcaption></figure>`;
+      const peak = maxOf(rows, "total");
+      const grain = rows[0].grain;
+      const label = (row) => {
+        const t = new Date(row.at);
+        if (grain === "hour") return t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        if (grain === "week") return t.toLocaleDateString([], { month: "short", day: "numeric" });
+        return t.toLocaleDateString([], { month: "short", day: "numeric" });
+      };
+      return `<figure>
+        <figcaption><h2>Pipeline activity</h2><p>${rows.reduce((n, row) => n + row.total, 0)} runs · stacked succeeded over failed</p></figcaption>
+        <ul class="bars" role="img" aria-label="Pipeline runs over time">${
+          rows.map((row) => {
+            const ok = (row.succeeded / peak) * 100;
+            const no = (row.failed / peak) * 100;
+            return `<li><div class="bar" title="${esc(label(row))}: ${row.succeeded} succeeded, ${row.failed} failed">
+              <span class="no" style="height:${no}%"></span>
+              <span class="ok" style="height:${ok}%"></span>
+            </div><label>${esc(label(row))}</label></li>`;
+          }).join("")
+        }</ul>
+      </figure>`;
+    }
+
+    function scoreChart(hist) {
+      const bins = hist.bins || [];
+      const peak = maxOf(bins, "count");
+      if (!hist.scored) return `<figure><figcaption><h2>Discovery scores</h2><p>No scored stars yet.</p></figcaption></figure>`;
+      return `<figure>
+        <figcaption><h2>Discovery scores</h2><p>${hist.scored} scored stars · higher is more interesting</p></figcaption>
+        <ul class="bars" role="img" aria-label="Score histogram">${
+          bins.map((bin) => `<li><div class="bar" title="${esc(bin.label)}: ${bin.count}">
+            <span class="accent" style="height:${(bin.count / peak) * 100}%"></span>
+          </div><label>${esc(bin.label)}</label></li>`).join("")
+        }</ul>
+      </figure>`;
+    }
+
+    function parkedChart(rows) {
+      if (!rows.length) return `<figure><figcaption><h2>Waiting for more photos</h2><p>No parked stars.</p></figcaption></figure>`;
+      return `<figure>
+        <figcaption><h2>Waiting for more photos</h2><p>Each star needs 7 later photo chunks before it can become a lead.</p></figcaption>
+        <ul class="meters">${
+          rows.map((row) => {
+            const pct = row.needed ? Math.min(100, (row.have / row.needed) * 100) : 0;
+            return `<li>
+              <div class="row"><button type="button" class="chip" data-id="${esc(row.lead_id)}" style="min-height:32px;padding:0 10px">${esc(row.lead_id)}</button>
+              <span>${row.have} of ${row.needed}</span></div>
+              <div class="meter" role="img" aria-label="${esc(row.lead_id)} ${row.have} of ${row.needed} later photo chunks"><span style="width:${pct}%"></span></div>
+            </li>`;
+          }).join("")
+        }</ul>
+      </figure>`;
     }
 
     async function loadDashboard() {
       const data = await json(`/api/dashboard?preset=${encodeURIComponent(preset)}`);
+      const last = data.last_scan;
+      $("lede").innerHTML = `
+        <h2>${esc(data.headline || "Roman WFI LMC discovery")}</h2>
+        <p>Last scan ${esc(relative(data.last_scan_at))} · ${esc(when(data.last_scan_at))} · ${last.scanned} stars checked</p>`;
       $("kpis").innerHTML = `
-        <article class="card"><h2>Scans ran</h2><div class="value">${data.scans_ran}</div>
-          <div class="sub">${data.screening_scans} screening batches</div></article>
-        <article class="card"><h2>Last scan</h2><div class="value" style="font-size:1.05rem">${esc(when(data.last_scan_at))}</div>
-          <div class="sub">${esc(data.last_scan_job || "—")} · ${esc(data.last_scan_status || "—")}</div></article>
-        <article class="card"><h2>Findings in total</h2><div class="value">${data.findings_total}</div>
-          <div class="sub">${data.findings_open} still open</div></article>
-        <article class="card"><h2>Last scan stats</h2><div class="value" style="font-size:1.05rem">
-          ${data.last_scan.scanned} scanned</div>
-          <div class="sub">Confirmed ${data.last_scan.confirmed} · Leads ${data.last_scan.real_leads} · Rejected ${data.last_scan.rejected} · Parked ${data.last_scan.parked}</div></article>`;
+        <article class="card"><h2>Last scan</h2><div class="value" style="font-size:1.15rem">${esc(relative(data.last_scan_at))}</div>
+          <div class="sub">${esc(data.last_scan_job || "No pipeline job")} · ${esc(data.last_scan_status || "—")}</div></article>
+        <article class="card"><h2>Waiting for more photos</h2><div class="value">${last.parked}</div>
+          <div class="sub">Interesting, but not enough later photos yet</div></article>
+        <article class="card"><h2>Open findings</h2><div class="value">${data.findings_open}</div>
+          <div class="sub">${data.findings_total} findings on disk</div></article>
+        <article class="card"><h2>Pipeline runs</h2><div class="value">${data.scans_ran}</div>
+          <div class="sub">${data.failed_scans} failed · ${data.screening_scans} screening ${data.screening_scans === 1 ? "batch" : "batches"}</div></article>`;
+      $("mix").innerHTML = mixChart(
+        "How the last scan ended",
+        `${last.scanned} stars · confirmed become discoveries, parked wait for more photos`,
+        data.outcome_mix,
+        { confirmed: "ok", lead: "lead", parked: "wait", rejected: "no" }
+      );
+      $("activity").innerHTML = activityChart(data.scan_activity);
+      $("scores").innerHTML = scoreChart(data.score_histogram);
+      $("parked").innerHTML = parkedChart(data.parked_progress);
       if (!data.top_findings.length) {
         $("top").innerHTML = `<p class="empty">No open findings in this window.</p>`;
       } else {
-        $("top").innerHTML = `<table><thead><tr><th>Star</th><th>Score</th><th>Status</th></tr></thead><tbody>${
+        $("top").innerHTML = `<table><thead><tr><th>Star</th><th>Score</th><th>Period</th><th>Status</th></tr></thead><tbody>${
           data.top_findings.map((row) => `<tr data-id="${esc(row.candidate_id)}" ${row.candidate_id === selected ? 'aria-selected="true"' : ""}>
             <td>${esc(row.candidate_id)}</td>
             <td>${row.score == null ? "—" : Number(row.score).toFixed(2)}</td>
-            <td class="${esc(row.bucket || "")}">${esc((row.bucket || row.disposition || "").replaceAll("_", " ").toLowerCase())}${row.period_hours ? " · " + Number(row.period_hours).toFixed(3) + " h" : ""}</td>
+            <td>${row.period_hours ? Number(row.period_hours).toFixed(3) + " h" : "—"}</td>
+            <td><span class="pill ${tone(row)}">${esc(statusLabel(row))}</span></td>
           </tr>`).join("")
         }</tbody></table>`;
       }
-      const last = data.last_scan;
-      $("last").innerHTML = `<p>Scanned ${last.scanned} · Confirmed ${last.confirmed} · Real leads ${last.real_leads} · Rejected ${last.rejected} · Parked ${last.parked}</p>
-        <p class="empty">${esc(last.id || "")}</p>`;
       if (!data.recent_scans.length) {
         $("scans").innerHTML = `<p class="empty">No pipeline runs in this window.</p>`;
       } else {
         $("scans").innerHTML = `<table><thead><tr><th>Job</th><th>When</th><th>Status</th></tr></thead><tbody>${
           data.recent_scans.map((row) => `<tr>
             <td>${esc(row.job)}</td>
-            <td>${esc(when(row.finished_at || row.started_at))}</td>
-            <td class="${esc(row.status)}">${esc(row.status)}</td>
+            <td>${esc(relative(row.finished_at || row.started_at))}</td>
+            <td><span class="pill ${tone(row)}">${esc(statusLabel(row))}</span></td>
           </tr>`).join("")
         }</tbody></table>`;
       }
@@ -185,7 +442,7 @@
     function drawCurve(canvas, points) {
       const ctx = canvas.getContext("2d");
       const w = canvas.width = canvas.clientWidth * 2;
-      const h = canvas.height = 220;
+      const h = canvas.height = 240;
       ctx.fillStyle = "#0d1624";
       ctx.fillRect(0, 0, w, h);
       if (!points.length) return;
@@ -227,18 +484,23 @@
       const catalog = known.length
         ? known.map((m) => `${m.catalog} ${m.identifier}`).join("; ")
         : "No known variable within 2 arcsec";
+      const photos = star.parked
+        ? `${star.parked.visits_available} of ${star.parked.visits_needed} later photo chunks`
+        : "—";
       $("detail").innerHTML = `
-        <h2 style="margin:0 0 10px;font-size:1rem">${esc(star.candidate_id)}</h2>
+        <h3>${esc(star.candidate_id)}</h3>
         <dl>
-          <dt>Verdict</dt><dd class="${esc(star.bucket || "")}">${esc(star.bucket || star.disposition || "unreviewed")}</dd>
+          <dt>Verdict</dt><dd><span class="pill ${tone(star)}">${esc(statusLabel(star))}</span></dd>
           <dt>Period</dt><dd>${esc(period)}</dd>
           <dt>Brightness swing</dt><dd>${esc(amp)}</dd>
+          <dt>Later photos</dt><dd>${esc(photos)}</dd>
           <dt>Catalog</dt><dd>${esc(catalog)}</dd>
         </dl>
-        <canvas id="curve" height="110"></canvas>
-        <canvas id="stamp" style="margin-top:10px"></canvas>`;
+        <canvas id="curve" height="120" aria-label="Light curve"></canvas>
+        <canvas id="stamp" style="margin-top:10px" aria-label="Median stamp"></canvas>`;
       if (star.curve && star.curve.points) drawCurve($("curve"), star.curve.points);
       if (star.stamp) drawStamp($("stamp"), star.stamp);
+      $("detail").focus();
       loadDashboard();
     }
 
@@ -253,12 +515,16 @@
       const row = event.target.closest("tr[data-id]");
       if (row) showStar(row.dataset.id);
     });
+    $("parked").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-id]");
+      if (button) showStar(button.dataset.id);
+    });
     $("search").addEventListener("submit", async (event) => {
       event.preventDefault();
       const q = event.target.q.value;
       const data = await json(`/api/search?q=${encodeURIComponent(q)}&bucket=`);
       $("results").innerHTML = data.results.length
-        ? `<table><tbody>${data.results.map((row) => `<tr data-id="${esc(row.candidate_id)}"><td>${esc(row.candidate_id)}</td><td>${esc(row.bucket || row.kind)}</td></tr>`).join("")}</tbody></table>`
+        ? `<article class="card"><h2>Search</h2><table><tbody>${data.results.map((row) => `<tr data-id="${esc(row.candidate_id)}"><td>${esc(row.candidate_id)}</td><td><span class="pill ${tone(row)}">${esc(statusLabel(row))}</span></td></tr>`).join("")}</tbody></table></article>`
         : `<p class="empty">No matches.</p>`;
     });
     $("results").addEventListener("click", (event) => {

@@ -25,8 +25,9 @@ Stop with Ctrl-C. The container uses `--rm`.
 
 ## What you can do
 
-- Dashboard: scans ran, last scan time, findings total, last-scan stats, top findings
-- Time filter: 24h / 7d / 30d / all
+- Dashboard: last scan, waiting stars, open findings, pipeline runs
+- Charts: how the last scan ended, pipeline activity, discovery scores, photos on hand for waiting stars
+- Time filter: 24 hours / 7 days / 30 days / all time
 - Open a star: period, catalog cone, light curve, median stamp
 - Search any star id
 

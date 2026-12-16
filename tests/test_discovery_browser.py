@@ -175,6 +175,17 @@ class DiscoveryBrowser(unittest.TestCase):
         recent = browser.dashboard(preset="7d")
         self.assertEqual(recent["scans_ran"], 1)
         self.assertEqual(recent["recent_scans"][0]["job"], "lmc_m_search")
+        mix = {row["key"]: row["count"] for row in board["outcome_mix"]}
+        self.assertEqual(mix["parked"], 6)
+        self.assertEqual(mix["rejected"], 8)
+        self.assertEqual(board["failed_scans"], 0)
+        self.assertEqual(board["run_status"]["succeeded"], 2)
+        self.assertEqual(board["parked_progress"][0]["lead_id"], "wfi09-development-4732")
+        self.assertEqual(board["parked_progress"][0]["have"], 4)
+        self.assertEqual(board["parked_progress"][0]["needed"], 7)
+        self.assertEqual(sum(bin["count"] for bin in board["score_histogram"]["bins"]), 1)
+        self.assertEqual(len(board["scan_activity"]), 2)
+        self.assertIn("Waiting for more photos", [row["label"] for row in board["outcome_mix"]])
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sqlite3
+from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -302,10 +303,21 @@ def dashboard(since=None, until=None, preset=None):
         if stamp and (last_at is None or stamp > last_at):
             last_at = stamp
     last_stats = last_batch or scoreboard()
+    board = scoreboard()
+    last_scan = dict(
+        scanned=last_stats.get("scanned") or 0,
+        confirmed=last_stats.get("confirmed") or 0,
+        real_leads=last_stats.get("real_leads") or 0,
+        rejected=last_stats.get("rejected") or 0,
+        parked=last_stats.get("parked") or 0,
+        id=last_stats.get("id") or last_stats.get("screening_path"),
+    )
+    statuses = Counter(row.get("status") or "unknown" for row in runs)
     return dict(
         preset=preset or "all",
         since=start.isoformat() if start else None,
         until=end.isoformat() if end else None,
+        headline=board.get("title_field"),
         scans_ran=len(runs),
         screening_scans=len(batches),
         last_scan_at=last_at.isoformat() if last_at else None,
@@ -313,18 +325,133 @@ def dashboard(since=None, until=None, preset=None):
         last_scan_status=(last_run or {}).get("status"),
         findings_total=len(findings),
         findings_open=len(open_findings),
-        last_scan=dict(
-            scanned=last_stats.get("scanned") or 0,
-            confirmed=last_stats.get("confirmed") or 0,
-            real_leads=last_stats.get("real_leads") or 0,
-            rejected=last_stats.get("rejected") or 0,
-            parked=last_stats.get("parked") or 0,
-            id=last_stats.get("id") or last_stats.get("screening_path"),
-        ),
+        failed_scans=int(statuses.get("failed") or 0),
+        run_status=dict(statuses),
+        last_scan=last_scan,
+        outcome_mix=outcome_mix(last_scan),
+        finding_mix=finding_mix(findings),
+        scan_activity=scan_activity(runs),
+        score_histogram=score_histogram(findings),
+        parked_progress=parked_progress(),
         top_findings=open_findings[:10],
         recent_scans=runs[:12],
         sqlite=str(sqlite_path()),
     )
+
+
+def bucket_key(row):
+    bucket = str(row.get("bucket") or "")
+    disposition = str(row.get("disposition") or "")
+    if bucket == "confirmed":
+        return "confirmed"
+    if bucket in {"lead", "real_lead"}:
+        return "lead"
+    if bucket == "parked":
+        return "parked"
+    if bucket == "rejected" or "REJECTED" in disposition or "KNOWN_VARIABLE" in disposition:
+        return "rejected"
+    if disposition == "PENDING_INDEPENDENT_SIGNAL_REVIEW" or bucket == "PENDING_INDEPENDENT_SIGNAL_REVIEW":
+        return "open"
+    return "open" if bucket or disposition else "unreviewed"
+
+
+def outcome_mix(last_scan):
+    return [
+        dict(key="confirmed", label="Confirmed", count=int(last_scan.get("confirmed") or 0)),
+        dict(key="lead", label="Leads", count=int(last_scan.get("real_leads") or 0)),
+        dict(key="parked", label="Waiting for more photos", count=int(last_scan.get("parked") or 0)),
+        dict(key="rejected", label="Rejected", count=int(last_scan.get("rejected") or 0)),
+    ]
+
+
+def finding_mix(findings):
+    counts = Counter(bucket_key(row) for row in findings)
+    order = ("confirmed", "lead", "parked", "open", "rejected", "unreviewed")
+    labels = {
+        "confirmed": "Confirmed",
+        "lead": "Leads",
+        "parked": "Waiting for more photos",
+        "open": "Still open",
+        "rejected": "Rejected",
+        "unreviewed": "Unreviewed",
+    }
+    return [dict(key=key, label=labels[key], count=int(counts.get(key) or 0)) for key in order]
+
+
+def scan_activity(runs):
+    stamps = []
+    for row in runs:
+        stamp = parse_iso(row.get("started_at") or row.get("finished_at"))
+        if stamp:
+            stamps.append((stamp, row.get("status") or "unknown"))
+    if not stamps:
+        return []
+    first, last = min(t for t, _ in stamps), max(t for t, _ in stamps)
+    span = last - first
+    if span <= timedelta(days=2):
+        def bucket(stamp):
+            return stamp.replace(minute=0, second=0, microsecond=0)
+        grain = "hour"
+    elif span <= timedelta(days=45):
+        def bucket(stamp):
+            return stamp.replace(hour=0, minute=0, second=0, microsecond=0)
+        grain = "day"
+    else:
+        def bucket(stamp):
+            iso = stamp.isocalendar()
+            return datetime.fromisocalendar(iso[0], iso[1], 1).replace(tzinfo=timezone.utc)
+        grain = "week"
+    grouped = {}
+    for stamp, status in stamps:
+        key = bucket(stamp)
+        rec = grouped.setdefault(key, dict(at=key.isoformat(), grain=grain, total=0, succeeded=0, failed=0))
+        rec["total"] += 1
+        if status == "succeeded":
+            rec["succeeded"] += 1
+        elif status == "failed":
+            rec["failed"] += 1
+    if grain == "day" and span <= timedelta(days=14):
+        step = timedelta(days=1)
+        cursor, end_key = bucket(first), bucket(last)
+        while cursor <= end_key:
+            grouped.setdefault(cursor, dict(at=cursor.isoformat(), grain=grain, total=0, succeeded=0, failed=0))
+            cursor += step
+    return [grouped[key] for key in sorted(grouped)]
+
+
+def score_histogram(findings):
+    edges = (0, 4, 8, 12, 16, None)
+    labels = ("0–4", "4–8", "8–12", "12–16", "16+")
+    counts = [0] * len(labels)
+    scored = 0
+    for row in findings:
+        score = row.get("score")
+        if score is None:
+            continue
+        scored += 1
+        for i, hi in enumerate(edges[1:]):
+            if hi is None or score < hi:
+                counts[i] += 1
+                break
+    return dict(
+        scored=scored,
+        bins=[dict(label=labels[i], count=counts[i]) for i in range(len(labels))],
+    )
+
+
+def parked_progress():
+    rows = []
+    for row in parked_rows():
+        needed = int(row.get("visits_needed") or 0)
+        have = int(row.get("visits_available") or 0)
+        rows.append(dict(
+            lead_id=row["lead_id"],
+            have=have,
+            needed=needed,
+            remaining=max(needed - have, 0),
+        ))
+    rows.sort(key=lambda item: (-item["have"], item["lead_id"]))
+    return rows
 
 
 def parked_rows():

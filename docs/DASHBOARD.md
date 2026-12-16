@@ -22,7 +22,7 @@ Open `http://127.0.0.1:8000/site/`. The container serves the Roman exposure, ful
 
 ## Aeterna Sky Monitor
 
-The live [Aeterna Sky Monitor](https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor) ledger UI reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). Dockerfile and start commands: [web/discovery-browser/README.md](../web/discovery-browser/README.md).
+The live [Aeterna Sky Monitor](https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor) ledger UI reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). It shows last-scan stats, waiting stars, pipeline activity, and discovery-score charts. Dockerfile and start commands: [web/discovery-browser/README.md](../web/discovery-browser/README.md).
 
 ```sh
 bash scripts/run_discovery_browser.sh
