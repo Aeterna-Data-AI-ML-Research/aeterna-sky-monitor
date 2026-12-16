@@ -20,17 +20,21 @@ docker run --rm --cpus 1.5 --memory 2g --memory-swap 2g \
 
 Open `http://127.0.0.1:8000/site/`. The container serves the Roman exposure, full articles, figures, and measurement downloads. Links to supplementary references outside the dashboard require network access.
 
-## Aeterna Sky Monitor
+## Local research dashboard (graphic web server)
 
-The live [Aeterna Sky Monitor](https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor) ledger UI reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). It shows last-scan stats, waiting stars, pipeline activity, and discovery-score charts. Dockerfile and start commands: [web/discovery-browser/README.md](../web/discovery-browser/README.md).
+The live ledger UI is the graphic local web server for research on this machine. It reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). It shows last-scan stats, waiting stars, pipeline activity, discovery-score charts, and top findings ranked by score (including WFI01-820). It does not download MAST data.
+
+From the repository root, with Docker running:
 
 ```sh
 bash scripts/run_discovery_browser.sh
 ```
 
-Open `http://127.0.0.1:8080`.
+Open `http://127.0.0.1:8080`. Stop with Ctrl-C.
 
-On a macOS volume where Docker reports an `xattr` error, build from a tar stream with the same dashboard files:
+Root README: [Run the local research dashboard](../README.md#run-the-local-research-dashboard). Dockerfile, mounts, and a manual `docker run`: [web/discovery-browser/README.md](../web/discovery-browser/README.md). The research-server launcher already uses a tar stream, so you do not need a manual `docker build` for port 8080.
+
+On a macOS volume where Docker reports an `xattr` error while building the **static Pages** image (port 8000), build from a tar stream with the same dashboard files:
 
 ```sh
 set -o pipefail

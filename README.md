@@ -4,7 +4,7 @@
 
 The central question is whether a change in brightness comes from the target star, a nearby source or the detector. The framework measures light on the original detector pixels, tests signals on separate observations and records the evidence for accepting, deferring or rejecting each claim.
 
-[Explore the sky map and dashboard](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/) · [Read the verification protocol](docs/protocols/VERIFICATION_PROTOCOL.md) · [Browse the documentation](docs/README.md)
+[Explore the sky map and dashboard](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/) · [Run the local research dashboard](#run-the-local-research-dashboard) · [Read the verification protocol](docs/protocols/VERIFICATION_PROTOCOL.md) · [Browse the documentation](docs/README.md)
 
 ## How the framework works
 
@@ -48,8 +48,26 @@ This checks that the files match the archived hashes. To evaluate the scientific
 
 For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.md). Science runs separate network acquisition from offline analysis, pin the image digest, run `--read-only --network none`, and log progress to SQLite. The large exposure archives and working databases stay outside Git. The [Integrity tests workflow](.github/workflows/integrity.yml) runs the verification unit tests and Docker-launcher checks on pull requests.
 
-- [Preview the dashboard locally](docs/DASHBOARD.md#serve-with-docker)
-- [Run Aeterna Sky Monitor locally](web/discovery-browser/README.md)
+## Run the local research dashboard
+
+This is the graphic local web server for **your** discovery files on disk: SQLite ledger, screening results, light curves, and stamps. It does not download MAST exposures and does not re-run the search. It is separate from the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/).
+
+**Need:** Docker Desktop (or another Docker engine) running, plus a local ledger at `tmp/roman-lmc-discovery/progress.sqlite3` and screening files under `tmp/roman-verification/`.
+
+From the repository root:
+
+```sh
+bash scripts/run_discovery_browser.sh
+```
+
+Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. The first start builds the `aeterna-sky-monitor` image; later starts reuse it. Stop with Ctrl-C.
+
+You should see last-scan totals, charts (how the last scan ended, pipeline activity, discovery scores, waiting stars), and a **Top findings** table ranked by score (including stars such as WFI01-820). Search a star id in the header. Time chips filter pipeline runs to 24 hours, 7 days, 30 days, or all time.
+
+If the launcher says the ledger is missing, run a discovery/screening pass first so `tmp/roman-lmc-discovery/progress.sqlite3` exists. On a macOS volume, use this script rather than `docker build .` in `web/discovery-browser/` (macOS `._*` files can fail `xattr`).
+
+Full flags, mounts, and a manual `docker run` are in [web/discovery-browser/README.md](web/discovery-browser/README.md). To preview the static published site instead, see [docs/DASHBOARD.md](docs/DASHBOARD.md#serve-with-docker) (`http://127.0.0.1:8000/site/`).
+
 - [Review the blind search and injection-recovery benchmarks](docs/research/roman-lmc-classes/SPRINT_B.md)
 - [Compare the finder with known variables and quiet controls](docs/research/roman-lmc-classes/KNOWN_OBJECTS_PHASE_B.md)
 - [Explore the separate Roman transit-recovery experiments](docs/ROMAN_REPEATED_TRANSIT_SEARCH.md)

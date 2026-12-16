@@ -45,7 +45,15 @@ web/      Aeterna Sky Monitor local dashboard over discovery SQLite and download
 data/     Local downloaded files, ignored by Git
 ```
 
-The [photometry dashboard](https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/site/) opens the 33-visit LMC field, source light curves, detector images, and archived pipeline logs. [Local preview and snapshot refresh](DASHBOARD.md)
+The [photometry dashboard](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/) opens the 33-visit LMC field, source light curves, detector images, and archived pipeline logs. [Local preview and snapshot refresh](DASHBOARD.md)
+
+To browse **your** local SQLite ledger, screening, light curves, and stamps in a browser, run the graphic research server (Docker, port 8080):
+
+```sh
+bash scripts/run_discovery_browser.sh
+```
+
+Open `http://127.0.0.1:8080`. [Run instructions](../README.md#run-the-local-research-dashboard) · [web/discovery-browser/README.md](../web/discovery-browser/README.md)
 
 ## Verification status
 
