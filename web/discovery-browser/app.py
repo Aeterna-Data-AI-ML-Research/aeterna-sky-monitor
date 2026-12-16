@@ -1,4 +1,4 @@
-"""HTTP API and UI for the local Roman discovery ledger."""
+"""HTTP API and UI for Aeterna Sky Monitor."""
 from __future__ import annotations
 
 import sqlite3
@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 import browser
 
 STATIC = Path(__file__).resolve().parent / "static"
-app = FastAPI(title="Roman discovery browser")
+app = FastAPI(title="Aeterna Sky Monitor")
 
 
 def fail(exc):

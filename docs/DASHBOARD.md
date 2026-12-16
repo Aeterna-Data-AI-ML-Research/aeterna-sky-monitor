@@ -20,9 +20,9 @@ docker run --rm --cpus 1.5 --memory 2g --memory-swap 2g \
 
 Open `http://127.0.0.1:8000/site/`. The container serves the Roman exposure, full articles, figures, and measurement downloads. Links to supplementary references outside the dashboard require network access.
 
-## Discovery search browser
+## Aeterna Sky Monitor
 
-The live ledger UI reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). Dockerfile and start commands: [web/discovery-browser/README.md](../web/discovery-browser/README.md).
+The live [Aeterna Sky Monitor](https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor) ledger UI reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). Dockerfile and start commands: [web/discovery-browser/README.md](../web/discovery-browser/README.md).
 
 ```sh
 bash scripts/run_discovery_browser.sh

@@ -1,4 +1,5 @@
-# Roman LMC discovery browser. From the repo root: bash scripts/run_discovery_browser.sh
+# Aeterna Sky Monitor. From the repo root: bash scripts/run_discovery_browser.sh
+# https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor
 # Docs: web/discovery-browser/README.md  UI: http://127.0.0.1:8080
 FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 WORKDIR /app

@@ -101,6 +101,7 @@ class DockerContract(unittest.TestCase):
         self.assertIn('progress.sqlite3', text)
         self.assertIn('COPYFILE_DISABLE', text)
         self.assertIn('web/discovery-browser', text)
+        self.assertIn('aeterna-sky-monitor', text)
         self.assertIn('readonly', text)
         self.assertNotIn('--restart', text)
         self.assertRegex(text, r'--cpus[ =]1\.5')

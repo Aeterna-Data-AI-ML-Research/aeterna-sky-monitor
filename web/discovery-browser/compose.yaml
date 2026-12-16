@@ -1,7 +1,8 @@
 # Prefer scripts/run_discovery_browser.sh on macOS volumes (avoids xattr on ._* files).
 services:
   browser:
-    image: roman-discovery-browser
+    image: aeterna-sky-monitor
+    container_name: aeterna-sky-monitor
     build: .
     ports:
       - "127.0.0.1:8080:8080"

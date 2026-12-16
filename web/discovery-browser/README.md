@@ -1,6 +1,8 @@
-# Discovery browser
+# Aeterna Sky Monitor
 
-Read-only web UI over the local Roman LMC discovery ledger: `progress.sqlite3`, screening JSON, light curves, and native stamps.
+Local dashboard for [Aeterna Sky Monitor](https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor).
+
+Read-only web UI over the discovery ledger: `progress.sqlite3`, screening JSON, light curves, and native stamps.
 
 ## Start
 
@@ -34,14 +36,14 @@ This does not download MAST exposures or re-run discovery.
 
 ```sh
 cd web/discovery-browser
-docker build -t roman-discovery-browser .
+docker build -t aeterna-sky-monitor .
 docker run --rm --read-only --tmpfs /tmp --cpus 1.5 --memory 1g --memory-swap 1g \
   -p 127.0.0.1:8080:8080 \
   -e ROMAN_DISCOVERY_ROOT=/data/discovery \
   -e ROMAN_VERIFICATION_ROOT=/data/verification \
   --mount "type=bind,src=$(cd ../.. && pwd)/tmp/roman-lmc-discovery,dst=/data/discovery,readonly" \
   --mount "type=bind,src=$(cd ../.. && pwd)/tmp/roman-verification,dst=/data/verification,readonly" \
-  roman-discovery-browser
+  aeterna-sky-monitor
 ```
 
 On a macOS volume where `docker build .` fails with `failed to xattr …/._*`, use the root launcher instead of a directory build.

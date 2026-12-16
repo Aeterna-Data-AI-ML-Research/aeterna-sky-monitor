@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Roman discovery dashboard</title>
+  <title>Aeterna Sky Monitor</title>
   <style>
     :root {
       color-scheme: dark;
@@ -35,6 +35,8 @@
       border-bottom: 1px solid var(--line);
     }
     header h1 { margin: 0; font-size: 1.15rem; font-weight: 500; }
+    header h1 a { color: inherit; text-decoration: none; }
+    header h1 a:hover { color: var(--sea); }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .chip, select, input[type="datetime-local"] {
       border: 1px solid var(--line);
@@ -88,7 +90,7 @@
 </head>
 <body>
   <header>
-    <h1>Roman discovery dashboard</h1>
+    <h1><a href="https://github.com/Aeterna-Data-AI-ML-Research/aeterna-sky-monitor">Aeterna Sky Monitor</a></h1>
     <div class="filters">
       <span class="empty">Time</span>
       <button type="button" class="chip" data-preset="24h">24h</button>

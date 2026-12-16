@@ -1,4 +1,4 @@
-"""Read-only discovery browser against a fixture ledger."""
+"""Read-only Aeterna Sky Monitor against a fixture ledger."""
 import csv
 import json
 import os
