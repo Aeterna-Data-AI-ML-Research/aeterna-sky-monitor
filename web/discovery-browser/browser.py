@@ -1,0 +1,391 @@
+"""Read-only discovery ledger, screening, curves, and stamps."""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import re
+import sqlite3
+from contextlib import contextmanager
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+TABLES = (
+    "runs",
+    "events",
+    "sources",
+    "scores",
+    "injections",
+    "dispositions",
+    "possible_leads_needs_data",
+    "receipts",
+)
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
+
+
+def roots():
+    discovery = Path(os.environ.get("ROMAN_DISCOVERY_ROOT", "/data/discovery"))
+    verification = Path(os.environ.get("ROMAN_VERIFICATION_ROOT", "/data/verification"))
+    return discovery, verification
+
+
+def require_id(value):
+    text = str(value or "")
+    if not ID_RE.fullmatch(text):
+        raise ValueError("Invalid star id")
+    return text
+
+
+def split_id(candidate_id):
+    candidate_id = require_id(candidate_id)
+    patch, sep, source = candidate_id.rpartition("-")
+    if not sep or not source.isdigit():
+        raise ValueError("Star id must be patch-source")
+    return patch, int(source)
+
+
+def sqlite_path():
+    return roots()[0] / "progress.sqlite3"
+
+
+@contextmanager
+def connect():
+    path = sqlite_path()
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing {path}")
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def like_pattern(query):
+    return "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+def latest_json(name):
+    _, verification = roots()
+    matches = sorted(verification.glob(f"*/{name}"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return matches[0] if matches else None
+
+
+def load_json(path):
+    return json.loads(Path(path).read_text())
+
+
+@lru_cache(maxsize=1)
+def _vetting(mtime, path):
+    return load_json(path)
+
+
+def vetting_by_id():
+    path = roots()[0] / "candidate_vetting.json"
+    if not path.is_file():
+        return {}
+    data = _vetting(path.stat().st_mtime, str(path))
+    return {f"{row['patch']}-{row['source']}": row for row in data.get("candidates", [])}
+
+
+def candidate_rows():
+    path = roots()[0] / "candidate_summary.csv"
+    if not path.is_file():
+        return []
+    with path.open() as handle:
+        return list(csv.DictReader(handle))
+
+
+def screening_doc():
+    path = latest_json("screening.json")
+    if path is None:
+        return None
+    doc = load_json(path)
+    doc["screening_path"] = str(path)
+    return doc
+
+
+def producer_by_id():
+    path = latest_json("producer_summary.json")
+    if path is None:
+        return {}
+    rows = load_json(path)
+    return {row["candidate_id"]: row for row in rows if "candidate_id" in row}
+
+
+def scoreboard():
+    doc = screening_doc() or {}
+    confirmed = doc.get("confirmed") or []
+    real = doc.get("real_leads") or []
+    rejected = doc.get("rejected_groups") or []
+    return dict(
+        title_field=doc.get("title_field") or "Roman WFI LMC discovery",
+        scanned=int(doc.get("scanned") or 0),
+        confirmed=len(confirmed),
+        real_leads=len(real),
+        rejected=sum(g.get("count", 0) for g in rejected),
+        parked=int(doc.get("parked") or 0),
+        confirmed_ids=[row.get("candidate_id") for row in confirmed],
+        real_lead_ids=[row.get("candidate_id") for row in real],
+        rejected_groups=rejected,
+        sqlite=str(sqlite_path()),
+        screening_path=doc.get("screening_path"),
+    )
+
+
+def parked_rows():
+    with connect() as db:
+        db.row_factory = sqlite3.Row
+        return [dict(row) for row in db.execute(
+            "SELECT lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc "
+            "FROM possible_leads_needs_data ORDER BY visits_available DESC, lead_id"
+        )]
+
+
+def receipt_for(candidate_id):
+    with connect() as db:
+        db.row_factory = sqlite3.Row
+        row = db.execute(
+            "SELECT lead_id, run_id, receipt_path FROM receipts WHERE lead_id=? "
+            "ORDER BY run_id DESC LIMIT 1",
+            (candidate_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def curve_path(candidate_id):
+    patch, source = split_id(candidate_id)
+    path = roots()[0] / "candidate_light_curves" / f"{patch}_{source}.csv"
+    if not path.is_file():
+        return None
+    return path
+
+
+def stamp_path(candidate_id):
+    patch, source = split_id(candidate_id)
+    path = roots()[0] / "candidate_native_stamps" / f"{patch}_{source}.npz"
+    if not path.is_file():
+        return None
+    return path
+
+
+def curve_points(candidate_id, limit=400):
+    path = curve_path(candidate_id)
+    if path is None:
+        return []
+    points = []
+    fluxes = []
+    with path.open() as handle:
+        for row in csv.DictReader(handle):
+            flux, err = row.get("flux"), row.get("error")
+            if flux in {None, "", "nan"} or err in {None, "", "nan"}:
+                continue
+            y = float(flux)
+            if not np.isfinite(y):
+                continue
+            points.append(dict(
+                visit=row.get("visit"),
+                t=float(row["utc_epoch_seconds"]),
+                y=y,
+                e=float(err),
+            ))
+            fluxes.append(y)
+            if len(points) >= limit:
+                break
+    if fluxes:
+        med = float(np.median(fluxes))
+        peak = (max(fluxes) - min(fluxes)) / med * 100 if med else None
+    else:
+        peak = None
+    return dict(points=points, peak_to_peak_pct=peak, n=len(points))
+
+
+def stamp_frame(candidate_id):
+    path = stamp_path(candidate_id)
+    if path is None:
+        return None
+    with np.load(path) as bundle:
+        cube = np.asarray(bundle["background_subtracted_rate"], dtype=float)
+        visits = bundle["visit"].tolist()
+    frame = np.nanmedian(cube, axis=0)
+    finite = frame[np.isfinite(frame)]
+    if finite.size:
+        lo, hi = (float(v) for v in np.percentile(finite, [5, 95]))
+    else:
+        lo, hi = 0.0, 1.0
+    return dict(
+        visits=visits,
+        width=int(frame.shape[1]),
+        height=int(frame.shape[0]),
+        vmin=lo,
+        vmax=hi if hi > lo else lo + 1,
+        pixels=[[None if not np.isfinite(v) else float(v) for v in row] for row in frame],
+    )
+
+
+def catalog_summary(candidate):
+    catalogs = (candidate or {}).get("catalogs") or {}
+    matches = catalogs.get("matches") or []
+    known = [
+        m for m in matches
+        if m.get("variable_catalog") and float(m.get("separation_arcsec") or 99) <= 2.0
+    ]
+    coverage = catalogs.get("coverage") or {}
+    return dict(
+        queried=[name for name, status in coverage.items() if status == "queried"],
+        known_variables=known,
+        matches=matches,
+        uncataloged=len(known) == 0,
+    )
+
+
+def star_record(candidate_id):
+    candidate_id = require_id(candidate_id)
+    vetting = vetting_by_id().get(candidate_id) or {}
+    summary = next(
+        (row for row in candidate_rows()
+         if f"{row['patch']}-{row['source']}" == candidate_id),
+        {},
+    )
+    produced = producer_by_id().get(candidate_id) or {}
+    parked = next((row for row in parked_rows() if row["lead_id"] == candidate_id), None)
+    curve = curve_points(candidate_id)
+    return dict(
+        candidate_id=candidate_id,
+        patch=vetting.get("patch") or summary.get("patch") or produced.get("patch"),
+        source=vetting.get("source") or summary.get("source"),
+        ra_deg=vetting.get("ra_deg") or produced.get("ra_deg"),
+        dec_deg=vetting.get("dec_deg") or produced.get("dec_deg"),
+        period_hours=vetting.get("period_hours") or produced.get("period_hours"),
+        score=vetting.get("score") or (float(summary["score"]) if summary.get("score") else None),
+        disposition=summary.get("disposition") or vetting.get("disposition"),
+        bucket=produced.get("bucket") or ("parked" if parked else None),
+        why=produced.get("why"),
+        amplitude_pct=produced.get("amplitude_pct") or curve.get("peak_to_peak_pct"),
+        pixel=produced.get("pixel") or vetting.get("centroid"),
+        catalog=catalog_summary(vetting),
+        parked=parked,
+        receipt=receipt_for(candidate_id),
+        has_curve=curve_path(candidate_id) is not None,
+        has_stamp=stamp_path(candidate_id) is not None,
+        curve=curve,
+        stamp=stamp_frame(candidate_id) if stamp_path(candidate_id) else None,
+    )
+
+
+def search(query="", bucket="", limit=80):
+    query = (query or "").strip()
+    bucket = (bucket or "").strip().lower()
+    limit = max(1, min(int(limit), 200))
+    board = scoreboard()
+    produced = producer_by_id()
+    parked = {row["lead_id"]: row for row in parked_rows()}
+    hits = []
+
+    def matches_query(text):
+        if not query:
+            return True
+        return query.lower() in text.lower()
+
+    if bucket in {"", "screened", "parked", "rejected", "confirmed", "leads"}:
+        for candidate_id, row in produced.items():
+            status = row.get("bucket") or ""
+            if bucket == "parked" and status != "parked":
+                continue
+            if bucket == "rejected" and status != "rejected":
+                continue
+            if bucket == "confirmed" and candidate_id not in board["confirmed_ids"]:
+                continue
+            if bucket == "leads" and candidate_id not in board["real_lead_ids"]:
+                continue
+            blob = " ".join(str(v) for v in (candidate_id, row.get("patch"), row.get("why"), row.get("period_hours")))
+            if not matches_query(blob):
+                continue
+            hits.append(dict(
+                candidate_id=candidate_id,
+                kind="screened",
+                bucket=status,
+                period_hours=row.get("period_hours"),
+                why=row.get("why"),
+                visits_available=(parked.get(candidate_id) or {}).get("visits_available"),
+            ))
+        if bucket == "parked":
+            for lead_id, row in parked.items():
+                if lead_id in produced:
+                    continue
+                if matches_query(lead_id):
+                    hits.append(dict(
+                        candidate_id=lead_id, kind="parked", bucket="parked",
+                        visits_available=row["visits_available"], visits_needed=row["visits_needed"],
+                    ))
+
+    if bucket in {"", "candidates"} and len(hits) < limit:
+        for row in candidate_rows():
+            candidate_id = f"{row['patch']}-{row['source']}"
+            blob = " ".join((candidate_id, row.get("disposition") or "", row.get("score") or ""))
+            if not matches_query(blob):
+                continue
+            hits.append(dict(
+                candidate_id=candidate_id,
+                kind="candidate",
+                disposition=row.get("disposition"),
+                score=float(row["score"]) if row.get("score") else None,
+            ))
+
+    if bucket in {"", "sources"} and query and len(hits) < limit:
+        pattern = like_pattern(query)
+        with connect() as db:
+            rows = db.execute(
+                "SELECT patch, source, ra, dec, snr, eligibility FROM sources "
+                "WHERE patch || '-' || CAST(source AS TEXT) LIKE ? ESCAPE '\\' "
+                "OR CAST(source AS TEXT) LIKE ? ESCAPE '\\' "
+                "LIMIT ?",
+                (pattern, pattern, limit),
+            ).fetchall()
+        for patch, source, ra, dec, snr, eligibility in rows:
+            hits.append(dict(
+                candidate_id=f"{patch}-{source}",
+                kind="source",
+                ra_deg=ra,
+                dec_deg=dec,
+                snr=snr,
+                eligibility=eligibility,
+            ))
+
+    # de-duplicate, keep first
+    seen = set()
+    unique = []
+    for row in hits:
+        key = row["candidate_id"]
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(row)
+        if len(unique) >= limit:
+            break
+    return unique
+
+
+def table_rows(name, limit=50, offset=0, query=""):
+    if name not in TABLES:
+        raise ValueError("Unknown table")
+    limit = max(1, min(int(limit), 200))
+    offset = max(0, int(offset))
+    with connect() as db:
+        db.row_factory = sqlite3.Row
+        total = db.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
+        columns = [row[1] for row in db.execute(f"PRAGMA table_info({name})")]
+        sql = f"SELECT * FROM {name}"
+        params = []
+        if query:
+            clauses = [f"CAST({col} AS TEXT) LIKE ? ESCAPE '\\'" for col in columns]
+            sql += " WHERE " + " OR ".join(clauses)
+            params.extend([like_pattern(query)] * len(columns))
+            total = db.execute(
+                f"SELECT COUNT(*) FROM {name} WHERE " + " OR ".join(clauses), params
+            ).fetchone()[0]
+        sql += " LIMIT ? OFFSET ?"
+        params.extend([limit, offset])
+        rows = [dict(row) for row in db.execute(sql, params)]
+    return dict(table=name, columns=columns, total=total, offset=offset, rows=rows)

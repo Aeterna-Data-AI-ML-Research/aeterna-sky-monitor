@@ -1,0 +1,15 @@
+# Prefer scripts/run_discovery_browser.sh on macOS volumes (avoids xattr on ._* files).
+services:
+  browser:
+    image: roman-discovery-browser
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ../../tmp/roman-lmc-discovery:/data/discovery:ro
+      - ../../tmp/roman-verification:/data/verification:ro
+    environment:
+      ROMAN_DISCOVERY_ROOT: /data/discovery
+      ROMAN_VERIFICATION_ROOT: /data/verification
+    cpus: 1.5
+    mem_limit: 1g
