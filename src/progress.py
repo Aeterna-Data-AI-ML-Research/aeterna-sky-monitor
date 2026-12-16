@@ -29,6 +29,17 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_by_run ON events (run_id, id);
 """
 
+PARK_SCHEMA = """
+CREATE TABLE IF NOT EXISTS possible_leads_needs_data (
+    lead_id TEXT PRIMARY KEY,
+    ra_deg REAL NOT NULL,
+    dec_deg REAL NOT NULL,
+    visits_available INTEGER NOT NULL,
+    visits_needed INTEGER NOT NULL,
+    updated_utc TEXT NOT NULL
+);
+"""
+
 SHA256_HEX = re.compile(r'^[a-f0-9]{64}$')
 MD5_HEX = re.compile(r'^[a-f0-9]{32}$')
 SQLITE_SIDECARS = ('-wal', '-shm', '-journal')

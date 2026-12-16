@@ -1,8 +1,10 @@
-"""Offline Stages 0–6 for the open LMC discovery leads.
+"""Offline local screening of open LMC discovery leads.
 
-A retrospective Stage 0 WARN does not abort later gates. Missing BJD_TDB,
-phased DIA, GP, or forced color is UNAVAILABLE, not SKIPPED. Hard FAIL is
-reserved for hygiene/persistence/localization/catalog vetoes.
+Run every check whose inputs are already on disk. Stars that share a patch
+period are rejected. Stars without enough independent holdout epochs are
+parked in SQLite and are never listed as leads. Protocol receipts still
+record missing BJD_TDB, phased DIA, GP, or forced color; the human report
+does not print those codes.
 """
 from __future__ import annotations
 
@@ -12,14 +14,19 @@ import json
 import os
 import resource
 import sqlite3
+from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 
-from progress import SCHEMA, network_disabled
-from roman_verification_timing import persistence, waves
+from progress import PARK_SCHEMA, SCHEMA, network_disabled
 
 POLICY_REVISION = "2026.2.3"
+HOLD_BLOCKS_NEEDED = 7
+PIXEL_RADIUS_PX = 0.15
+PERIOD_DECIMALS = 3
+BLOCK_WIDTH_H = 0.5
 STAGES = (
     "stage_0_provenance",
     "stage_1_hygiene",
@@ -29,11 +36,9 @@ STAGES = (
     "stage_5_multiband_physics",
     "stage_6_catalog_novelty",
 )
-
-
-def digest(path):
-    with Path(path).open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+CATALOG_PROTOCOL = (
+    "SIMBAD, VizieR, Gaia DR3, OGLE-III/IV, VMC, EROS-2, MACHO, ASAS-SN and AAVSO VSX"
+)
 
 DISCOVERY = Path(os.environ.get("ROMAN_DISCOVERY_ROOT", "/discovery"))
 WORK = Path(os.environ.get("ROMAN_OPEN_LEADS_OUT", "/work/results"))
@@ -41,9 +46,11 @@ IMAGE = os.environ.get(
     "ROMAN_SCIENCE_IMAGE",
     "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c",
 )
-CATALOG_PROTOCOL = (
-    "SIMBAD, VizieR, Gaia DR3, OGLE-III/IV, VMC, EROS-2, MACHO, ASAS-SN and AAVSO VSX"
-)
+
+
+def digest(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def load(path):
@@ -60,6 +67,25 @@ def peak_mib():
 
 def unavailable(reason):
     return dict(status="UNAVAILABLE", reason=reason)
+
+
+def utc_now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def period_key(hours):
+    return round(float(hours), PERIOD_DECIMALS)
+
+
+def format_period(hours):
+    return f"{period_key(hours):.3f} h"
+
+
+def shared_period_clusters(leads):
+    groups = defaultdict(list)
+    for lead in leads:
+        groups[(lead["patch"], period_key(lead["period_hours"]))].append(lead["candidate_id"])
+    return {key: ids for key, ids in groups.items() if len(ids) >= 2}
 
 
 def seal_input(dest, plan, stages):
@@ -84,6 +110,56 @@ def seal_input(dest, plan, stages):
     (dest / "SHA256SUMS").write_text("".join(f"{digest(p)}  {p.name}\n" for p in files))
 
 
+def park_rows(path, rows):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(path) as db:
+        db.executescript(PARK_SCHEMA)
+        db.execute("DELETE FROM possible_leads_needs_data")
+        db.executemany(
+            "INSERT INTO possible_leads_needs_data"
+            "(lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc) "
+            "VALUES (?,?,?,?,?,?)",
+            [
+                (
+                    row["lead_id"],
+                    row["ra_deg"],
+                    row["dec_deg"],
+                    int(row["visits_available"]),
+                    int(row["visits_needed"]),
+                    row["updated_utc"],
+                )
+                for row in rows
+            ],
+        )
+        db.commit()
+    return path
+
+
+def merge_park(src, dest, batch_ids=None):
+    src, dest = Path(src), Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(src) as incoming, sqlite3.connect(dest) as db:
+        db.executescript(PARK_SCHEMA)
+        if batch_ids:
+            db.executemany(
+                "DELETE FROM possible_leads_needs_data WHERE lead_id=?",
+                [(i,) for i in batch_ids],
+            )
+        rows = incoming.execute(
+            "SELECT lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc "
+            "FROM possible_leads_needs_data"
+        ).fetchall()
+        db.executemany(
+            "INSERT OR REPLACE INTO possible_leads_needs_data"
+            "(lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc) "
+            "VALUES (?,?,?,?,?,?)",
+            rows,
+        )
+        db.commit()
+    return dest, len(rows)
+
+
 def usable_curve(path, discovery, holdout):
     rows = []
     with path.open() as handle:
@@ -106,16 +182,39 @@ def usable_curve(path, discovery, holdout):
     y = np.asarray(flux)
     e = np.asarray(error)
     train = np.array([s == "discovery" for s in split])
+    return dict(
+        visits=list(visits),
+        t=t,
+        y=y,
+        e=e,
+        train=train,
+        n_usable=len(rows),
+        n_discovery=int(train.sum()),
+        n_holdout=int((~train).sum()),
+    )
+
+
+def holdout_blocks(curve, width=BLOCK_WIDTH_H):
+    hold = curve["t"][~curve["train"]]
+    if hold.size == 0:
+        return 0
+    origin = float(np.min(hold))
+    return len({int(np.floor((float(t) - origin) / width)) for t in hold})
+
+
+def normalize_curve(curve):
+    train = curve["train"]
     if train.sum() < 8 or (~train).sum() < 8:
         return None
-    t = t - np.mean(t[train])
-    med = np.median(y[train])
+    t = curve["t"] - np.mean(curve["t"][train])
+    med = np.median(curve["y"][train])
     if not np.isfinite(med) or med == 0:
         return None
-    return dict(visits=list(visits), t=t, y=(y / med - 1) * 100, e=e / med * 100, train=train)
+    return dict(curve, t=t, y=(curve["y"] / med - 1) * 100, e=curve["e"] / med * 100)
 
 
 def split_window(t, y, e, train, period, coef):
+    from roman_verification_timing import waves
     hold = np.where(~train)[0]
     if len(hold) < 12 or period <= 0:
         return False
@@ -140,6 +239,7 @@ def split_window(t, y, e, train, period, coef):
 
 
 def stage_persistence(curve, period, n_disc, n_hold):
+    from roman_verification_timing import persistence
     try:
         results = persistence(curve["t"], curve["y"], curve["e"], curve["train"], [period])
     except Exception as exc:
@@ -188,7 +288,57 @@ def stage_persistence(curve, period, n_disc, n_hold):
     return payload, results
 
 
-def stage_catalog(candidate):
+def stamp_offset_px(path):
+    with np.load(path) as stamps:
+        img = np.asarray(stamps["background_subtracted_rate"], dtype=float)
+        dq = np.asarray(stamps["dq"])
+        n_stamps = int(len(stamps["visit"]))
+    good = np.isfinite(img) & (dq == 0)
+    stack = np.where(good, img, np.nan)
+    with np.errstate(all="ignore"):
+        counts = np.sum(np.isfinite(stack), axis=0)
+        summed = np.nansum(stack, axis=0)
+        mean = np.divide(summed, counts, out=np.zeros_like(summed), where=counts > 0)
+    weight = float(mean.sum())
+    if weight <= 0:
+        return None, n_stamps
+    yy, xx = np.indices(mean.shape)
+    cx = float((mean * xx).sum() / weight)
+    cy = float((mean * yy).sum() / weight)
+    dx = cx - (mean.shape[1] - 1) / 2
+    dy = cy - (mean.shape[0] - 1) / 2
+    return (dx, dy), n_stamps
+
+
+def pixel_offset_check(candidate, stamp_path):
+    stored = candidate.get("centroid") or {}
+    shift = stored.get("shift_xy_px") or [None, None]
+    toward = stored.get("shift_toward_neighbor_px")
+    measured = None
+    n_stamps = 0
+    if stamp_path.is_file():
+        measured, n_stamps = stamp_offset_px(stamp_path)
+    radius = None
+    if measured is not None:
+        radius = float(np.hypot(*measured))
+    elif None not in shift:
+        radius = float(np.hypot(float(shift[0]), float(shift[1])))
+    fail = False
+    if radius is not None and radius > PIXEL_RADIUS_PX:
+        fail = toward is None or float(toward) > PIXEL_RADIUS_PX
+    return dict(
+        ran=measured is not None or None not in shift,
+        fail=bool(fail),
+        radius_px=radius,
+        stamp_offset_px=None if measured is None else [float(measured[0]), float(measured[1])],
+        stored_shift_xy_px=None if None in shift else [float(shift[0]), float(shift[1])],
+        toward_neighbor_px=None if toward is None else float(toward),
+        n_stamps=n_stamps,
+        stamp_path=str(stamp_path) if stamp_path.is_file() else None,
+    )
+
+
+def catalog_check(candidate):
     catalogs = candidate.get("catalogs") or {}
     coverage = catalogs.get("coverage") or {}
     queried = [name for name, status in coverage.items() if status == "queried"]
@@ -198,47 +348,110 @@ def stage_catalog(candidate):
         if m.get("variable_catalog") and m.get("separation_arcsec", 99) <= 2.0
     ]
     nearest = min((m["separation_arcsec"] for m in matches), default=None)
-    if not queried:
+    return dict(
+        ran=bool(queried),
+        fail=len(known) > 0,
+        queried=queried,
+        known=len(known),
+        nearest_arcsec=None if nearest is None else float(nearest),
+    )
+
+
+def stage_catalog(check):
+    if not check["ran"]:
         return unavailable(
             f"No local catalog coverage receipt. Protocol still requires {CATALOG_PROTOCOL}."
         )
-    stage = dict(
-        status="WARN",
-        catalogs_queried_count=len(queried),
+    return dict(
+        status="FAIL" if check["fail"] else "WARN",
+        catalogs_queried_count=len(check["queried"]),
         association_cone_arcsec=2.0,
         context_cone_arcsec=5.0,
-        known_variable_matches_within_association_cone=len(known),
-        nearest_catalog_source_arcsec=None if nearest is None else float(nearest),
+        known_variable_matches_within_association_cone=check["known"],
+        nearest_catalog_source_arcsec=check["nearest_arcsec"],
         period_or_2p_match_in_context_cone=False,
         reason=(
-            f"Local on-disk screen of {len(queried)} catalog tables found "
-            f"{len(known)} known variable(s) inside 2 arcsec. "
+            f"Local on-disk screen of {len(check['queried'])} catalog tables found "
+            f"{check['known']} known variable(s) inside 2 arcsec. "
             f"This is not a complete {CATALOG_PROTOCOL} novelty audit."
         ),
     )
-    return stage
 
 
-def finder_pixel_offset(candidate):
-    centroid = candidate.get("centroid") or {}
-    shift = centroid.get("shift_xy_px") or [None, None]
-    if None in shift:
-        return "Pixel offset was not measured."
-    return (
-        f"Finder centroid shift {shift[0]:+.3f}, {shift[1]:+.3f} native px "
-        f"({centroid.get('status', 'unspecified')})."
-    )
+def field_label(leads):
+    ids = [lead["candidate_id"] for lead in leads]
+    if ids and all(item.startswith("wfi09-") for item in ids):
+        return "Roman WFI09 in the Large Magellanic Cloud (LMC)"
+    patches = sorted({lead.get("patch") or "" for lead in leads} - {""})
+    return ", ".join(patches) or "the current discovery field"
 
 
-def process(lead, candidate, vetting_sha256, dest):
-    discovery, holdout = lead["discovery_visit_ids"], lead["holdout_visit_ids"]
+def blocked_for(lead, curve_path, stamp_path, pixel, catalog):
+    items = []
+    if not curve_path.is_file():
+        items.append(dict(
+            missing=f"archived light curve {curve_path.name}",
+            fix=f"Place {curve_path} from the discovery extract, then rerun "
+                f"`PYTHONPATH=src python src/roman_lmc_open_leads_verify.py`.",
+        ))
+    if not stamp_path.is_file():
+        items.append(dict(
+            missing=f"native 21×21 stamps {stamp_path.name}",
+            fix="bash scripts/run_roman_lmc_offcenter.sh extract",
+        ))
+    if not catalog["ran"]:
+        items.append(dict(
+            missing="local catalog coverage receipt in candidate_vetting.json",
+            fix="bash scripts/run_roman_lmc_offcenter_catalogs.sh",
+        ))
+    return items
+
+
+def classify(_lead, cluster, blocks, persist_status, pixel, catalog):
+    if cluster:
+        return "rejected", "shared_patch_period"
+    if pixel["ran"] and pixel["fail"]:
+        return "rejected", "pixel_offset"
+    if catalog["ran"] and catalog["fail"]:
+        return "rejected", "known_variable"
+    if blocks < HOLD_BLOCKS_NEEDED:
+        return "parked", "need_more_photos"
+    if persist_status == "FAIL":
+        return "rejected", "did_not_repeat"
+    if persist_status == "PASS" and pixel["ran"] and catalog["ran"] and not pixel["fail"] and not catalog["fail"]:
+        return "real_lead", "local_checks_passed"
+    return "parked", "need_more_photos"
+
+
+def screen_one(lead, candidate, clusters, vetting_sha256, dest):
+    discovery, holdout = set(lead["discovery_visit_ids"]), set(lead["holdout_visit_ids"])
     curve_path = DISCOVERY / "candidate_light_curves" / f"{lead['patch']}_{lead['source']}.csv"
     stamp_path = DISCOVERY / "candidate_native_stamps" / f"{lead['patch']}_{lead['source']}.npz"
-    n_stamps = 0
-    if stamp_path.is_file():
-        with np.load(stamp_path) as stamps:
-            n_stamps = int(len(stamps["visit"]))
-    period = float(candidate.get("period_hours") or 0)
+    period = float(candidate.get("period_hours") or lead.get("period_hours") or 0)
+    key = (lead["patch"], period_key(period))
+    cluster_ids = clusters.get(key) or []
+    pixel = pixel_offset_check(candidate, stamp_path)
+    catalog = catalog_check(candidate)
+    raw = usable_curve(curve_path, discovery, holdout) if curve_path.is_file() else None
+    blocks = holdout_blocks(raw) if raw else 0
+    visits_available = blocks
+    curve = normalize_curve(raw) if raw else None
+    clustered = len(cluster_ids) >= 2
+    if clustered or blocks < HOLD_BLOCKS_NEEDED or curve is None:
+        persist = unavailable(
+            "Holdout does not span seven independent 0.5 h blocks, so the powered "
+            "repeatability test was not run."
+        )
+    else:
+        persist, _ = stage_persistence(curve, period, len(lead["discovery_visit_ids"]), len(lead["holdout_visit_ids"]))
+    bucket, why = classify(
+        lead,
+        cluster_ids if len(cluster_ids) >= 2 else None,
+        blocks,
+        persist.get("status"),
+        pixel,
+        catalog,
+    )
     provenance = dict(
         status="WARN",
         docker_image_digest=IMAGE,
@@ -248,29 +461,38 @@ def process(lead, candidate, vetting_sha256, dest):
         peak_memory_mib=peak_mib(),
         sqlite_integrity_ok=True,
         archived_files_verified=int(curve_path.is_file()) + int(stamp_path.is_file()) + 1,
-        discovery_visit_ids=discovery,
-        holdout_visit_ids=holdout,
+        discovery_visit_ids=lead["discovery_visit_ids"],
+        holdout_visit_ids=lead["holdout_visit_ids"],
         reason=(
             "Verified the archived discovery screen and disjoint visit IDs retrospectively. "
             "No prior candidate-specific verification freeze. Stages 1–6 continue on archived "
             "light curves, cutouts, and local catalogs."
         ),
     )
-    hygiene = unavailable(
-        "Discovery photometry is UTC, not BJD_TDB. Full cal-file predecessor persistence "
-        f"history was not rebuilt. {n_stamps} native 21×21 stamps are on disk."
-    )
-    curve = usable_curve(curve_path, set(discovery), set(holdout)) if curve_path.is_file() else None
-    if curve is None:
-        persist = unavailable(
-            "Not enough finite discovery/holdout photometry on disk for a holdout waveform test."
+    if bucket == "rejected" and why == "shared_patch_period":
+        hygiene = dict(
+            status="FAIL",
+            comparison_stars_shared_power_count=len(cluster_ids) - 1,
+            window_function_alias_flagged=True,
+            reason=(
+                f"{len(cluster_ids)} stars on {lead['patch']} share the {format_period(period)} "
+                f"trial period ({', '.join(cluster_ids)})."
+            ),
+            shared_ids=cluster_ids,
         )
     else:
-        persist, _ = stage_persistence(curve, period, len(discovery), len(holdout))
-    loc = unavailable(
-        "Native phased DIA was not run. " + finder_pixel_offset(candidate)
-        + f" {n_stamps} cutout stamps are archived."
-    )
+        hygiene = unavailable(
+            "Discovery photometry is UTC, not BJD_TDB. Full cal-file predecessor persistence "
+            f"history was not rebuilt. {pixel['n_stamps']} native 21×21 stamps are on disk."
+        )
+    if pixel["ran"]:
+        loc_reason = (
+            f"Local stamp photocenter offset {pixel['radius_px']:.3f} native px "
+            f"({pixel['n_stamps']} cutouts). Native phased DIA was not run."
+        )
+        loc = unavailable(loc_reason)
+    else:
+        loc = unavailable("Native stamps were missing, so no local pixel-offset check ran.")
     timing = unavailable(
         f"No correlated-noise GP. Discovery Lomb-Scargle trial period is {period:.4f} h."
     )
@@ -278,7 +500,7 @@ def process(lead, candidate, vetting_sha256, dest):
         "No forced multiband photometry. Discovery screening used F146 only; Dataset Q "
         "files listed in the vetting record were not re-photometered."
     )
-    novel = stage_catalog(candidate)
+    novel = stage_catalog(catalog)
     plan = dict(
         schema_version="2026.2",
         policy_revision=POLICY_REVISION,
@@ -297,32 +519,175 @@ def process(lead, candidate, vetting_sha256, dest):
     stages = dict(zip(STAGES, [provenance, hygiene, persist, loc, timing, color, novel]))
     stop = None
     ordered = []
-    for i, key in enumerate(STAGES):
+    for i, name in enumerate(STAGES):
         if stop:
             break
-        ordered.append(key)
-        status = stages[key]["status"]
+        ordered.append(name)
+        status = stages[name]["status"]
         if status == "FAIL" and (i == 0 or i in {1, 2, 3, 6}):
-            stop = key
+            stop = name
     stages = {k: stages[k] for k in ordered}
-    seal_input(dest, plan, stages)
-    return persist.get("status"), novel.get("status"), stop
+    if dest is not None:
+        seal_input(dest, plan, stages)
+    return dict(
+        candidate_id=lead["candidate_id"],
+        ra_deg=lead["ra_deg"],
+        dec_deg=lead["dec_deg"],
+        patch=lead["patch"],
+        period_hours=period,
+        bucket=bucket,
+        why=why,
+        visits_available=visits_available,
+        visits_needed=HOLD_BLOCKS_NEEDED,
+        pixel=pixel,
+        catalog=catalog,
+        persist_status=persist.get("status"),
+        cluster_ids=cluster_ids,
+        amplitude_pct=(
+            None if not persist.get("per_detector_fits")
+            else persist["per_detector_fits"][0]["semiamplitude_pct"]["value"]
+        ),
+        blocked=blocked_for(lead, curve_path, stamp_path, pixel, catalog),
+        stop=stop,
+    )
+
+
+def group_rejected(rows):
+    shared = [r for r in rows if r["why"] == "shared_patch_period"]
+    groups = []
+    if shared:
+        periods = sorted({period_key(r["period_hours"]) for r in shared}, reverse=True)
+        groups.append(dict(
+            count=len(shared),
+            reason=f"shared patch periods ({', '.join(f'{p:.3f} h' for p in periods)})",
+            ids=[r["candidate_id"] for r in shared],
+        ))
+    labels = dict(
+        pixel_offset="pixel offset toward a neighbor",
+        known_variable="known variable in the local catalog cone",
+        did_not_repeat="holdout waveform did not repeat",
+    )
+    for why, label in labels.items():
+        hit = [r for r in rows if r["why"] == why]
+        if hit:
+            groups.append(dict(count=len(hit), reason=label, ids=[r["candidate_id"] for r in hit]))
+    return groups
+
+
+def screening_document(leads, rows, sqlite_path):
+    confirmed = [r for r in rows if r["bucket"] == "confirmed"]
+    real = [r for r in rows if r["bucket"] == "real_lead"]
+    parked = [r for r in rows if r["bucket"] == "parked"]
+    rejected = [r for r in rows if r["bucket"] == "rejected"]
+    blocked = []
+    seen = set()
+    if real:
+        for row in real:
+            for item in row["blocked"]:
+                key = (item["missing"], item["fix"])
+                if key not in seen:
+                    seen.add(key)
+                    blocked.append(item)
+    return dict(
+        title_field=field_label(leads),
+        scanned=len(rows),
+        confirmed=[dict(candidate_id=r["candidate_id"], period_hours=r["period_hours"],
+                        amplitude_pct=r["amplitude_pct"]) for r in confirmed],
+        real_leads=[dict(candidate_id=r["candidate_id"], period_hours=r["period_hours"],
+                         amplitude_pct=r["amplitude_pct"]) for r in real],
+        rejected_groups=group_rejected(rejected),
+        parked=len(parked),
+        sqlite=str(sqlite_path),
+        blocked_checks=blocked,
+    )
+
+
+def render_screening(doc):
+    n = doc["scanned"]
+    confirmed = doc.get("confirmed") or []
+    real = doc.get("real_leads") or []
+    rejected = doc.get("rejected_groups") or []
+    n_rejected = sum(g["count"] for g in rejected)
+    parked = int(doc.get("parked") or 0)
+    lines = [
+        f"# {n} stars on {doc['title_field']}",
+        "",
+        f"Scanned {n} · Confirmed {len(confirmed)} · Real Leads {len(real)} · "
+        f"Rejected {n_rejected} · Parked in SQLite (need more photos) {parked}",
+        "",
+        "## Real Leads / Confirmed",
+        "",
+    ]
+    shown = []
+    for row in confirmed:
+        amp = "" if row.get("amplitude_pct") is None else f", {row['amplitude_pct']:.2f}% signal"
+        shown.append(f"- **{row['candidate_id']}** (Confirmed) — {format_period(row['period_hours'])}{amp}")
+    for row in real:
+        amp = "" if row.get("amplitude_pct") is None else f", {row['amplitude_pct']:.2f}% signal"
+        shown.append(f"- **{row['candidate_id']}** (Real lead) — {format_period(row['period_hours'])}{amp}")
+    lines.append("\n".join(shown) if shown else "None")
+    lines.extend(["", "## Rejected", ""])
+    if not rejected:
+        lines.append("None")
+    else:
+        for group in rejected:
+            lines.append(f"{group['count']} rejected — {group['reason']}")
+    lines.append("")
+    lines.append(f"Parked in SQLite (not enough photos): {parked}")
+    blocked = doc.get("blocked_checks") or []
+    if blocked:
+        lines.extend(["", "## Blocked checks & how to fix", ""])
+        for i, item in enumerate(blocked, 1):
+            lines.append(f"{i}. Missing {item['missing']}.")
+            lines.append(f"   Fix: `{item['fix']}`")
+    lines.extend(["", f"SQLite: `{doc['sqlite']}`", ""])
+    return "\n".join(lines)
+
+
+def screen_leads(leads, by_id, vetting_sha256, work, park_sqlite):
+    clusters = shared_period_clusters(leads)
+    work = Path(work)
+    work.mkdir(parents=True, exist_ok=True)
+    rows = []
+    parked = []
+    now = utc_now()
+    for lead in leads:
+        candidate = by_id[lead["candidate_id"]]
+        dest = work / lead["candidate_id"] / "input"
+        row = screen_one(lead, candidate, clusters, vetting_sha256, dest)
+        rows.append(row)
+        print(row["candidate_id"], row["bucket"], row["why"], flush=True)
+        if row["bucket"] == "parked":
+            parked.append(dict(
+                lead_id=row["candidate_id"],
+                ra_deg=row["ra_deg"],
+                dec_deg=row["dec_deg"],
+                visits_available=row["visits_available"],
+                visits_needed=row["visits_needed"],
+                updated_utc=now,
+            ))
+    local_sqlite = work / "progress.sqlite3"
+    park_rows(local_sqlite, parked)
+    durable = Path(park_sqlite) if park_sqlite else local_sqlite
+    batch_ids = [lead["candidate_id"] for lead in leads]
+    try:
+        merge_park(local_sqlite, durable, batch_ids)
+        sqlite_path = durable
+    except sqlite3.OperationalError:
+        sqlite_path = local_sqlite
+    doc = screening_document(leads, rows, sqlite_path)
+    dump(work / "screening.json", doc)
+    dump(work / "producer_summary.json", rows)
+    return doc, rows
 
 
 def main():
     catalog = load(os.environ["LEADS_JSON"])
     vetting = load(DISCOVERY / "candidate_vetting.json")
     by_id = {f"{r['patch']}-{r['source']}": r for r in vetting["candidates"]}
-    WORK.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("ROMAN_NETWORK_DISABLED", "1")
-    summary = []
-    for lead in catalog["leads"]:
-        candidate = by_id[lead["candidate_id"]]
-        dest = WORK / lead["candidate_id"] / "input"
-        persist, novel, stop = process(lead, candidate, catalog["vetting_sha256"], dest)
-        print(lead["candidate_id"], persist, novel, stop or "complete", flush=True)
-        summary.append(dict(candidate_id=lead["candidate_id"], persistence=persist, catalog=novel, stop=stop))
-    dump(WORK / "producer_summary.json", summary)
+    park = os.environ.get("ROMAN_PARK_SQLITE", str(DISCOVERY / "progress.sqlite3"))
+    screen_leads(catalog["leads"], by_id, catalog["vetting_sha256"], WORK, park)
 
 
 if __name__ == "__main__":
