@@ -14,7 +14,7 @@ This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-researc
 - `tmp/roman-lmc-discovery/progress.sqlite3`
 - `tmp/roman-verification/` (screening JSON from local research runs)
 - Python 3 with `venv` (for the default `host` server)
-- Docker running, if you want **Run search** (the finder still uses the science image) or the read-only `view` container
+- Docker running, if you want **Start new scan** (the finder still uses the science image) or the read-only `view` container
 
 ## Start
 
@@ -24,7 +24,7 @@ bash scripts/run_discovery_browser.sh
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine only (`127.0.0.1`).
 
-The default `host` mode installs pinned FastAPI/Uvicorn into `web/discovery-browser/.venv`, binds localhost, and turns **Run search** on. Stop with Ctrl-C.
+The default `host` mode installs pinned FastAPI/Uvicorn into `web/discovery-browser/.venv`, binds localhost, and turns **Start new scan** on. Stop with Ctrl-C.
 
 Read-only Docker UI (no search from the page):
 
@@ -47,7 +47,7 @@ Health check: `GET /api/health` (`jobs` is `true` in `host` mode).
 
 ## Run a new search
 
-On the dashboard, **Start scan** (header or the live-scan card) starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). **Pause** freezes the finder; **Resume** continues. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running and shows:
+On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). The same button becomes **Pause scan** and **Resume scan**. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running and shows:
 
 - scanning / paused / succeeded / failed
 - stars scored, interesting alerts, and fields written so far

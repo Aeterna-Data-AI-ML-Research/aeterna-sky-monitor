@@ -475,11 +475,17 @@ def live_scan():
             ]
             findings = []
             for row in db.execute(
-                "SELECT patch, source, score, detector, alert FROM scores "
+                "SELECT patch, source, score, detector, alert, payload FROM scores "
                 "WHERE alert = 1 AND score IS NOT NULL "
                 "ORDER BY score DESC LIMIT 24"
             ):
                 candidate_id = f"{row['patch']}-{row['source']}"
+                try:
+                    payload = json.loads(row["payload"] or "{}")
+                except (TypeError, json.JSONDecodeError, ValueError):
+                    payload = {}
+                if not isinstance(payload, dict):
+                    payload = {}
                 findings.append(dict(
                     candidate_id=candidate_id,
                     display_name=display_name(candidate_id),
@@ -488,8 +494,11 @@ def live_scan():
                     score=float(row["score"]),
                     detector=row["detector"],
                     alert=True,
+                    ra_deg=payload.get("ra_deg"),
+                    dec_deg=payload.get("dec_deg"),
+                    period_hours=payload.get("period_hours"),
                 ))
-    except FileNotFoundError:
+    except (FileNotFoundError, sqlite3.OperationalError):
         pass
     return dict(
         scored=scored,

@@ -62,7 +62,7 @@ bash scripts/run_discovery_browser.sh
 
 Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. Stop with Ctrl-C.
 
-You should see **Start scan** (and Pause while it runs), a live sky of alerts, the five **published findings** (WFI01-820 and the other articles) with their Tier 3 reports, then last-scan totals, charts, and the live search queue. **Run search** starts the finder on photos already on disk and streams progress on the page. Search a star id in the header. Time chips filter pipeline runs to 24 hours, 7 days, 30 days, or all time.
+You should see the observatory layout: scored-star totals, a discovery-field map, a selected candidate, and **Start new scan** (it switches to Pause and Resume while a scan runs). Published articles are under Observations. Search a star id in the header. Filters set the pipeline window to 24 hours, 7 days, 30 days, or all time.
 
 Read-only Docker UI: `bash scripts/run_discovery_browser.sh view`.
 
