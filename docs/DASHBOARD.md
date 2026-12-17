@@ -22,7 +22,7 @@ Open `http://127.0.0.1:8000/site/`. The container serves the Roman exposure, ful
 
 ## Local research dashboard (graphic web server)
 
-The live ledger UI is the graphic local web server for research on this machine. It reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). It shows last-scan stats, waiting stars, pipeline activity, discovery-score charts, and top findings ranked by score (including WFI01-820). **Start new scan** runs the finder on photos already on disk, pauses and resumes it, and shows alerts on a discovery-field map. While that scan is running, click **Scan in progress** to open the live progress modal (pipeline steps, stars scored, alerts, fields, and the event feed). It does not download MAST data.
+The live ledger UI is the graphic local web server for research on this machine. It reads `tmp/roman-lmc-discovery` (SQLite, curves, stamps) and `tmp/roman-verification` (screening). It shows last-scan stats, waiting stars, pipeline activity, discovery-score charts, and top findings ranked by score (including WFI01-820). **Start new scan** runs the finder on photos already on disk, pauses and resumes it, and shows alerts on a discovery-field map. While that scan is running, click **Scan in progress** to open the live progress modal (this run’s steps, stars scored, and alerts, plus alerts already on disk and the event feed). It does not download MAST data.
 
 From the repository root:
 

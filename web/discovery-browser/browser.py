@@ -182,7 +182,7 @@ def published_records():
         tier_code = doc.get("tier_code")
         tier_label = _tier_label(tier_code, site.get("tier_label") or "Tier 3 · Exploratory")
         href = site.get("article_path") or f"discoveries/{slug}/"
-        if href.startswith("http"):
+        if href.startswith("https://") or href.startswith("http://"):
             article_url = href
         else:
             article_url = f"{PUBLIC_SITE}/{href.lstrip('./')}"
@@ -1014,7 +1014,7 @@ def table_rows(name, limit=50, offset=0, query=""):
     if name not in TABLES:
         raise ValueError("Unknown table")
     limit = max(1, min(int(limit), 200))
-    offset = max(0, int(offset))
+    offset = max(0, min(int(offset), 10000))
     empty = dict(table=name, columns=[], total=0, offset=offset, rows=[])
     try:
         with connect() as db:

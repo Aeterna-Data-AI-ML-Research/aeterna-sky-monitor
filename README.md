@@ -64,7 +64,7 @@ Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. Stop w
 
 You should see the observatory layout: scored-star totals, a discovery-field map, a selected candidate, and **Start new scan**. That button starts a search of photos already on this computer. While the job runs it switches to **Pause scan** and **Resume scan**. **Stop** ends the job.
 
-While a scan is running, paused, or failed, the status chip (**Scan in progress**, **Scan paused**, or **Scan failed**) is a button. Click it to open the live progress modal: pipeline steps for this run, stars scored, alerts, field bars, a small sky of new alerts, and the event feed. The modal keeps updating while the job runs. **Stop** on the chip ends the job and does not open the modal. Pause, Resume, and Stop inside the modal use the same controls.
+While a scan is running, paused, or failed, the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) is a button. Click it to open the live progress modal: this run’s pipeline steps, stars scored, and alerts, plus alerts already on disk, a small sky of alerts, and the event feed. The modal keeps updating while the job runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls.
 
 Published articles are under Observations. Search a star id in the header. Filters set the pipeline window to 24 hours, 7 days, 30 days, or all time.
 

@@ -194,6 +194,8 @@
     .step { min-height: 72px; padding: 10px; border: 1px solid #2a3d56; border-radius: 10px; background: #0d1724; }
     .step.done { border-color: #2f6b52; }
     .step.now { border-color: var(--blue); box-shadow: inset 0 0 0 1px #8bbcff44; }
+    .step.bad { border-color: #8a4a4a; }
+    .live-note { margin: 12px 0 0; color: #8ea2ba; font-size: 11px; }
     .step b { display: block; margin-top: 6px; font-size: 12px; }
     .step small { color: #8ea2ba; font-size: 10px; }
     .field-bars { display: grid; gap: 7px; margin-top: 12px; }
@@ -286,10 +288,16 @@
     let jobError = "";
     let drawn = "";
     let scanOpen = false;
+    let scanBusy = false;
     const $ = (id) => document.getElementById(id);
     const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
+    function safeUrl(url) {
+      const text = String(url || "");
+      if (text.startsWith("https://") || text.startsWith("http://")) return text;
+      return "";
+    }
     function relative(iso) {
       if (!iso) return "—";
       const delta = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -389,16 +397,32 @@
     }
     async function json(url) {
       const res = await fetch(url);
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch { data = null; }
+      if (!res.ok) throw new Error(data && typeof data.detail === "string" ? data.detail : text);
+      return data;
     }
     async function post(url) {
-      const res = await fetch(url, { method: "POST" });
+      const res = await fetch(url, { method: "POST", headers: { "X-Aeterna-Request": "1" } });
       const text = await res.text();
       let data = {};
       try { data = JSON.parse(text); } catch { throw new Error(text); }
       if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : text);
       return data;
+    }
+    function dismissedId() {
+      try { return sessionStorage.getItem("aeterna-dismissed-job") || ""; }
+      catch { return ""; }
+    }
+    function dismissJob() {
+      const id = jobs && jobs.job && jobs.job.id;
+      if (jobs) jobs.error = null;
+      jobError = "";
+      if (id) {
+        try { sessionStorage.setItem("aeterna-dismissed-job", id); } catch { /* private mode */ }
+      }
+      scanOpen = false;
     }
     function jobStatus() { return jobs && jobs.job && jobs.job.status; }
     function scanButton() {
@@ -461,7 +485,7 @@
           <div><span>Detector</span><strong>${esc(row.detector || "—")}</strong></div>
         </div>
         <p class="candidate-description">${esc(detail)}</p>
-        ${article ? `<a class="candidate-cta" href="${esc(article)}" target="_blank" rel="noopener">Read article ↗</a>` : `<button class="text-button" type="button" data-action="curve">Show light curve</button>`}
+        ${safeUrl(article) ? `<a class="candidate-cta" href="${esc(safeUrl(article))}" target="_blank" rel="noopener">Read article ↗</a>` : `<button class="text-button" type="button" data-action="curve">Show light curve</button>`}
         <canvas id="curve" height="120" hidden aria-label="Light curve"></canvas>
         <canvas id="stamp" hidden aria-label="Stamp"></canvas>
       </aside>`;
@@ -473,9 +497,12 @@
         scanOpen,
         err: jobs && jobs.error,
         log: jobs && jobs.log && jobs.log.length,
-        events: ((jobs && jobs.pipeline && jobs.pipeline.events) || []).map((row) => `${row.stage}:${row.at}`).join(","),
+        events: ((jobs && jobs.pipeline && jobs.pipeline.events) || []).map((row) => `${row.stage}:${row.status}:${row.at}:${row.details && row.details.scored}:${row.details && row.details.alerts}`).join(","),
         scored: jobs && jobs.scan && jobs.scan.scored,
         alerts: jobs && jobs.scan && jobs.scan.alerts,
+        patches: ((jobs && jobs.scan && jobs.scan.patches) || []).map((row) => `${row.patch}:${row.alerts}`).join(","),
+        logTail: jobs && jobs.log && jobs.log[jobs.log.length - 1],
+        tick: (scanOpen || (jobs && jobs.job && (jobs.job.status === "running" || jobs.job.status === "paused"))) ? Math.floor(Date.now() / 5000) : 0,
         findings: jobs && jobs.scan && jobs.scan.findings && jobs.scan.findings.length,
         dashAt: dash && dash.last_scan_at,
         open: dash && dash.findings_open,
@@ -498,6 +525,9 @@
       const last = dash && dash.last_scan_at;
       const anchor = stars.find((row) => row.ra_deg != null) || {};
       const openCount = dash ? dash.findings_open : (scan.alerts || 0);
+      const content = $("content");
+      const prior = document.activeElement;
+      const restoreName = prior && content.contains(prior) && prior.dataset ? prior.dataset.action : "";
       const count = $("nav-count");
       if (count) count.textContent = String(openCount || scan.alerts || rows.length || 0);
       document.querySelectorAll("[data-tab]").forEach((node) => {
@@ -527,7 +557,7 @@
         </section>
         <section class="discovery-layout" ${activeTab === "Overview" ? "" : "hidden"}>
           <article class="panel sky-panel">
-            <div class="panel-heading"><div><div class="panel-title-row"><h2>Discovery field</h2><span class="field-badge"><span class="live-dot"></span>${live ? "SCANNING" : "LIVE DATA"}</span></div><p>${esc(live ? ((jobs && jobs.error) || "Searching photos already on this computer.") : "The strongest alerts, placed from their sky position when we have one.")}</p></div>
+            <div class="panel-heading"><div><div class="panel-title-row"><h2>Discovery field</h2><span class="field-badge"><span class="live-dot"></span>${status === "paused" ? "PAUSED" : live ? "SCANNING" : "LIVE DATA"}</span></div><p>${esc(live ? ((jobs && jobs.error) || "Searching photos already on this computer.") : "The strongest alerts, placed from their sky position when we have one.")}</p></div>
               <button class="quiet-button" type="button" data-action="cycle">${preset === "all" ? "All time" : preset}</button></div>
             <div class="sky-map" role="group" aria-label="Star candidates">
               <div class="sky-coordinate coordinate-one">${esc(raText(anchor.ra_deg))}</div>
@@ -548,7 +578,7 @@
         </section>
         <section ${activeTab === "Observations" ? "" : "hidden"}>
           <article class="panel wide-panel"><h2>Published findings</h2><p class="page-subtitle">The verification articles. The first automated label can still say crowded field.</p>
-            <div class="obs-grid">${published.length ? published.map((row) => `<article class="obs-card"><h3><button class="text-link" type="button" data-id="${esc(row.ledger_id || row.candidate_id)}">${esc(row.display_name)}</button></h3><p>${pills({ tier_label: row.tier_label, bucket: "published" })} ${esc(row.period_label || "")}</p><p>${esc(row.summary || "")}</p><a href="${esc(row.article_url)}" target="_blank" rel="noopener">Read article</a></article>`).join("") : `<p class="empty-state">No published articles are mounted.</p>`}</div>
+            <div class="obs-grid">${published.length ? published.map((row) => `<article class="obs-card"><h3><button class="text-link" type="button" data-id="${esc(row.ledger_id || row.candidate_id)}">${esc(row.display_name)}</button></h3><p>${pills({ tier_label: row.tier_label, bucket: "published" })} ${esc(row.period_label || "")}</p><p>${esc(row.summary || "")}</p>${safeUrl(row.article_url) ? `<a href="${esc(safeUrl(row.article_url))}" target="_blank" rel="noopener">Read article</a>` : ""}</article>`).join("") : `<p class="empty-state">No published articles are mounted.</p>`}</div>
           </article>
         </section>
         <section ${activeTab === "Pipeline" ? "" : "hidden"}>
@@ -560,6 +590,10 @@
         <footer class="page-footer"><span>Aeterna Sky Monitor · ${esc(relative(last))}</span><span>Photos already on this computer <span class="footer-star">✦</span></span></footer>`;
       paintStar();
       renderToast(status, live, scan);
+      if (!scanOpen && restoreName) {
+        const again = content.querySelector(`[data-action="${restoreName}"]`);
+        if (again) again.focus();
+      }
     }
     function stepLabel(stage) {
       return {
@@ -570,49 +604,78 @@
         resource_monitor: "Wrapping up"
       }[stage] || String(stage || "Step").replaceAll("_", " ");
     }
+    function stepState(row) {
+      const kind = String((row && row.status) || "");
+      if (kind === "failed") return ["Failed", "bad"];
+      if (kind === "started") return ["In progress", "now"];
+      if (row) return ["Done", "done"];
+      return ["In progress", "now"];
+    }
     function renderToast(status, live, scan) {
       const toast = $("toast");
-      const showToast = live || (status === "failed" && (jobs.error || jobError));
-      const title = status === "paused" ? "Scan paused" : status === "failed" ? "Scan failed" : status === "succeeded" ? "Scan finished" : "Scan in progress";
-      const detail = jobs.error || jobError || (status === "paused" ? "Paused. Resume to continue this field." : "Searching your local observation archive");
-      const events = ((jobs && jobs.pipeline && jobs.pipeline.events) || []).slice().reverse();
+      const failed = status === "failed";
+      const stopped = failed && jobs && jobs.job && Number(jobs.job.returncode) === -15;
+      const hidden = failed && jobs && jobs.job && jobs.job.id === dismissedId();
+      const showToast = (live || failed) && !hidden;
+      const title = status === "paused" ? "Scan paused" : stopped ? "Scan stopped" : failed ? "Scan failed" : status === "succeeded" ? "Scan finished" : "Scan in progress";
+      const detail = (jobs && jobs.error) || jobError || (
+        status === "paused" ? "Paused. Resume to continue this field."
+        : stopped ? "You stopped this scan."
+        : failed ? "The scan stopped before it finished."
+        : status === "succeeded" ? "This scan finished."
+        : "Searching your local observation archive"
+      );
+      const chronological = ((jobs && jobs.pipeline && jobs.pipeline.events) || []).slice();
+      const events = chronological.slice().reverse();
       const patches = scan.patches || [];
       const seen = new Map();
-      events.slice().reverse().forEach((row) => {
+      chronological.forEach((row) => {
         const patch = row.details && row.details.patch;
         if (patch) seen.set(patch, row);
       });
       const names = seen.size ? [...seen.keys()] : ["Starting the finder"];
-      let markedNow = false;
       const steps = names.map((name) => {
         const row = seen.get(name);
-        let label = "Queued";
-        let cls = "";
-        if (row) { label = "Done"; cls = "done"; }
-        else if (live && !markedNow) { label = "In progress"; cls = "now"; markedNow = true; }
+        const [label, cls] = row ? stepState(row) : (live ? ["In progress", "now"] : ["Queued", ""]);
         const bits = [];
         if (row && row.details) {
           if (row.details.scored != null) bits.push(`${row.details.scored} scored`);
           if (row.details.alerts != null) bits.push(`${row.details.alerts} alerts`);
         }
         return `<article class="step ${cls}"><small>${esc(label)}</small><b>${esc(name)}</b><small>${esc(bits.join(" · ") || "Photos already on this computer")}</small></article>`;
-      }).join("");
+      });
+      const busy = [...seen.values()].some((row) => row.status === "started" || row.status === "failed");
+      const newest = chronological[chronological.length - 1];
+      const wrapping = newest && newest.stage === "resource_monitor";
+      if (live && seen.size && !busy && !wrapping) {
+        steps.push(`<article class="step now"><small>In progress</small><b>Next field</b><small>Photos already on this computer</small></article>`);
+      }
+      const runScored = chronological.reduce((sum, row) => sum + Number((row.details && row.details.scored) || 0), 0);
+      const runAlerts = chronological.reduce((sum, row) => sum + Number((row.details && row.details.alerts) || 0), 0);
       const peakAlerts = Math.max(1, ...patches.map((row) => Number(row.alerts || 0)));
       const fieldBars = patches.map((row) => `<div class="field-bar"><span>${esc(row.patch)}</span><span class="field-meter"><i style="width:${Math.round((Number(row.alerts || 0) / peakAlerts) * 100)}%"></i></span><b>${row.alerts}</b></div>`).join("");
       const dots = placed((scan.findings || []).slice(0, 18));
+      const shell = document.querySelector(".app-shell");
+      if (shell) shell.toggleAttribute("inert", !!scanOpen);
+      const priorModal = toast.querySelector(".live-modal");
+      const scroll = priorModal ? priorModal.scrollTop : 0;
+      const prior = document.activeElement;
+      const priorAction = prior && toast.contains(prior) && prior.dataset ? prior.dataset.action : "";
+      const opening = scanOpen && !priorModal;
       const modal = scanOpen ? `<div class="modal-back" data-action="close-live"><section class="live-modal" role="dialog" aria-modal="true" aria-labelledby="live-title" data-action="keep">
         <div class="live-head"><div><div class="eyebrow"><span class="live-dot ${live ? "" : "wait"}"></span>LIVE SEARCH</div><h2 id="live-title">${esc(title)}</h2><p class="page-subtitle">${esc(detail)}</p></div><button class="live-close" type="button" data-action="close-live" aria-label="Close">×</button></div>
         <div class="live-metrics">
-          <article><span>Stars scored</span><strong>${Number(scan.scored || 0).toLocaleString()}</strong></article>
-          <article><span>Interesting alerts</span><strong>${Number(scan.alerts || 0).toLocaleString()}</strong></article>
-          <article><span>Fields written</span><strong>${patches.length}</strong></article>
+          <article><span>Scored this run</span><strong>${runScored.toLocaleString()}</strong></article>
+          <article><span>Alerts this run</span><strong>${runAlerts.toLocaleString()}</strong></article>
+          <article><span>Fields finished</span><strong>${seen.size}</strong></article>
         </div>
-        <div class="step-track">${steps}</div>
+        <div class="step-track">${steps.join("")}</div>
+        <p class="live-note">Alerts already on disk</p>
         <div class="field-bars">${fieldBars || `<p class="empty-state">Field counts appear as the finder writes them.</p>`}</div>
         <div class="live-sky" aria-hidden="true">${dots.map((row) => `<i style="left:${row.x}%;top:${row.y}%;--s:${Math.max(4, row.size * 0.7).toFixed(1)}px"></i>`).join("")}</div>
         <ul class="feed">${events.slice(0, 8).map((row) => {
           const extra = [row.details && row.details.patch, row.details && row.details.alerts != null ? `${row.details.alerts} alerts` : ""].filter(Boolean).join(" · ");
-          return `<li><span>${esc(stepLabel(row.stage))}${extra ? " · " + esc(extra) : ""}</span><span>${esc(relative(row.at))}</span></li>`;
+          return `<li><span>${esc(stepLabel(row.stage))}${extra ? " · " + esc(extra) : ""}</span><span>${esc(row.status)} · ${esc(relative(row.at))}</span></li>`;
         }).join("") || `<li><span>Waiting for the first progress update.</span><span></span></li>`}</ul>
         <div class="live-actions">
           <button class="primary-button" type="button" data-action="scan" ${jobs && jobs.enabled ? "" : "disabled"}>${esc(scanButton().label)}</button>
@@ -620,7 +683,16 @@
           <button class="secondary-button" type="button" data-action="close-live">Close</button>
         </div>
       </section></div>` : "";
-      toast.innerHTML = `${showToast ? `<div class="scan-toast" role="status"><button class="toast-open" type="button" data-action="live"><span class="scan-pulse"></span><span><strong>${esc(status === "paused" ? "Scan paused" : status === "failed" ? "Scan failed" : "Scan in progress")}</strong><small>${esc(detail)}</small></span></button><button class="toast-stop" type="button" data-action="stop">${status === "failed" ? "Dismiss" : "Stop"}</button></div>` : ""}${modal}`;
+      toast.innerHTML = `${showToast ? `<div class="scan-toast" role="status"><button class="toast-open" type="button" data-action="live" aria-haspopup="dialog" aria-expanded="${scanOpen ? "true" : "false"}"><span class="scan-pulse"></span><span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span></button><button class="toast-stop" type="button" data-action="stop">${failed ? "Dismiss" : "Stop"}</button></div>` : ""}${modal}`;
+      const nextModal = toast.querySelector(".live-modal");
+      if (nextModal) nextModal.scrollTop = scroll;
+      if (opening) {
+        const close = toast.querySelector(".live-close");
+        if (close) close.focus();
+      } else if (priorAction && priorAction !== "live" && priorAction !== "keep") {
+        const again = toast.querySelector(`[data-action="${priorAction}"]`);
+        if (again) again.focus();
+      }
     }
     function drawCurve(canvas, points) {
       const ctx = canvas.getContext("2d");
@@ -695,6 +767,8 @@
       jobTimer = setTimeout(() => loadJobs().catch(() => {}), wait);
     }
     async function scanAction() {
+      if (scanBusy) return;
+      scanBusy = true;
       jobError = "";
       const status = jobStatus();
       try {
@@ -702,10 +776,19 @@
         else if (status === "paused") await post("/api/jobs/resume");
         else await post("/api/jobs?job=search");
       } catch (err) { jobError = err.message; }
-      await loadJobs();
+      try { await loadJobs(); } finally { scanBusy = false; }
     }
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && scanOpen) { scanOpen = false; render(); }
+      if (event.key === "Escape" && scanOpen) { scanOpen = false; render(); return; }
+      if (!scanOpen || event.key !== "Tab") return;
+      const modal = document.querySelector(".live-modal");
+      if (!modal) return;
+      const items = [...modal.querySelectorAll("button, a, input")].filter((node) => !node.disabled);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
     document.body.addEventListener("click", (event) => {
       const tab = event.target.closest("[data-tab]");
@@ -724,8 +807,11 @@
         else if (name === "zoom-in") { skyZoom = Math.min(1.6, skyZoom + 0.15); render(); }
         else if (name === "zoom-out") { skyZoom = Math.max(0.7, skyZoom - 0.15); render(); }
         else if (name === "stop") {
-          if (jobStatus() === "failed") { if (jobs) jobs.error = null; jobError = ""; render(); }
-          else post("/api/jobs/stop").then(loadJobs).catch((err) => { jobError = err.message; render(); });
+          if (jobStatus() === "failed") { dismissJob(); render(); }
+          else if (!scanBusy) {
+            scanBusy = true;
+            post("/api/jobs/stop").then(loadJobs).catch((err) => { jobError = err.message; render(); }).finally(() => { scanBusy = false; });
+          }
         } else if (name === "curve") {
           const canvas = $("curve");
           if (canvas) { canvas.hidden = false; paintStar(); canvas.scrollIntoView({ block: "nearest" }); }

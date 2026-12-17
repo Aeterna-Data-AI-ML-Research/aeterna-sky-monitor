@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
+import sqlite3
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,6 +28,7 @@ CONTAINER = "roman-lmc-discovery-search"
 PINNED_IMAGE = "sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502"
 FALLBACK_IMAGE = "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c"
 _PROC = None
+_LOCK = threading.Lock()
 
 
 def enabled():
@@ -147,6 +151,11 @@ def _error_message(lines):
     return None
 
 
+def _stamp(value):
+    """Drop fractional seconds so '.250Z' does not sort before 'Z'."""
+    return re.sub(r"\.\d+", "", str(value or ""))
+
+
 def _pipeline_for_job(state, pipeline):
     pipeline = pipeline or dict(run=None, events=[])
     if not state or not state.get("started_at"):
@@ -154,8 +163,7 @@ def _pipeline_for_job(state, pipeline):
     run = pipeline.get("run")
     if not run:
         return pipeline
-    started = run.get("started_at") or ""
-    if started < state["started_at"]:
+    if _stamp(run.get("started_at")) < _stamp(state["started_at"]):
         return dict(run=None, events=[])
     return pipeline
 
@@ -181,6 +189,48 @@ def _finish(state, code):
     return state
 
 
+def _process_state(pid):
+    try:
+        proc = run_cmd(
+            ["ps", "-o", "state=", "-p", str(int(pid))],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+    except (OSError, TimeoutError, ValueError):
+        return ""
+    if proc.returncode != 0:
+        return ""
+    return proc.stdout.strip().upper()
+
+
+def _stopped(pid):
+    return "T" in _process_state(pid)
+
+
+def _ledger_exit(state):
+    """Exit code from the ledger when this process did not see the child exit."""
+    started = _stamp(state.get("started_at"))
+    if not started:
+        return None
+    try:
+        with browser.connect() as db:
+            if not browser.has_table(db, "runs"):
+                return None
+            rows = db.execute(
+                "SELECT status, started_at FROM runs ORDER BY id DESC LIMIT 8"
+            ).fetchall()
+    except (OSError, sqlite3.Error, FileNotFoundError):
+        return None
+    for run_status, began in rows:
+        if _stamp(began) < started:
+            continue
+        if run_status == "succeeded":
+            return 0
+        return 1
+    return None
+
+
 def _refresh(state):
     global _PROC
     if not state:
@@ -198,12 +248,15 @@ def _refresh(state):
         return state
     code = state.get("returncode")
     if code is None:
+        code = _ledger_exit(state)
+    if code is None:
         code = 1
     return _finish(state, code)
 
 
 def status():
-    state = _refresh(_read_state())
+    with _LOCK:
+        state = _refresh(_read_state())
     scan = browser.live_scan()
     pipeline = _pipeline_for_job(state, scan.get("pipeline"))
     scan = dict(scan, pipeline=pipeline)
@@ -228,6 +281,11 @@ def start(job_id):
         raise PermissionError("Search from the dashboard is off in view-only mode.")
     if job_id not in CATALOG:
         raise ValueError("Unknown job")
+    with _LOCK:
+        return _start_locked(job_id)
+
+
+def _start_locked(job_id):
     state = _refresh(_read_state())
     if state and state.get("status") in {"running", "paused"}:
         raise ValueError("A search is already running")
@@ -285,9 +343,14 @@ def start(job_id):
 
 
 def cancel():
-    global _PROC
     if not enabled():
         raise PermissionError("Search from the dashboard is off in view-only mode.")
+    with _LOCK:
+        return _cancel_locked()
+
+
+def _cancel_locked():
+    global _PROC
     state = _refresh(_read_state())
     if not state or state.get("status") not in {"running", "paused"}:
         raise ValueError("No search is running")
@@ -323,25 +386,33 @@ def cancel():
 def pause():
     if not enabled():
         raise PermissionError("Search from the dashboard is off in view-only mode.")
-    state = _refresh(_read_state())
-    if not state or state.get("status") != "running":
-        raise ValueError("No search is running")
-    frozen = _container_paused()
-    if frozen is False:
-        proc = _docker("pause", CONTAINER)
-        if proc is None or proc.returncode != 0:
+    with _LOCK:
+        state = _refresh(_read_state())
+        if not state or state.get("status") != "running":
+            raise ValueError("No search is running")
+        frozen = _container_paused()
+        if frozen is False:
+            proc = _docker("pause", CONTAINER)
+            if proc is None or proc.returncode != 0:
+                _signal_group(state["pid"], signal.SIGSTOP)
+        elif frozen is None:
             _signal_group(state["pid"], signal.SIGSTOP)
-    elif frozen is None:
-        _signal_group(state["pid"], signal.SIGSTOP)
-    state["status"] = "paused"
-    state["paused_at"] = _now()
-    _write_state(state)
-    return state
+        if _container_paused() is not True and not _stopped(state["pid"]):
+            raise OSError("Could not pause the search")
+        state["status"] = "paused"
+        state["paused_at"] = _now()
+        _write_state(state)
+        return state
 
 
 def resume():
     if not enabled():
         raise PermissionError("Search from the dashboard is off in view-only mode.")
+    with _LOCK:
+        return _resume_locked()
+
+
+def _resume_locked():
     state = _refresh(_read_state())
     if not state or state.get("status") != "paused":
         raise ValueError("No search is paused")

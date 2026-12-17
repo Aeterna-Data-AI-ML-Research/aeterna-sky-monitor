@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -19,6 +19,15 @@ def fail(exc):
     if isinstance(exc, ValueError):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+def require_local(request: Request):
+    """Block cross-site form posts. Browsers will not add this header without a preflight."""
+    if request.headers.get("x-aeterna-request") != "1":
+        raise HTTPException(
+            status_code=403,
+            detail="This action only runs from the local dashboard.",
+        )
 
 
 @app.get("/api/health")
@@ -74,7 +83,8 @@ def job_status():
 
 
 @app.post("/api/jobs/stop")
-def job_cancel():
+def job_cancel(request: Request):
+    require_local(request)
     try:
         return jobs.cancel()
     except PermissionError as exc:
@@ -84,7 +94,8 @@ def job_cancel():
 
 
 @app.post("/api/jobs/pause")
-def job_pause():
+def job_pause(request: Request):
+    require_local(request)
     try:
         return jobs.pause()
     except PermissionError as exc:
@@ -94,7 +105,8 @@ def job_pause():
 
 
 @app.post("/api/jobs/resume")
-def job_resume():
+def job_resume(request: Request):
+    require_local(request)
     try:
         return jobs.resume()
     except PermissionError as exc:
@@ -104,7 +116,8 @@ def job_resume():
 
 
 @app.post("/api/jobs")
-def job_start(job: str = "search"):
+def job_start(request: Request, job: str = "search"):
+    require_local(request)
     try:
         return jobs.start(job)
     except PermissionError as exc:

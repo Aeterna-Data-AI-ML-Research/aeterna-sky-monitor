@@ -6,6 +6,7 @@ import signal
 import sqlite3
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -266,6 +267,18 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(scan["alerts"], 0)
         self.assertEqual(scan["findings"], [])
 
+    def test_scan_modal_contract(self):
+        html = (ROOT / "web/discovery-browser/static/index.html").read_text()
+        self.assertIn('data-action="live"', html)
+        self.assertIn("Scored this run", html)
+        self.assertIn("X-Aeterna-Request", html)
+        self.assertIn("function safeUrl", html)
+        self.assertIn('data-action="keep"', html)
+        opener = html.find('class="toast-open"')
+        stop = html.find('class="toast-stop"')
+        self.assertGreater(stop, opener)
+        self.assertIn('</button><button class="toast-stop"', html)
+
 
 class DiscoveryJobs(unittest.TestCase):
     def setUp(self):
@@ -428,7 +441,7 @@ class DiscoveryJobs(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
         self.script.write_text("#!/bin/sh\necho hold\nexec sleep 30\n")
-        client = TestClient(webapp.app)
+        client = TestClient(webapp.app, headers={"X-Aeterna-Request": "1"})
         self.assertEqual(client.post("/api/jobs?job=search").status_code, 200)
         paused = client.post("/api/jobs/pause")
         self.assertEqual(paused.status_code, 200)
@@ -455,7 +468,7 @@ class DiscoveryJobs(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
         self.script.write_text("#!/bin/sh\necho hold\nexec sleep 30\n")
-        client = TestClient(webapp.app)
+        client = TestClient(webapp.app, headers={"X-Aeterna-Request": "1"})
         started = client.post("/api/jobs?job=search")
         self.assertEqual(started.status_code, 200)
         self.assertEqual(started.json()["status"], "running")
@@ -464,6 +477,85 @@ class DiscoveryJobs(unittest.TestCase):
         stopped = client.post("/api/jobs/stop")
         self.assertEqual(stopped.status_code, 200)
         self.assertEqual(stopped.json()["status"], "failed")
+
+    def test_job_posts_require_the_local_header(self):
+        try:
+            from fastapi.testclient import TestClient
+            import app as webapp
+        except ImportError:
+            self.skipTest("fastapi TestClient unavailable")
+        self.script.write_text("#!/bin/sh\nexec sleep 30\n")
+        client = TestClient(webapp.app)
+        denied = client.post("/api/jobs?job=search")
+        self.assertEqual(denied.status_code, 403)
+        allowed = client.post(
+            "/api/jobs?job=search", headers={"X-Aeterna-Request": "1"}
+        )
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(
+            client.post("/api/jobs/stop").status_code, 403
+        )
+        self.assertEqual(
+            client.post(
+                "/api/jobs/stop", headers={"X-Aeterna-Request": "1"}
+            ).status_code,
+            200,
+        )
+
+    def test_same_second_run_counts_and_success_is_kept(self):
+        import jobs
+        with sqlite3.connect(self.disc / "progress.sqlite3") as db:
+            db.execute(
+                "UPDATE runs SET status='succeeded', "
+                "started_at='2026-12-17T12:00:00.250Z', "
+                "finished_at='2026-12-17T12:00:03Z' WHERE id=1"
+            )
+        jobs._write_state(dict(
+            id="same-second", job="search", pid=999999, status="running",
+            started_at="2026-12-17T12:00:00Z", returncode=None,
+            log_path=str(self.disc / "missing.log"),
+        ))
+        payload = jobs.status()
+        self.assertEqual(payload["job"]["status"], "succeeded")
+        self.assertEqual(payload["job"]["returncode"], 0)
+        self.assertEqual(
+            payload["pipeline"]["events"][-1]["details"]["patch"],
+            "wfi09-development",
+        )
+
+    def test_dead_job_without_a_matching_run_is_failed(self):
+        import jobs
+        jobs._write_state(dict(
+            id="orphan", job="search", pid=999999, status="running",
+            started_at="2026-12-17T18:00:00Z", returncode=None,
+            log_path=str(self.disc / "missing.log"),
+        ))
+        payload = jobs.status()
+        self.assertEqual(payload["job"]["status"], "failed")
+        self.assertEqual(payload["job"]["returncode"], 1)
+        self.assertIsNone(payload["pipeline"]["run"])
+
+    def test_parallel_starts_launch_one_search(self):
+        import jobs
+        self.script.write_text("#!/bin/sh\nexec sleep 30\n")
+        errors = []
+        started = []
+
+        def go():
+            try:
+                started.append(jobs.start("search")["pid"])
+            except ValueError as exc:
+                errors.append(str(exc))
+
+        threads = [threading.Thread(target=go) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertEqual(len(started), 1, errors)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("already running", errors[0])
+        jobs.cancel()
 
 
 if __name__ == "__main__":
