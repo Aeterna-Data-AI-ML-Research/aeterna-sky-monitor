@@ -26,6 +26,8 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine only (`127.0
 
 The default `host` mode installs pinned FastAPI/Uvicorn into `web/discovery-browser/.venv`, binds localhost, and turns **Start new scan** on. Stop with Ctrl-C.
 
+On the page, **Start new scan** starts the finder. The same button becomes **Pause scan** and **Resume scan**. While the scan is running, paused, or failed, click the status chip (**Scan in progress** / **Scan paused** / **Scan failed**) to open the live progress modal. It shows this run’s pipeline steps, stars scored, alerts, field bars, a small sky of new alerts, and the event feed, and it updates with the job poll. **Stop** on the chip ends the job and does not open the modal. Pause, Resume, and Stop inside the modal use the same controls.
+
 Read-only Docker UI (no search from the page):
 
 ```sh
@@ -47,7 +49,7 @@ Health check: `GET /api/health` (`jobs` is `true` in `host` mode).
 
 ## Run a new search
 
-On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). The same button becomes **Pause scan** and **Resume scan**. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running and shows:
+On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). The same button becomes **Pause scan** and **Resume scan**. Click the in-progress status chip to open the live progress modal. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running and shows:
 
 - scanning / paused / succeeded / failed
 - stars scored, interesting alerts, and fields written so far

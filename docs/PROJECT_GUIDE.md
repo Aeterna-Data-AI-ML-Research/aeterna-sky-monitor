@@ -53,7 +53,7 @@ To browse **your** local SQLite ledger, screening, light curves, and stamps in a
 bash scripts/run_discovery_browser.sh
 ```
 
-Open `http://127.0.0.1:8080`. [Run instructions](../README.md#run-the-local-research-dashboard) · [web/discovery-browser/README.md](../web/discovery-browser/README.md)
+Open `http://127.0.0.1:8080`. **Start new scan** runs a search of photos already on disk. While it runs, click **Scan in progress** for the live progress modal. [Run instructions](../README.md#run-the-local-research-dashboard) · [web/discovery-browser/README.md](../web/discovery-browser/README.md)
 
 ## Verification status
 
