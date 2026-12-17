@@ -83,6 +83,26 @@ def job_cancel():
         fail(exc)
 
 
+@app.post("/api/jobs/pause")
+def job_pause():
+    try:
+        return jobs.pause()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (ValueError, OSError) as exc:
+        fail(exc)
+
+
+@app.post("/api/jobs/resume")
+def job_resume():
+    try:
+        return jobs.resume()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (ValueError, OSError) as exc:
+        fail(exc)
+
+
 @app.post("/api/jobs")
 def job_start(job: str = "search"):
     try:

@@ -47,10 +47,12 @@ Health check: `GET /api/health` (`jobs` is `true` in `host` mode).
 
 ## Run a new search
 
-On the dashboard, **Run search** starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). The page polls `GET /api/jobs` about every two seconds while a job is running and shows:
+On the dashboard, **Start scan** (header or the live-scan card) starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). **Pause** freezes the finder; **Resume** continues. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running and shows:
 
-- running / succeeded / failed
-- the latest pipeline event from `progress.sqlite3`
+- scanning / paused / succeeded / failed
+- stars scored, interesting alerts, and fields written so far
+- a sky of live alerts (sized by score) as they appear in SQLite
+- the latest pipeline events
 - the log tail
 - **Stop**, which ends the running job
 

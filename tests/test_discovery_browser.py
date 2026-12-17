@@ -261,6 +261,11 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(live["events"][-1]["details"]["patch"], "wfi09-development")
         self.assertEqual(live["events"][-1]["details"]["candidates"], 3)
 
+    def test_live_scan_without_scores_is_empty(self):
+        scan = browser.live_scan()
+        self.assertEqual(scan["alerts"], 0)
+        self.assertEqual(scan["findings"], [])
+
 
 class DiscoveryJobs(unittest.TestCase):
     def setUp(self):
@@ -282,8 +287,17 @@ class DiscoveryJobs(unittest.TestCase):
                 INSERT INTO runs VALUES
                     (1, 'lmc_m_search', 'running', '2026-12-16T17:00:00Z', NULL);
                 INSERT INTO events VALUES
-                    (1, 1, 'search', 'running', '2026-12-16T17:00:05Z',
-                     '{"patch":"wfi09-development","candidates":4}');
+                    (1, 1, 'blind_variability_search', 'succeeded', '2026-12-16T17:00:05Z',
+                     '{"patch":"wfi09-development","result":{"eligible":20,"scored":18,"alerts":4,"exported":4}}');
+                CREATE TABLE scores (
+                    patch TEXT, source INTEGER, score REAL, detector TEXT,
+                    alert INTEGER, control INTEGER, payload TEXT,
+                    PRIMARY KEY (patch, source)
+                );
+                INSERT INTO scores VALUES
+                    ('wfi09-development', 4732, 14.7, 'periodic', 1, 0, '{}'),
+                    ('wfi01-cadence', 820, 10.7, 'periodic', 1, 0, '{}'),
+                    ('wfi09-development', 10, 1.2, 'variability', 0, 1, '{}');
                 """
             )
         self.repo = self.root / "repo"
@@ -365,7 +379,9 @@ class DiscoveryJobs(unittest.TestCase):
         self.assertEqual(done["job"]["returncode"], 0)
         self.assertTrue(any("searching" in line for line in done["log"]))
         self.assertEqual(done["pipeline"]["run"]["status"], "running")
-        self.assertEqual(done["pipeline"]["events"][-1]["details"]["candidates"], 4)
+        self.assertEqual(done["pipeline"]["events"][-1]["details"]["alerts"], 4)
+        self.assertEqual(done["scan"]["alerts"], 2)
+        self.assertEqual(done["scan"]["findings"][0]["display_name"], "WFI09-4732")
 
     def test_cancel_stops_a_running_search(self):
         import jobs
@@ -374,6 +390,46 @@ class DiscoveryJobs(unittest.TestCase):
         stopped = jobs.cancel()
         self.assertEqual(stopped["status"], "failed")
         self.assertFalse(jobs._alive(stopped["pid"]))
+
+    def test_pause_and_resume_a_running_search(self):
+        import jobs
+        self.script.write_text("#!/bin/sh\necho hold\nexec sleep 30\n")
+        started = jobs.start("search")
+        paused = jobs.pause()
+        self.assertEqual(paused["status"], "paused")
+        self.assertTrue(jobs._alive(started["pid"]))
+        state = __import__("subprocess").check_output(
+            ["ps", "-o", "state=", "-p", str(started["pid"])], text=True
+        )
+        self.assertIn("T", state.upper())
+        resumed = jobs.resume()
+        self.assertEqual(resumed["status"], "running")
+        live = jobs.status()
+        self.assertEqual(live["job"]["status"], "running")
+        with self.assertRaisesRegex(ValueError, "already running"):
+            jobs.start("search")
+        stopped = jobs.cancel()
+        self.assertEqual(stopped["status"], "failed")
+
+    def test_http_pause_resume(self):
+        try:
+            from fastapi.testclient import TestClient
+            import app as webapp
+        except ImportError:
+            self.skipTest("fastapi TestClient unavailable")
+        self.script.write_text("#!/bin/sh\necho hold\nexec sleep 30\n")
+        client = TestClient(webapp.app)
+        self.assertEqual(client.post("/api/jobs?job=search").status_code, 200)
+        paused = client.post("/api/jobs/pause")
+        self.assertEqual(paused.status_code, 200)
+        self.assertEqual(paused.json()["status"], "paused")
+        live = client.get("/api/jobs")
+        self.assertEqual(live.json()["job"]["status"], "paused")
+        self.assertEqual(live.json()["scan"]["alerts"], 2)
+        resumed = client.post("/api/jobs/resume")
+        self.assertEqual(resumed.status_code, 200)
+        self.assertEqual(resumed.json()["status"], "running")
+        self.assertEqual(client.post("/api/jobs/stop").status_code, 200)
 
     def test_rejects_a_second_running_search(self):
         import jobs

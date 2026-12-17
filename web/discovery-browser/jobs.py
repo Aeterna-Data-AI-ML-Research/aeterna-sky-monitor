@@ -7,7 +7,7 @@ import signal
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from subprocess import Popen
+from subprocess import Popen, run as run_cmd
 
 import browser
 
@@ -21,6 +21,7 @@ CATALOG = {
 }
 
 STATE_NAME = "current.json"
+CONTAINER = "roman-lmc-discovery-search"
 _PROC = None
 
 
@@ -91,6 +92,25 @@ def _signal_group(pid, sig):
         pass
 
 
+def _docker(*args):
+    try:
+        return run_cmd(
+            ["docker", *args],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, TimeoutError):
+        return None
+
+
+def _container_paused():
+    proc = _docker("inspect", "-f", "{{.State.Paused}}", CONTAINER)
+    if proc is None or proc.returncode != 0:
+        return None
+    return proc.stdout.strip().lower() == "true"
+
+
 def _log_tail(path, limit=40):
     file = Path(path) if path else None
     if file is None or not file.is_file():
@@ -102,24 +122,9 @@ def _log_tail(path, limit=40):
     return lines[-limit:]
 
 
-def _refresh(state):
+def _finish(state, code):
     global _PROC
-    if not state:
-        return None
-    if state.get("status") != "running":
-        return state
-    code = None
-    if _PROC is not None and _PROC.pid == state.get("pid"):
-        code = _PROC.poll()
-        if code is None:
-            return state
-        _PROC = None
-    elif _alive(state.get("pid")):
-        return state
-    else:
-        code = state.get("returncode")
-        if code is None:
-            code = 1
+    _PROC = None
     state["returncode"] = code
     state["status"] = "succeeded" if code == 0 else "failed"
     state["finished_at"] = state.get("finished_at") or _now()
@@ -127,14 +132,36 @@ def _refresh(state):
     return state
 
 
+def _refresh(state):
+    global _PROC
+    if not state:
+        return None
+    status = state.get("status")
+    if status not in {"running", "paused"}:
+        return state
+    pid = state.get("pid")
+    if _PROC is not None and _PROC.pid == pid:
+        code = _PROC.poll()
+        if code is None:
+            return state
+        return _finish(state, code)
+    if _alive(pid):
+        return state
+    code = state.get("returncode")
+    if code is None:
+        code = 1
+    return _finish(state, code)
+
+
 def status():
     state = _refresh(_read_state())
-    pipeline = browser.live_pipeline()
+    scan = browser.live_scan()
     payload = dict(
         enabled=enabled(),
         catalog=catalog(),
         job=state,
-        pipeline=pipeline,
+        pipeline=scan.get("pipeline") or dict(run=None, events=[]),
+        scan=scan,
         log=[],
     )
     if state:
@@ -148,7 +175,7 @@ def start(job_id):
     if job_id not in CATALOG:
         raise ValueError("Unknown job")
     state = _refresh(_read_state())
-    if state and state.get("status") == "running":
+    if state and state.get("status") in {"running", "paused"}:
         raise ValueError("A search is already running")
     spec = CATALOG[job_id]
     repo = repo_root()
@@ -190,6 +217,7 @@ def start(job_id):
         pid=proc.pid,
         status="running",
         started_at=_now(),
+        paused_at=None,
         finished_at=None,
         returncode=None,
         log_path=str(log_path),
@@ -204,9 +232,12 @@ def cancel():
     if not enabled():
         raise PermissionError("Search from the dashboard is off in view-only mode.")
     state = _refresh(_read_state())
-    if not state or state.get("status") != "running":
+    if not state or state.get("status") not in {"running", "paused"}:
         raise ValueError("No search is running")
     pid = int(state["pid"])
+    if _container_paused() is True:
+        _docker("unpause", CONTAINER)
+    _signal_group(pid, signal.SIGCONT)
     _signal_group(pid, signal.SIGTERM)
     if _PROC is not None and _PROC.pid == pid:
         try:
@@ -226,6 +257,44 @@ def cancel():
             _signal_group(pid, signal.SIGKILL)
     state["status"] = "failed"
     state["returncode"] = -15
+    state["paused_at"] = None
     state["finished_at"] = _now()
+    _write_state(state)
+    return state
+
+
+def pause():
+    if not enabled():
+        raise PermissionError("Search from the dashboard is off in view-only mode.")
+    state = _refresh(_read_state())
+    if not state or state.get("status") != "running":
+        raise ValueError("No search is running")
+    frozen = _container_paused()
+    if frozen is False:
+        proc = _docker("pause", CONTAINER)
+        if proc is None or proc.returncode != 0:
+            _signal_group(state["pid"], signal.SIGSTOP)
+    elif frozen is None:
+        _signal_group(state["pid"], signal.SIGSTOP)
+    state["status"] = "paused"
+    state["paused_at"] = _now()
+    _write_state(state)
+    return state
+
+
+def resume():
+    if not enabled():
+        raise PermissionError("Search from the dashboard is off in view-only mode.")
+    state = _refresh(_read_state())
+    if not state or state.get("status") != "paused":
+        raise ValueError("No search is paused")
+    frozen = _container_paused()
+    if frozen is True:
+        proc = _docker("unpause", CONTAINER)
+        if proc is not None and proc.returncode != 0:
+            raise OSError((proc.stderr or proc.stdout or "docker unpause failed").strip())
+    _signal_group(state["pid"], signal.SIGCONT)
+    state["status"] = "running"
+    state["paused_at"] = None
     _write_state(state)
     return state

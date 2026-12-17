@@ -400,7 +400,13 @@ def _event_preview(raw):
     if not isinstance(details, dict):
         return {}
     keep = ("patch", "candidates", "visits", "catalog", "error_type")
-    return {key: details[key] for key in keep if key in details}
+    preview = {key: details[key] for key in keep if key in details}
+    result = details.get("result")
+    if isinstance(result, dict):
+        for key in ("eligible", "scored", "alerts", "exported"):
+            if key in result:
+                preview[key] = result[key]
+    return preview
 
 
 def live_pipeline():
@@ -437,6 +443,61 @@ def live_pipeline():
     except FileNotFoundError:
         return dict(run=None, events=[])
     return dict(run=None if run is None else dict(run), events=events)
+
+
+def live_scan():
+    """Alerts and patch counts as the finder writes them, plus the live run."""
+    pipeline = live_pipeline()
+    scored = 0
+    alerts = 0
+    patches = []
+    findings = []
+    try:
+        with connect() as db:
+            if not has_table(db, "scores"):
+                return dict(
+                    scored=0, alerts=0, patches=[], findings=[], pipeline=pipeline
+                )
+            db.row_factory = sqlite3.Row
+            totals = db.execute(
+                "SELECT COALESCE(SUM(score IS NOT NULL), 0) AS scored, "
+                "COALESCE(SUM(alert), 0) AS alerts FROM scores"
+            ).fetchone()
+            scored = int(totals["scored"] or 0)
+            alerts = int(totals["alerts"] or 0)
+            patches = [
+                dict(patch=row["patch"], scored=int(row["scored"]), alerts=int(row["alerts"]))
+                for row in db.execute(
+                    "SELECT patch, COALESCE(SUM(score IS NOT NULL), 0) AS scored, "
+                    "COALESCE(SUM(alert), 0) AS alerts FROM scores "
+                    "GROUP BY patch ORDER BY patch"
+                )
+            ]
+            findings = []
+            for row in db.execute(
+                "SELECT patch, source, score, detector, alert FROM scores "
+                "WHERE alert = 1 AND score IS NOT NULL "
+                "ORDER BY score DESC LIMIT 24"
+            ):
+                candidate_id = f"{row['patch']}-{row['source']}"
+                findings.append(dict(
+                    candidate_id=candidate_id,
+                    display_name=display_name(candidate_id),
+                    patch=row["patch"],
+                    source=int(row["source"]),
+                    score=float(row["score"]),
+                    detector=row["detector"],
+                    alert=True,
+                ))
+    except FileNotFoundError:
+        pass
+    return dict(
+        scored=scored,
+        alerts=alerts,
+        patches=patches,
+        findings=findings,
+        pipeline=pipeline,
+    )
 
 
 def pipeline_runs():

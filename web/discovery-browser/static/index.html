@@ -267,6 +267,100 @@
       50% { opacity: 1; }
     }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+    .job-panel.live { border-color: #3d5a80; box-shadow: 0 0 0 1px #8ec0ff22; }
+    .job-panel.paused { border-color: var(--wait); }
+    .scan-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .scan-kpis .value { font-size: 1.35rem; }
+    .sky {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+      gap: 8px 6px;
+      margin-top: 14px;
+      min-height: 132px;
+      padding: 16px 12px;
+      border-radius: 10px;
+      background:
+        radial-gradient(ellipse at 20% 10%, #1e3a5f 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, #152238 0%, transparent 45%),
+        #0d1624;
+      border: 1px solid var(--line);
+    }
+    .sky[data-empty="true"] {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button.star {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--fg);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 4px;
+      font: inherit;
+    }
+    button.star i {
+      width: var(--r, 10px);
+      height: var(--r, 10px);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px #8ec0ffaa, 0 0 2px #fff;
+      animation: twinkle 2.8s ease-in-out infinite;
+      animation-delay: var(--d, 0s);
+    }
+    .job-panel.paused button.star i, .job-panel.paused .meter > span.pulse {
+      animation: none;
+      opacity: 0.55;
+    }
+    button.star span { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.2; }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.55; transform: scale(0.92); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+    .fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .field-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--wash);
+      font-size: 12px;
+    }
+    .field-chip em { font-style: normal; color: var(--accent); }
+    .feed {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      max-height: 160px;
+      overflow: auto;
+    }
+    .feed li {
+      display: grid;
+      grid-template-columns: 7.5rem 1fr;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .feed time { color: var(--muted); font-variant-numeric: tabular-nums; }
+    details.log-wrap { margin-top: 12px; color: var(--muted); }
+    details.log-wrap summary { cursor: pointer; }
+    @media (max-width: 640px) {
+      .scan-kpis { grid-template-columns: 1fr; }
+      .feed li { grid-template-columns: 1fr; gap: 2px; }
+    }
   </style>
 </head>
 <body>
@@ -283,10 +377,11 @@
         <button type="button" class="chip" role="radio" data-preset="30d" aria-checked="false">30 days</button>
         <button type="button" class="chip" role="radio" data-preset="all" aria-checked="true">All time</button>
       </div>
+      <button class="run" id="hdr-scan" type="button">Start scan</button>
       <form class="search" id="search" role="search">
         <label class="sr" for="q">Search star id</label>
         <input id="q" type="search" name="q" placeholder="Search a star id" autocomplete="off">
-        <button class="run" type="submit">Search</button>
+        <button class="run" type="submit">Find star</button>
       </form>
     </div>
   </header>
@@ -387,7 +482,24 @@
     }
 
     function jobLabel(status) {
-      return { running: "Running", succeeded: "Succeeded", failed: "Failed" }[status] || status || "—";
+      return {
+        running: "Scanning",
+        paused: "Paused",
+        succeeded: "Succeeded",
+        failed: "Failed"
+      }[status] || status || "—";
+    }
+
+    function stageLabel(stage) {
+      return {
+        blind_variability_search: "Searching this field",
+        query_published_catalogs: "Checking catalogs",
+        native_pixel_and_catalog_vetting: "Checking pixels",
+        candidate_native_visit_progress: "Reading later photos",
+        reuse_verified_candidate_vetting: "Reusing a checked field",
+        resource_monitor: "Wrapping up",
+        search: "Search"
+      }[stage] || String(stage || "step").replaceAll("_", " ");
     }
 
     function eventLine(data) {
@@ -414,40 +526,103 @@
         detail: "Run the finder on photos already on this computer. Does not download new exposures."
       };
       const job = data.job;
-      const running = Boolean(job && job.status === "running");
+      const status = job && job.status;
+      const running = status === "running";
+      const paused = status === "paused";
+      const live = running || paused;
       const log = (data.log || []).join("\n");
+      const scan = data.scan || {};
+      const findings = scan.findings || [];
+      const patches = scan.patches || [];
+      const events = ((data.pipeline && data.pipeline.events) || []).slice().reverse();
+      const peak = Math.max(8, ...findings.map((row) => Number(row.score || 0)));
+      const header = $("hdr-scan");
+      if (header) {
+        header.disabled = !data.enabled || running;
+        header.hidden = paused;
+        header.textContent = live ? "Scanning…" : "Start scan";
+        header.onclick = data.enabled && !live ? () => startJob(spec.id) : null;
+      }
       const actions = data.enabled
         ? `<div class="row">
-             <button class="run" id="job-start" type="button" ${running ? "disabled" : ""}>Run search</button>
-             ${running ? `<button class="ghost" id="job-stop" type="button">Stop</button>` : ""}
+             <button class="run" id="job-start" type="button" ${live ? "disabled" : ""}>Start scan</button>
+             ${running ? `<button class="ghost" id="job-pause" type="button">Pause</button>` : ""}
+             ${paused ? `<button class="run" id="job-resume" type="button">Resume</button>` : ""}
+             ${live ? `<button class="ghost" id="job-stop" type="button">Stop</button>` : ""}
              <span class="sub">${esc(spec.detail)}</span>
            </div>`
         : `<p class="sub">This window is view-only. Start with <code>bash scripts/run_discovery_browser.sh</code> (not <code>view</code>) to run a search from here.</p>`;
       const statusBlock = job
-        ? `<p><span class="pill ${job.status === "succeeded" ? "ok" : job.status === "failed" ? "no" : "wait"}">${esc(jobLabel(job.status))}</span>
-             ${esc(job.title || spec.title)} · started ${esc(relative(job.started_at))}</p>
+        ? `<p><span class="pill ${status === "succeeded" ? "ok" : status === "failed" ? "no" : "wait"}">${esc(jobLabel(status))}</span>
+             ${esc(job.title || spec.title)} · started ${esc(relative(job.started_at))}${paused ? " · paused" : ""}</p>
            <p class="sub">${esc(eventLine(data))}</p>
-           ${running ? `<div class="meter" role="progressbar" aria-valuetext="Running"><span class="pulse"></span></div>` : ""}
-           ${log ? `<pre class="log">${esc(log)}</pre>` : ""}`
-        : `<p class="sub">Runs the finder on photos already on this computer. Does not download new exposures from MAST.</p>`;
+           ${live ? `<div class="meter" role="progressbar" aria-valuetext="${esc(jobLabel(status))}"><span class="pulse"></span></div>` : ""}`
+        : `<p class="sub">Start a scan to watch the finder walk the photos on this computer. Pause freezes it in place; resume continues from the same field. This does not download new exposures from MAST.</p>`;
+      const kpis = live || findings.length
+        ? `<div class="scan-kpis">
+             <div><h3>Stars scored</h3><div class="value">${Number(scan.scored || 0)}</div></div>
+             <div><h3>Interesting alerts</h3><div class="value">${Number(scan.alerts || 0)}</div></div>
+             <div><h3>Fields</h3><div class="value">${patches.length}</div><div class="sub">written so far</div></div>
+           </div>`
+        : "";
+      const fieldRow = patches.length
+        ? `<div class="fields">${patches.map((row) => `<span class="field-chip">${esc(row.patch)} <em>${row.alerts} alerts</em></span>`).join("")}</div>`
+        : "";
+      const sky = `<div class="sky" data-empty="${findings.length ? "false" : "true"}" role="list">${
+        findings.length
+          ? findings.map((row, i) => {
+              const size = 8 + (Number(row.score || 0) / peak) * 14;
+              return `<button type="button" class="star" role="listitem" data-id="${esc(row.candidate_id)}" style="--r:${size.toFixed(1)}px;--d:${(i % 7) * 0.18}s">
+                <i></i><span>${esc(row.display_name)}<br>${Number(row.score).toFixed(1)}</span>
+              </button>`;
+            }).join("")
+          : `<p class="empty">${live ? (paused ? "Paused. Resume to keep hunting." : "Listening for the first interesting stars…") : "Alerts from the live scan will light up here."}</p>`
+      }</div>`;
+      const feed = events.length
+        ? `<ul class="feed">${events.slice(0, 12).map((row) => {
+            const details = row.details || {};
+            const extra = [
+              details.patch,
+              details.alerts != null ? `${details.alerts} alerts` : "",
+              details.candidates != null ? `${details.candidates} candidates` : "",
+              details.visits != null ? `${details.visits} visits` : "",
+              details.catalog || ""
+            ].filter(Boolean).join(" · ");
+            return `<li><time>${esc(relative(row.at))}</time><span>${esc(stageLabel(row.stage))}${extra ? " · " + esc(extra) : ""}</span></li>`;
+          }).join("")}</ul>`
+        : "";
+      const logBlock = log
+        ? `<details class="log-wrap"><summary>Finder log</summary><pre class="log">${esc(log)}</pre></details>`
+        : "";
       const err = jobError ? `<p class="empty">${esc(jobError)}</p>` : "";
-      $("job").innerHTML = `<h2>Run a new search</h2>${actions}${statusBlock}${err}`;
+      const box = $("job");
+      box.classList.toggle("live", live);
+      box.classList.toggle("paused", paused);
+      box.innerHTML = `<h2>${live ? "Live scan" : "Start a new scan"}</h2>${actions}${statusBlock}${kpis}${fieldRow}${sky}${feed}${logBlock}${err}`;
       const start = $("job-start");
       if (start) start.addEventListener("click", () => startJob(spec.id));
+      const pauseBtn = $("job-pause");
+      if (pauseBtn) pauseBtn.addEventListener("click", pauseJob);
+      const resumeBtn = $("job-resume");
+      if (resumeBtn) resumeBtn.addEventListener("click", resumeJob);
       const stop = $("job-stop");
       if (stop) stop.addEventListener("click", stopJob);
+      box.querySelectorAll("button.star[data-id]").forEach((button) => {
+        button.addEventListener("click", () => showStar(button.dataset.id));
+      });
     }
 
     async function loadJobs() {
       const data = await json("/api/jobs");
       const status = data.job && data.job.status;
-      if (lastJobStatus === "running" && status && status !== "running") {
+      if ((lastJobStatus === "running" || lastJobStatus === "paused") && status && status !== "running" && status !== "paused") {
         loadDashboard().catch(() => {});
       }
       lastJobStatus = status;
       renderJob(data);
       clearTimeout(jobTimer);
-      jobTimer = setTimeout(() => loadJobs().catch(() => {}), status === "running" ? 2000 : 8000);
+      const wait = status === "running" ? 1500 : status === "paused" ? 2500 : 8000;
+      jobTimer = setTimeout(() => loadJobs().catch(() => {}), wait);
     }
 
     async function startJob(id) {
@@ -455,6 +630,26 @@
       try {
         await post(`/api/jobs?job=${encodeURIComponent(id || "search")}`);
         lastJobStatus = "running";
+      } catch (err) {
+        jobError = err.message;
+      }
+      await loadJobs();
+    }
+
+    async function pauseJob() {
+      jobError = "";
+      try {
+        await post("/api/jobs/pause");
+      } catch (err) {
+        jobError = err.message;
+      }
+      await loadJobs();
+    }
+
+    async function resumeJob() {
+      jobError = "";
+      try {
+        await post("/api/jobs/resume");
       } catch (err) {
         jobError = err.message;
       }
