@@ -173,12 +173,37 @@
     .run-status.needs-review { color: #f0c17f; background: #382f24; }
     .page-footer { display: flex; justify-content: space-between; padding: 21px 2px 0; color: #74879f; font-size: 9px; }
     .footer-star { margin-left: 4px; color: var(--blue); }
-    .scan-toast { position: fixed; right: 24px; bottom: 22px; z-index: 5; display: flex; align-items: center; gap: 11px; min-width: 280px; max-width: 380px; padding: 13px; border: 1px solid #354a64; border-radius: 9px; background: #172438; box-shadow: 0 12px 30px #0007; }
-    .scan-pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px #80d3ae1f; animation: pulse 1.5s infinite; }
+    .scan-toast { position: fixed; right: 24px; bottom: 22px; z-index: 5; display: flex; align-items: center; gap: 11px; min-width: 280px; max-width: 380px; padding: 8px 8px 8px 13px; border: 1px solid #354a64; border-radius: 9px; background: #172438; box-shadow: 0 12px 30px #0007; }
+    .toast-open { flex: 1; display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+    .toast-open:hover strong { color: var(--blue); }
+    .scan-pulse { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px #80d3ae1f; animation: pulse 1.5s infinite; }
     .scan-toast strong, .scan-toast small { display: block; }
     .scan-toast strong { font-size: 11px; }
     .scan-toast small { margin-top: 2px; color: #99abc0; font-size: 9px; }
-    .scan-toast button { border: 0; color: #9aacbf; background: transparent; cursor: pointer; font-size: 11px; }
+    .scan-toast .toast-stop { border: 0; color: #9aacbf; background: transparent; cursor: pointer; font-size: 11px; min-height: 36px; padding: 0 8px; }
+    .modal-back { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 24px; background: #050910cc; }
+    .live-modal { width: min(920px, 100%); max-height: min(86vh, 760px); overflow: auto; padding: 18px 18px 16px; border: 1px solid #31455e; border-radius: 14px; background: #101a28; box-shadow: 0 24px 60px #000a; }
+    .live-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .live-head h2 { margin: 4px 0 0; font-size: 18px; letter-spacing: -.3px; }
+    .live-close { width: 32px; height: 32px; border: 1px solid #31455e; border-radius: 8px; background: #152233; color: #d5e2f1; cursor: pointer; }
+    .live-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .live-metrics article { padding: 12px; border: 1px solid #26374d; border-radius: 10px; background: #0d1724; }
+    .live-metrics span { color: #93a6be; font-size: 10px; }
+    .live-metrics strong { display: block; margin-top: 4px; font-size: 22px; letter-spacing: -.4px; }
+    .step-track { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 14px; }
+    .step { min-height: 72px; padding: 10px; border: 1px solid #2a3d56; border-radius: 10px; background: #0d1724; }
+    .step.done { border-color: #2f6b52; }
+    .step.now { border-color: var(--blue); box-shadow: inset 0 0 0 1px #8bbcff44; }
+    .step b { display: block; margin-top: 6px; font-size: 12px; }
+    .step small { color: #8ea2ba; font-size: 10px; }
+    .field-bars { display: grid; gap: 7px; margin-top: 12px; }
+    .field-bar { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(80px, 2fr) auto; gap: 8px; align-items: center; color: #b7c6d8; font-size: 11px; }
+    .field-meter { height: 6px; border-radius: 99px; background: #1c2c40; overflow: hidden; }
+    .field-meter i { display: block; height: 100%; background: var(--amber); border-radius: inherit; }
+    .live-sky { position: relative; height: 150px; margin-top: 14px; overflow: hidden; border: 1px solid #2a3d56; border-radius: 10px; background: radial-gradient(ellipse at 50% 45%, #1a2e46, #0c1624 70%); }
+    .live-sky i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #b7d7ff; box-shadow: 0 0 8px #8bbcff; transform: translate(-50%, -50%); }
+    .live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    @media (max-width: 700px) { .live-metrics, .step-track { grid-template-columns: 1fr; } }
     .obs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
     .obs-card { border: 1px solid #26374d; border-radius: 10px; background: #121e2e; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
     .obs-card h3 { margin: 0; font-size: 14px; }
@@ -260,6 +285,7 @@
     let lastJobStatus = null;
     let jobError = "";
     let drawn = "";
+    let scanOpen = false;
     const $ = (id) => document.getElementById(id);
     const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -444,8 +470,10 @@
       const mark = JSON.stringify({
         preset, query, activeTab, showFilters, skyZoom, selectedId, jobError,
         status: jobStatus(),
+        scanOpen,
         err: jobs && jobs.error,
         log: jobs && jobs.log && jobs.log.length,
+        events: ((jobs && jobs.pipeline && jobs.pipeline.events) || []).map((row) => `${row.stage}:${row.at}`).join(","),
         scored: jobs && jobs.scan && jobs.scan.scored,
         alerts: jobs && jobs.scan && jobs.scan.alerts,
         findings: jobs && jobs.scan && jobs.scan.findings && jobs.scan.findings.length,
@@ -531,10 +559,68 @@
         </section>
         <footer class="page-footer"><span>Aeterna Sky Monitor · ${esc(relative(last))}</span><span>Photos already on this computer <span class="footer-star">✦</span></span></footer>`;
       paintStar();
+      renderToast(status, live, scan);
+    }
+    function stepLabel(stage) {
+      return {
+        blind_variability_search: "Searching field",
+        query_published_catalogs: "Checking catalogs",
+        native_pixel_and_catalog_vetting: "Checking pixels",
+        candidate_native_visit_progress: "Reading photos",
+        resource_monitor: "Wrapping up"
+      }[stage] || String(stage || "Step").replaceAll("_", " ");
+    }
+    function renderToast(status, live, scan) {
       const toast = $("toast");
-      if (live || (status === "failed" && (jobs.error || jobError))) {
-        toast.innerHTML = `<div class="scan-toast" role="status"><span class="scan-pulse"></span><span><strong>${esc(status === "paused" ? "Scan paused" : status === "failed" ? "Scan failed" : "Scan in progress")}</strong><small>${esc(jobs.error || jobError || "Searching your local observation archive")}</small></span><button type="button" data-action="stop">${status === "failed" ? "Dismiss" : "Stop"}</button></div>`;
-      } else toast.innerHTML = "";
+      const showToast = live || (status === "failed" && (jobs.error || jobError));
+      const title = status === "paused" ? "Scan paused" : status === "failed" ? "Scan failed" : status === "succeeded" ? "Scan finished" : "Scan in progress";
+      const detail = jobs.error || jobError || (status === "paused" ? "Paused. Resume to continue this field." : "Searching your local observation archive");
+      const events = ((jobs && jobs.pipeline && jobs.pipeline.events) || []).slice().reverse();
+      const patches = scan.patches || [];
+      const seen = new Map();
+      events.slice().reverse().forEach((row) => {
+        const patch = row.details && row.details.patch;
+        if (patch) seen.set(patch, row);
+      });
+      const names = seen.size ? [...seen.keys()] : ["Starting the finder"];
+      let markedNow = false;
+      const steps = names.map((name) => {
+        const row = seen.get(name);
+        let label = "Queued";
+        let cls = "";
+        if (row) { label = "Done"; cls = "done"; }
+        else if (live && !markedNow) { label = "In progress"; cls = "now"; markedNow = true; }
+        const bits = [];
+        if (row && row.details) {
+          if (row.details.scored != null) bits.push(`${row.details.scored} scored`);
+          if (row.details.alerts != null) bits.push(`${row.details.alerts} alerts`);
+        }
+        return `<article class="step ${cls}"><small>${esc(label)}</small><b>${esc(name)}</b><small>${esc(bits.join(" · ") || "Photos already on this computer")}</small></article>`;
+      }).join("");
+      const peakAlerts = Math.max(1, ...patches.map((row) => Number(row.alerts || 0)));
+      const fieldBars = patches.map((row) => `<div class="field-bar"><span>${esc(row.patch)}</span><span class="field-meter"><i style="width:${Math.round((Number(row.alerts || 0) / peakAlerts) * 100)}%"></i></span><b>${row.alerts}</b></div>`).join("");
+      const dots = placed((scan.findings || []).slice(0, 18));
+      const modal = scanOpen ? `<div class="modal-back" data-action="close-live"><section class="live-modal" role="dialog" aria-modal="true" aria-labelledby="live-title" data-action="keep">
+        <div class="live-head"><div><div class="eyebrow"><span class="live-dot ${live ? "" : "wait"}"></span>LIVE SEARCH</div><h2 id="live-title">${esc(title)}</h2><p class="page-subtitle">${esc(detail)}</p></div><button class="live-close" type="button" data-action="close-live" aria-label="Close">×</button></div>
+        <div class="live-metrics">
+          <article><span>Stars scored</span><strong>${Number(scan.scored || 0).toLocaleString()}</strong></article>
+          <article><span>Interesting alerts</span><strong>${Number(scan.alerts || 0).toLocaleString()}</strong></article>
+          <article><span>Fields written</span><strong>${patches.length}</strong></article>
+        </div>
+        <div class="step-track">${steps}</div>
+        <div class="field-bars">${fieldBars || `<p class="empty-state">Field counts appear as the finder writes them.</p>`}</div>
+        <div class="live-sky" aria-hidden="true">${dots.map((row) => `<i style="left:${row.x}%;top:${row.y}%;--s:${Math.max(4, row.size * 0.7).toFixed(1)}px"></i>`).join("")}</div>
+        <ul class="feed">${events.slice(0, 8).map((row) => {
+          const extra = [row.details && row.details.patch, row.details && row.details.alerts != null ? `${row.details.alerts} alerts` : ""].filter(Boolean).join(" · ");
+          return `<li><span>${esc(stepLabel(row.stage))}${extra ? " · " + esc(extra) : ""}</span><span>${esc(relative(row.at))}</span></li>`;
+        }).join("") || `<li><span>Waiting for the first progress update.</span><span></span></li>`}</ul>
+        <div class="live-actions">
+          <button class="primary-button" type="button" data-action="scan" ${jobs && jobs.enabled ? "" : "disabled"}>${esc(scanButton().label)}</button>
+          ${live ? `<button class="secondary-button" type="button" data-action="stop">Stop</button>` : ""}
+          <button class="secondary-button" type="button" data-action="close-live">Close</button>
+        </div>
+      </section></div>` : "";
+      toast.innerHTML = `${showToast ? `<div class="scan-toast" role="status"><button class="toast-open" type="button" data-action="live"><span class="scan-pulse"></span><span><strong>${esc(status === "paused" ? "Scan paused" : status === "failed" ? "Scan failed" : "Scan in progress")}</strong><small>${esc(detail)}</small></span></button><button class="toast-stop" type="button" data-action="stop">${status === "failed" ? "Dismiss" : "Stop"}</button></div>` : ""}${modal}`;
     }
     function drawCurve(canvas, points) {
       const ctx = canvas.getContext("2d");
@@ -618,6 +704,9 @@
       } catch (err) { jobError = err.message; }
       await loadJobs();
     }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && scanOpen) { scanOpen = false; render(); }
+    });
     document.body.addEventListener("click", (event) => {
       const tab = event.target.closest("[data-tab]");
       if (tab && tab.dataset.tab) { activeTab = tab.dataset.tab; render(); return; }
@@ -626,6 +715,9 @@
       const action = event.target.closest("[data-action]");
       if (action) {
         const name = action.dataset.action;
+        if (name === "keep") return;
+        if (name === "live") { scanOpen = true; render(); return; }
+        if (name === "close-live") { scanOpen = false; render(); return; }
         if (name === "scan") scanAction();
         else if (name === "filters") { showFilters = !showFilters; render(); }
         else if (name === "cycle") { preset = preset === "all" ? "30d" : "all"; loadDashboard(); }
