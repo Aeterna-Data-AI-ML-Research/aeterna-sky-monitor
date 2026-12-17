@@ -56,7 +56,7 @@ On the dashboard, **Start scan** (header or the live-scan card) starts `scripts/
 - the log tail
 - **Stop**, which ends the running job
 
-Only one search at a time. MAST `acquire` is not available from the dashboard.
+Only one search at a time. MAST `acquire` is not available from the dashboard. If the pinned finder image `sha256:e30b983c…` is not on this computer, the dashboard uses the local ARM64 rebuild `sha256:9665fba5…` (`roman-lmc-pilot:wfi10-rebuild-20261211`) and does not retag it as the old digest.
 
 ## What you can do
 

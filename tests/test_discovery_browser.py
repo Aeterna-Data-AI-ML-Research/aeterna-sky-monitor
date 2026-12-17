@@ -364,6 +364,17 @@ class DiscoveryJobs(unittest.TestCase):
         with self.assertRaises(ValueError):
             jobs.start("acquire")
 
+    def test_failed_job_shows_log_error_not_stale_pipeline(self):
+        import jobs
+        self.script.write_text(
+            "#!/bin/sh\necho \"docker: Error response from daemon: No such image: sha256:dead\"\nexit 125\n"
+        )
+        jobs.start("search")
+        done = self._status_until("failed")
+        self.assertEqual(done["job"]["status"], "failed")
+        self.assertIn("No such image", done["error"])
+        self.assertIsNone(done["pipeline"]["run"])
+
     def test_view_only_refuses_start(self):
         import jobs
         os.environ["ROMAN_JOBS_ENABLED"] = "0"
@@ -378,8 +389,7 @@ class DiscoveryJobs(unittest.TestCase):
         self.assertEqual(done["job"]["status"], "succeeded")
         self.assertEqual(done["job"]["returncode"], 0)
         self.assertTrue(any("searching" in line for line in done["log"]))
-        self.assertEqual(done["pipeline"]["run"]["status"], "running")
-        self.assertEqual(done["pipeline"]["events"][-1]["details"]["alerts"], 4)
+        self.assertIsNone(done["pipeline"]["run"])
         self.assertEqual(done["scan"]["alerts"], 2)
         self.assertEqual(done["scan"]["findings"][0]["display_name"], "WFI09-4732")
 

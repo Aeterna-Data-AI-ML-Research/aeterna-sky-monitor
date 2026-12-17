@@ -515,7 +515,13 @@
         if (details.error_type) bits.push(details.error_type);
         return bits.filter(Boolean).join(" · ");
       }
+      if (data.error) return data.error;
       if (run) return `${run.job} · ${run.status}`;
+      const job = data.job || {};
+      if (job.status === "failed") return "The finder stopped before it wrote progress.";
+      if (job.status === "running" || job.status === "paused") {
+        return "Waiting for the first progress update.";
+      }
       return "Waiting for the first progress update.";
     }
 
@@ -556,6 +562,7 @@
         ? `<p><span class="pill ${status === "succeeded" ? "ok" : status === "failed" ? "no" : "wait"}">${esc(jobLabel(status))}</span>
              ${esc(job.title || spec.title)} · started ${esc(relative(job.started_at))}${paused ? " · paused" : ""}</p>
            <p class="sub">${esc(eventLine(data))}</p>
+           ${job.image ? `<p class="sub">Finder image ${esc(String(job.image).replace("sha256:", "").slice(0, 12))}</p>` : ""}
            ${live ? `<div class="meter" role="progressbar" aria-valuetext="${esc(jobLabel(status))}"><span class="pulse"></span></div>` : ""}`
         : `<p class="sub">Start a scan to watch the finder walk the photos on this computer. Pause freezes it in place; resume continues from the same field. This does not download new exposures from MAST.</p>`;
       const kpis = live || findings.length
@@ -592,7 +599,7 @@
           }).join("")}</ul>`
         : "";
       const logBlock = log
-        ? `<details class="log-wrap"><summary>Finder log</summary><pre class="log">${esc(log)}</pre></details>`
+        ? `<details class="log-wrap"${status === "failed" ? " open" : ""}><summary>Finder log</summary><pre class="log">${esc(log)}</pre></details>`
         : "";
       const err = jobError ? `<p class="empty">${esc(jobError)}</p>` : "";
       const box = $("job");

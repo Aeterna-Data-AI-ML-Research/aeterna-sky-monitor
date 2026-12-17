@@ -22,6 +22,8 @@ CATALOG = {
 
 STATE_NAME = "current.json"
 CONTAINER = "roman-lmc-discovery-search"
+PINNED_IMAGE = "sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502"
+FALLBACK_IMAGE = "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c"
 _PROC = None
 
 
@@ -111,6 +113,53 @@ def _container_paused():
     return proc.stdout.strip().lower() == "true"
 
 
+def _image_present(image):
+    proc = _docker("image", "inspect", image)
+    return proc is not None and proc.returncode == 0
+
+
+def resolve_image():
+    requested = os.environ.get("ROMAN_DISCOVERY_IMAGE") or PINNED_IMAGE
+    inspect = _docker("image", "inspect", requested)
+    if inspect is None:
+        return requested
+    if inspect.returncode == 0:
+        return requested
+    if requested != FALLBACK_IMAGE and _image_present(FALLBACK_IMAGE):
+        return FALLBACK_IMAGE
+    raise FileNotFoundError(
+        "The finder Docker image is not on this computer "
+        f"(need {PINNED_IMAGE} or rebuild {FALLBACK_IMAGE})."
+    )
+
+
+def _error_message(lines):
+    for line in reversed(lines or []):
+        text = line.strip()
+        if not text or text.startswith("Run 'docker"):
+            continue
+        if "No such image" in text:
+            return (
+                "The finder Docker image is missing on this computer. "
+                + text
+            )
+        return text
+    return None
+
+
+def _pipeline_for_job(state, pipeline):
+    pipeline = pipeline or dict(run=None, events=[])
+    if not state or not state.get("started_at"):
+        return pipeline
+    run = pipeline.get("run")
+    if not run:
+        return pipeline
+    started = run.get("started_at") or ""
+    if started < state["started_at"]:
+        return dict(run=None, events=[])
+    return pipeline
+
+
 def _log_tail(path, limit=40):
     file = Path(path) if path else None
     if file is None or not file.is_file():
@@ -156,16 +205,21 @@ def _refresh(state):
 def status():
     state = _refresh(_read_state())
     scan = browser.live_scan()
+    pipeline = _pipeline_for_job(state, scan.get("pipeline"))
+    scan = dict(scan, pipeline=pipeline)
     payload = dict(
         enabled=enabled(),
         catalog=catalog(),
         job=state,
-        pipeline=scan.get("pipeline") or dict(run=None, events=[]),
+        pipeline=pipeline,
         scan=scan,
         log=[],
+        error=None,
     )
     if state:
         payload["log"] = _log_tail(state.get("log_path"))
+        if state.get("status") == "failed":
+            payload["error"] = _error_message(payload["log"])
     return payload
 
 
@@ -185,6 +239,7 @@ def start(job_id):
     job_key = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + job_id
     log_path = job_dir() / f"{job_key}.log"
     argv = [str(repo / spec["argv"][0]), *spec["argv"][1:]]
+    image = resolve_image()
     env = os.environ.copy()
     env.update(
         OMP_NUM_THREADS="1",
@@ -192,6 +247,7 @@ def start(job_id):
         MKL_NUM_THREADS="1",
         COPYFILE_DISABLE="1",
         PYTHONUNBUFFERED="1",
+        ROMAN_DISCOVERY_IMAGE=image,
     )
     global _PROC
     handle = log_path.open("w")
@@ -222,6 +278,7 @@ def start(job_id):
         returncode=None,
         log_path=str(log_path),
         argv=argv,
+        image=image,
     )
     _write_state(payload)
     return payload

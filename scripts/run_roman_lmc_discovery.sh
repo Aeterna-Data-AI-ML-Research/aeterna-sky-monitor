@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 work="$PWD/tmp/roman-lmc-discovery"
 metadata="${ROMAN_VISIT_LIST_DIR:-$PWD/tmp/roman-independent-transits/metadata}"
 siaf="${ROMAN_SIAF_XML:-$PWD/data/kepler-ngc6811/roman_siaf.xml}"
-image=sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502
+image="${ROMAN_DISCOVERY_IMAGE:-sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502}"
 mkdir -p "$work/fresh-patch"
 stage="${1:?Usage: run_roman_lmc_discovery.sh all|offline|audit|coverage|acquire|q-retry|sed|pixels|qualification|search|catalogs|vet|fresh-plan|fresh-acquire|fresh-pixels|systematics|known-catalogs|known|archive}"
 shift
@@ -101,7 +101,7 @@ case "$stage" in
     archive_mounts=(-v "$real:/reported" -v "$simulation:/simulation") ;;
   *) exit 2 ;;
 esac
-exec docker run --rm --init --read-only --tmpfs /tmp:size=64m ${archive_mounts[@]+"${archive_mounts[@]}"} "${network[@]}" --name "roman-lmc-discovery-$stage" \
+exec docker run --rm --pull=never --init --read-only --tmpfs /tmp:size=64m ${archive_mounts[@]+"${archive_mounts[@]}"} "${network[@]}" --name "roman-lmc-discovery-$stage" \
   --cpus 1.5 --memory 2g --memory-swap 2g \
   -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 \
   -e TMPDIR=/output -e PYTHONDONTWRITEBYTECODE=1 \

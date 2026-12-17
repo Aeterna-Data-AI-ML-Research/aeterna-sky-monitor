@@ -84,6 +84,9 @@ class DockerContract(unittest.TestCase):
                      'run_roman_verification.sh'):
             text = self.read(name)
             self.assertIn('--read-only', text, name)
+            if name == 'run_roman_lmc_discovery.sh':
+                self.assertIn('--pull=never', text, name)
+                self.assertIn('ROMAN_DISCOVERY_IMAGE', text, name)
             self.assertTrue('--network none' in text or 'network=none' in text, name)
             self.assertIn('ROMAN_NETWORK_DISABLED', text, name)
             self.assertRegex(text, r'--cpus[ =]1\.5', name)
