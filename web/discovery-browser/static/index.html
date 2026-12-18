@@ -173,14 +173,26 @@
     .run-status.done { color: #91d7b5; background: #1d342c; }
     .run-status.needs-review { color: #f0c17f; background: #382f24; }
     .source-menu { list-style: none; display: grid; gap: 8px; margin: 14px 0 0; padding: 0; }
-    .source-menu li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 10px 12px; border: 1px solid #26374d; border-radius: 8px; background: #121e2e; }
+    .source-menu li, .source-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; width: 100%; padding: 10px 12px; border: 1px solid #26374d; border-radius: 8px; background: #121e2e; text-align: left; cursor: pointer; }
+    .source-row small { margin-left: auto; }
     .source-menu span { color: #e4eef8; font-size: 13px; }
     .source-menu small, .source-note { color: #8ea2ba; }
     .source-menu small { font-size: 11px; white-space: nowrap; }
     .source-note { margin: 12px 0 0; font-size: 12px; overflow-wrap: anywhere; }
     .source-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .source-meter { height: 6px; margin-top: 12px; border-radius: 99px; background: #1c2c40; overflow: hidden; }
-    .source-meter i { display: block; height: 100%; background: var(--blue); }
+    .source-meter, .live-bar { height: 6px; margin-top: 12px; border-radius: 99px; background: #1c2c40; overflow: hidden; }
+    .source-meter i, .live-bar i { display: block; height: 100%; background: var(--blue); }
+    .live-bar i { background-image: linear-gradient(90deg, #3d6eaa, #d5e8ff, #3d6eaa); background-size: 200% 100%; animation: live-slide 1.1s linear infinite; }
+    .detector-map, .live-sky { position: relative; }
+    .detector-map { height: 280px; margin-top: 12px; border: 1px solid #2a3d56; border-radius: 10px; background: radial-gradient(ellipse at 50% 45%, #1a2e46, #0c1624 70%); }
+    .detector-map i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #b7d7ff; box-shadow: 0 0 8px #8bbcff; transform: translate(-50%, -50%); }
+    .pick-list { list-style: none; margin: 12px 0 0; padding: 0; max-height: 420px; overflow: auto; }
+    .pick-list li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid #223147; font-size: 12px; }
+    .pick-list code { color: #d5e2f0; font-size: 11px; }
+    @keyframes live-slide { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .live-bar i { animation: none; }
+    }
     .page-footer { display: flex; justify-content: space-between; padding: 21px 2px 0; color: #74879f; font-size: 9px; }
     .footer-star { margin-left: 4px; color: var(--blue); }
     .scan-toast { position: fixed; right: 24px; bottom: 22px; z-index: 5; display: flex; align-items: center; gap: 11px; min-width: 280px; max-width: 380px; padding: 8px 8px 8px 13px; border: 1px solid #354a64; border-radius: 9px; background: #172438; box-shadow: 0 12px 30px #0007; }
@@ -300,6 +312,17 @@
     let drawn = "";
     let scanOpen = false;
     let scanBusy = false;
+    let scanAnim = null;
+    let drawnClock = 0;
+    const RUN_FIELDS = ["wfi09-development", "wfi09-holdout", "wfi01-cadence"];
+    let picking = false;
+    let pickOffset = 0;
+    let pickProgram = "";
+    let pickDetector = "";
+    let catalogPage = null;
+    let picked = {};
+    let sourceKey = "";
+    let sourceMap = null;
     let archive = null;
     let sourcePoll = null;
     let sourceSavedAt = "";
@@ -431,6 +454,18 @@
       if (!res.ok) throw new Error(data && typeof data.detail === "string" ? data.detail : text);
       return data;
     }
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "X-Aeterna-Request": "1", "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch { throw new Error(text); }
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : text);
+      return data;
+    }
     async function post(url) {
       const res = await fetch(url, { method: "POST", headers: { "X-Aeterna-Request": "1" } });
       const text = await res.text();
@@ -522,6 +557,31 @@
         <canvas id="stamp" hidden aria-label="Stamp"></canvas>
       </aside>`;
     }
+    function sourceKeyOf(row) {
+      return `${row.program}|${row.detector}|${row.filter}`;
+    }
+    function detectorMap(detail) {
+      const points = (detail && detail.points) || [];
+      const pixels = points.filter((row) => row.x != null && row.y != null);
+      if (pixels.length) {
+        return `<div class="detector-map" aria-label="Where these files sit on the detector">${pixels.map((row) => {
+          const x = Math.max(3, Math.min(97, (Number(row.x) / 4088) * 100));
+          const y = Math.max(3, Math.min(97, (Number(row.y) / 4088) * 100));
+          return `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" title="${esc(row.name)}"></i>`;
+        }).join("")}</div>`;
+      }
+      const sky = points.filter((row) => row.ra != null && row.dec != null);
+      if (!sky.length) return `<p class="empty-state">These files have no pointing in the local manifest.</p>`;
+      const minRa = Math.min(...sky.map((row) => row.ra));
+      const maxRa = Math.max(...sky.map((row) => row.ra));
+      const minDec = Math.min(...sky.map((row) => row.dec));
+      const maxDec = Math.max(...sky.map((row) => row.dec));
+      return `<div class="detector-map" aria-label="Sky position of these files">${sky.map((row) => {
+        const x = 12 + ((row.ra - minRa) / ((maxRa - minRa) || 1)) * 76;
+        const y = 12 + (1 - (row.dec - minDec) / ((maxDec - minDec) || 1)) * 76;
+        return `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" title="${esc(row.name)}"></i>`;
+      }).join("")}</div>`;
+    }
     function sourceView() {
       const rows = (dash && dash.sources) || [];
       const phase = (archive && archive.phase) || "idle";
@@ -534,23 +594,73 @@
       const total = Number(progress.total || 0);
       const done = Number(progress.done || 0);
       const width = total ? Math.min(100, Math.round(100 * done / total)) : 0;
+      const chosen = Object.keys(picked).length;
+      if (picking) {
+        const page = catalogPage || { files: [], total: 0, offset: 0 };
+        const files = page.files || [];
+        return `<section ${activeTab === "Sources" ? "" : "hidden"}>
+          <article class="panel wide-panel">
+            <h2>Select files to download</h2>
+            <p class="page-subtitle">Dataset M 1018 F146 and Dataset Q 1006 F146. Choose the exposures you want. At most 500 at a time.</p>
+            <div class="source-actions">
+              <button class="secondary-button" type="button" data-action="pick-program" data-program="" ${pickProgram ? "" : "disabled"}>All programs</button>
+              <button class="secondary-button" type="button" data-action="pick-program" data-program="1018" ${pickProgram === "1018" ? "disabled" : ""}>Dataset M 1018</button>
+              <button class="secondary-button" type="button" data-action="pick-program" data-program="1006" ${pickProgram === "1006" ? "disabled" : ""}>Dataset Q 1006</button>
+              <button class="secondary-button" type="button" data-action="pick-detector" data-detector="" ${pickDetector ? "" : "disabled"}>All detectors</button>
+              ${[...new Set(rows.map((row) => row.detector))].map((name) => `<button class="secondary-button" type="button" data-action="pick-detector" data-detector="${esc(name)}" ${pickDetector === name ? "disabled" : ""}>${esc(name)}</button>`).join("")}
+            </div>
+            ${note ? `<p class="source-note">${esc(note)}</p>` : ""}
+            <ul class="pick-list">${files.length ? files.map((row) => `<li><input type="checkbox" data-file="${esc(row.name)}" ${picked[row.name] ? "checked" : ""} aria-label="${esc(row.name)}"><span><code>${esc(row.name)}</code><small class="source-note">Dataset ${esc(row.dataset)} ${esc(row.program)} ${esc(row.filter)} · ${esc(row.detector)}</small></span></li>`).join("") : `<li><span>No files on this page.</span></li>`}</ul>
+            <div class="source-actions">
+              <button class="secondary-button" type="button" data-action="pick-page">Select this page</button>
+              <button class="secondary-button" type="button" data-action="pick-clear">Clear</button>
+              <button class="secondary-button" type="button" data-action="pick-prev" ${page.offset > 0 ? "" : "disabled"}>Previous</button>
+              <button class="secondary-button" type="button" data-action="pick-next" ${(page.offset + files.length) < page.total ? "" : "disabled"}>Next</button>
+              <button class="primary-button" type="button" data-action="download-selected" ${chosen && !busy ? "" : "disabled"}>Download selected${chosen ? ` (${chosen})` : ""}</button>
+              <button class="secondary-button" type="button" data-action="pick-close">Back</button>
+              <button class="secondary-button" type="button" data-action="stop-sources" ${busy ? "" : "hidden"}>Stop</button>
+            </div>
+            <div class="source-meter" ${phase === "downloading" && total ? "" : "hidden"}><i style="width:${width}%"></i></div>
+          </article>
+        </section>`;
+      }
       const items = rows.length
-        ? rows.map((row) => `<li><span>${esc(row.label)}</span><small>${esc(row.detail)}</small></li>`).join("")
-        : `<li><span>No Roman files yet</span><small>Dataset M 1018 F146 and Dataset Q 1006 F146</small></li>`;
-      const downloadLabel = archive && archive.new_files ? `Download ${archive.new_files} new files` : "Download new files";
+        ? rows.map((row) => `<button class="source-row" type="button" data-source="${esc(sourceKeyOf(row))}"><span>${esc(row.label)}</span><small>${esc(row.detail)}</small></button>`).join("")
+        : `<p class="empty-state">No Roman files yet. Dataset M 1018 F146 and Dataset Q 1006 F146.</p>`;
+      const selected = rows.find((row) => sourceKeyOf(row) === sourceKey) || null;
+      const detail = sourceMap && sourceMap.program ? sourceMap : null;
+      const visual = selected ? `<section class="discovery-layout">
+          <article class="panel sky-panel">
+            <div class="panel-heading"><div><h2>${esc(selected.detector)} files</h2><p>${esc(selected.detail)}</p></div></div>
+            ${detail ? detectorMap(detail) : `<p class="empty-state">${sourceMap && sourceMap.error ? esc(sourceMap.error) : "Loading the map…"}</p>`}
+          </article>
+          <aside class="panel candidate-panel">
+            <span class="candidate-label">DETECTOR</span>
+            <div class="candidate-id">${esc(selected.detector)}</div>
+            <div class="candidate-details">
+              <div><span>Files on disk</span><strong>${Number(detail ? detail.on_disk : selected.files).toLocaleString()}</strong></div>
+              <div><span>Dataset</span><strong>${esc(selected.dataset)} ${esc(selected.program)}</strong></div>
+              <div><span>Filter</span><strong>${esc(selected.filter)}</strong></div>
+              <div><span>Last download</span><strong>${esc((selected.label || "").split("–")[0].trim())}</strong></div>
+              <div><span>First photo</span><strong>${esc(detail && detail.first_utc ? dayText(detail.first_utc) : "—")}</strong></div>
+              <div><span>Latest photo</span><strong>${esc(detail && detail.last_utc ? dayText(detail.last_utc) : "—")}</strong></div>
+            </div>
+            <p class="candidate-description">${detail && detail.mapped ? `${detail.mapped} files have a pointing in the local manifest${detail.points && detail.mapped > detail.points.length ? `. Showing ${detail.points.length}.` : "."}` : "Open a detector to see where its files sit."}</p>
+          </aside>
+        </section>` : "";
       return `<section ${activeTab === "Sources" ? "" : "hidden"}>
         <article class="panel wide-panel">
           <h2>Downloaded sources</h2>
-          <p class="page-subtitle">When each detector’s files were last saved, and whether MAST has new Dataset M 1018 F146 or Dataset Q 1006 F146 exposures.</p>
-          <ul class="source-menu">${items}</ul>
+          <p class="page-subtitle">Click a detector to see its files. Check for new files is in the header.</p>
+          <div class="source-menu">${items}</div>
           ${note ? `<p class="source-note">${esc(note)}</p>` : ""}
           <div class="source-meter" ${phase === "downloading" && total ? "" : "hidden"}><i style="width:${width}%"></i></div>
           <div class="source-actions">
-            <button class="secondary-button" type="button" data-action="check-sources" ${busy ? "disabled" : ""}>Check for new files</button>
-            <button class="primary-button" type="button" data-action="download-sources" ${!busy && archive && archive.new_files > 0 ? "" : "hidden"}>${esc(downloadLabel)}</button>
+            <button class="primary-button" type="button" data-action="select-sources" ${!busy && archive && archive.new_files > 0 ? "" : "hidden"}>Select files to download</button>
             <button class="secondary-button" type="button" data-action="stop-sources" ${busy ? "" : "hidden"}>Stop</button>
           </div>
         </article>
+        ${visual}
       </section>`;
     }
     function watchSources() {
@@ -573,7 +683,15 @@
         loadDashboard().catch(() => {});
       }
     }
+    function watchScan() {
+      clearTimeout(scanAnim);
+      const live = jobStatus() === "running" || jobStatus() === "paused";
+      if (scanOpen && live) scanAnim = setTimeout(() => render(), 1000);
+    }
     function render() {
+      const statusNow = jobStatus();
+      const liveNow = statusNow === "running" || statusNow === "paused";
+      const clock = scanOpen && liveNow ? Math.floor(Date.now() / 1000) : 0;
       const mark = JSON.stringify({
         preset, query, activeTab, showFilters, skyZoom, selectedId, jobError,
         status: jobStatus(),
@@ -585,7 +703,7 @@
         alerts: jobs && jobs.scan && jobs.scan.alerts,
         patches: ((jobs && jobs.scan && jobs.scan.patches) || []).map((row) => `${row.patch}:${row.alerts}`).join(","),
         logTail: jobs && jobs.log && jobs.log[jobs.log.length - 1],
-        tick: (scanOpen || (jobs && jobs.job && (jobs.job.status === "running" || jobs.job.status === "paused"))) ? Math.floor(Date.now() / 5000) : 0,
+        tick: liveNow ? Math.floor(Date.now() / 5000) : 0,
         findings: jobs && jobs.scan && jobs.scan.findings && jobs.scan.findings.length,
         dashAt: dash && dash.last_scan_at,
         open: dash && dash.findings_open,
@@ -598,12 +716,28 @@
         sourceDone: activeTab === "Sources" && archive && archive.progress ? archive.progress.done : 0,
         sourceBytes: activeTab === "Sources" && archive && archive.progress ? archive.progress.bytes : 0,
         sourceCurrent: activeTab === "Sources" && archive && archive.progress ? archive.progress.current : "",
+        picking: activeTab === "Sources" && picking,
+        pickOffset: activeTab === "Sources" ? pickOffset : 0,
+        pickCount: activeTab === "Sources" ? Object.keys(picked).length : 0,
+        pickProgram: activeTab === "Sources" ? pickProgram : "",
+        pickDetector: activeTab === "Sources" ? pickDetector : "",
+        catalog: activeTab === "Sources" && catalogPage ? `${catalogPage.offset}:${catalogPage.total}:${(catalogPage.files || []).length}:${catalogPage.error || ""}` : "",
+        sourceKey: activeTab === "Sources" ? sourceKey : "",
+        sourceMapped: activeTab === "Sources" && sourceMap ? (sourceMap.mapped || sourceMap.error || "loading") : "",
         pubs: dash && dash.published && dash.published.length,
         starId: star && star.candidate_id,
         extra: extraHits.length
       });
-      if (mark === drawn && $("content").childElementCount) return;
+      if (mark === drawn && $("content").childElementCount) {
+        if (clock !== drawnClock) {
+          drawnClock = clock;
+          renderToast(statusNow, liveNow, (jobs && jobs.scan) || {});
+        }
+        watchScan();
+        return;
+      }
       drawn = mark;
+      drawnClock = clock;
       const rows = candidates();
       const stars = placed(rows);
       if (!selectedId && rows[0]) selectedId = rows[0].candidate_id;
@@ -634,7 +768,9 @@
           </div>
           <div class="heading-actions">
             <button class="secondary-button" type="button" data-action="filters">Filters</button>
-            <button class="primary-button" type="button" data-action="scan" ${button.disabled ? "disabled" : ""}>${esc(button.label)}</button>
+            ${activeTab === "Sources"
+              ? `<button class="primary-button" type="button" data-action="check-sources" ${(archive && (archive.phase === "checking" || archive.phase === "downloading")) ? "disabled" : ""}>${archive && archive.phase === "checking" ? "Checking…" : "Check for new files"}</button>`
+              : `<button class="primary-button" type="button" data-action="scan" ${button.disabled ? "disabled" : ""}>${esc(button.label)}</button>`}
             ${showFilters ? `<div class="filter-popover"><strong>Time window</strong><span>Pipeline runs and the last-scan card use this window.</span>
               <div class="chips">${["24h", "7d", "30d", "all"].map((key) => `<button type="button" class="chip" data-preset="${key}" aria-checked="${preset === key}">${key === "all" ? "All time" : key}</button>`).join("")}</div>
             </div>` : ""}
@@ -682,10 +818,20 @@
         <footer class="page-footer"><span>Aeterna Sky Monitor · ${esc(relative(last))}</span><span>Photos already on this computer <span class="footer-star">✦</span></span></footer>`;
       paintStar();
       renderToast(status, live, scan);
+      watchScan();
       if (!scanOpen && restoreName) {
         const again = content.querySelector(`[data-action="${restoreName}"]`);
         if (again) again.focus();
       }
+    }
+    function clockText(ms) {
+      const sec = Math.max(0, Math.floor(Number(ms) / 1000));
+      const hours = Math.floor(sec / 3600);
+      const minutes = Math.floor((sec % 3600) / 60);
+      const seconds = sec % 60;
+      if (hours) return `${hours}h ${minutes}m`;
+      if (minutes) return `${minutes}m ${seconds}s`;
+      return `${seconds}s`;
     }
     function stepLabel(stage) {
       return {
@@ -719,7 +865,6 @@
       );
       const chronological = ((jobs && jobs.pipeline && jobs.pipeline.events) || []).slice();
       const events = chronological.slice().reverse();
-      const patches = scan.patches || [];
       const seen = new Map();
       chronological.forEach((row) => {
         const patch = row.details && row.details.patch;
@@ -744,8 +889,15 @@
       }
       const runScored = chronological.reduce((sum, row) => sum + Number((row.details && row.details.scored) || 0), 0);
       const runAlerts = chronological.reduce((sum, row) => sum + Number((row.details && row.details.alerts) || 0), 0);
-      const peakAlerts = Math.max(1, ...patches.map((row) => Number(row.alerts || 0)));
-      const fieldBars = patches.map((row) => `<div class="field-bar"><span>${esc(row.patch)}</span><span class="field-meter"><i style="width:${Math.round((Number(row.alerts || 0) / peakAlerts) * 100)}%"></i></span><b>${row.alerts}</b></div>`).join("");
+      const finishedFields = RUN_FIELDS.filter((name) => {
+        const row = seen.get(name);
+        return row && row.status !== "started";
+      }).length;
+      const startedAt = jobs && jobs.job && jobs.job.started_at;
+      const elapsedMs = startedAt ? Math.max(0, Date.now() - Date.parse(startedAt)) : 0;
+      const remaining = RUN_FIELDS.length - finishedFields;
+      const eta = live && finishedFields > 0 ? clockText((elapsedMs / finishedFields) * remaining) : "Estimating";
+      const width = Math.min(100, Math.round(100 * finishedFields / RUN_FIELDS.length));
       const dots = placed((scan.findings || []).slice(0, 18));
       const shell = document.querySelector(".app-shell");
       if (shell) shell.toggleAttribute("inert", !!scanOpen);
@@ -759,11 +911,13 @@
         <div class="live-metrics">
           <article><span>Scored this run</span><strong>${runScored.toLocaleString()}</strong></article>
           <article><span>Alerts this run</span><strong>${runAlerts.toLocaleString()}</strong></article>
-          <article><span>Fields finished</span><strong>${seen.size}</strong></article>
+          <article><span>Elapsed</span><strong>${esc(clockText(elapsedMs))}</strong></article>
+          <article><span>ETA</span><strong>${esc(eta)}</strong></article>
+          <article><span>Fields finished</span><strong>${finishedFields} / ${RUN_FIELDS.length}</strong></article>
         </div>
+        <div class="live-bar" aria-label="Progress through this run"><i style="width:${width}%"></i></div>
         <div class="step-track">${steps.join("")}</div>
-        <p class="live-note">Alerts already on disk</p>
-        <div class="field-bars">${fieldBars || `<p class="empty-state">Field counts appear as the finder writes them.</p>`}</div>
+        <p class="live-note">Findings this run</p>
         <div class="live-sky" aria-hidden="true">${dots.map((row) => `<i style="left:${row.x}%;top:${row.y}%;--s:${Math.max(4, row.size * 0.7).toFixed(1)}px"></i>`).join("")}</div>
         <ul class="feed">${events.slice(0, 8).map((row) => {
           const extra = [row.details && row.details.patch, row.details && row.details.alerts != null ? `${row.details.alerts} alerts` : ""].filter(Boolean).join(" · ");
@@ -882,7 +1036,37 @@
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
+    async function openCatalog(offset) {
+      pickOffset = Math.max(0, Number(offset) || 0);
+      picking = true;
+      activeTab = "Sources";
+      const query = new URLSearchParams({ offset: String(pickOffset), limit: "40", program: pickProgram, detector: pickDetector });
+      render();
+      try {
+        catalogPage = await json(`/api/sources/available?${query}`);
+      } catch (err) {
+        catalogPage = { files: [], total: 0, offset: pickOffset, error: err.message };
+      }
+      render();
+    }
+    async function openDetector(key) {
+      sourceKey = key;
+      sourceMap = {};
+      picking = false;
+      activeTab = "Sources";
+      render();
+      const parts = String(key).split("|");
+      const query = new URLSearchParams({ program: parts[0] || "", detector: parts[1] || "", filter: parts[2] || "F146" });
+      try {
+        sourceMap = await json(`/api/sources/detector?${query}`);
+      } catch (err) {
+        sourceMap = { error: err.message };
+      }
+      render();
+    }
     document.body.addEventListener("click", (event) => {
+      const sourceButton = event.target.closest("[data-source]");
+      if (sourceButton && sourceButton.dataset.source) { openDetector(sourceButton.dataset.source); return; }
       const tab = event.target.closest("[data-tab]");
       if (tab && tab.dataset.tab) { activeTab = tab.dataset.tab; render(); return; }
       const presetButton = event.target.closest("[data-preset]");
@@ -899,9 +1083,37 @@
             archive = Object.assign({}, archive, { phase: "error", message: err.message });
             render();
           });
-        } else if (name === "download-sources") {
-          post("/api/sources/download").then((row) => { archive = row; activeTab = "Sources"; render(); watchSources(); }).catch((err) => {
-            archive = Object.assign({}, archive, { phase: "error", message: err.message });
+        } else if (name === "select-sources") {
+          openCatalog(0);
+        } else if (name === "pick-program") {
+          pickProgram = action.dataset.program || "";
+          openCatalog(0);
+        } else if (name === "pick-detector") {
+          pickDetector = action.dataset.detector || "";
+          openCatalog(0);
+        } else if (name === "pick-page") {
+          ((catalogPage && catalogPage.files) || []).forEach((row) => { picked[row.name] = true; });
+          render();
+        } else if (name === "pick-clear") {
+          picked = {};
+          render();
+        } else if (name === "pick-prev") {
+          openCatalog(Math.max(0, pickOffset - 40));
+        } else if (name === "pick-next") {
+          openCatalog(pickOffset + 40);
+        } else if (name === "pick-close") {
+          picking = false;
+          render();
+        } else if (name === "download-selected") {
+          const files = Object.keys(picked);
+          postJson("/api/sources/download", { files }).then((row) => {
+            archive = row;
+            picked = {};
+            activeTab = "Sources";
+            render();
+            watchSources();
+          }).catch((err) => {
+            archive = Object.assign({}, archive, { phase: archive && archive.phase || "error", message: err.message });
             render();
           });
         } else if (name === "stop-sources") {
@@ -928,6 +1140,13 @@
       }
       const row = event.target.closest("[data-id]");
       if (row && !event.target.closest("a")) openStar(row.dataset.id);
+    });
+    document.body.addEventListener("change", (event) => {
+      const box = event.target.closest("[data-file]");
+      if (!box) return;
+      if (box.checked) picked[box.dataset.file] = true;
+      else delete picked[box.dataset.file];
+      render();
     });
     $("q").addEventListener("input", (event) => { query = event.target.value; extraHits = []; render(); });
     $("q").addEventListener("keydown", async (event) => {

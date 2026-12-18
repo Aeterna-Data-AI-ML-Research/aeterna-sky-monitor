@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 import threading
+from functools import lru_cache
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
@@ -22,6 +23,10 @@ _LOCK = threading.Lock()
 _STOP = threading.Event()
 _THREAD = None
 _MISSING = []
+_QUEUE = []
+PAGE_SIZE = 40
+CHOOSE_CAP = 500
+MANIFEST_DIRS = ("lmc-sample", "lmc-holdout", "roman-lmc-cadence", "roman-lmc-repeat", "roman-dense-lmc", "mast-inbox")
 _STATE = {
     "phase": "idle",
     "message": "Check MAST for Dataset M 1018 F146 and Dataset Q 1006 F146 files that are not on this computer.",
@@ -68,7 +73,7 @@ def _update(**changes):
 
 
 def reset_for_tests():
-    global _THREAD, _MISSING
+    global _THREAD, _MISSING, _QUEUE
     _STOP.set()
     thread = _THREAD
     if thread is not None and thread.is_alive() and thread is not threading.current_thread():
@@ -76,6 +81,8 @@ def reset_for_tests():
     _STOP.clear()
     _THREAD = None
     _MISSING = []
+    _QUEUE = []
+    _manifest_points.cache_clear()
     with _LOCK:
         _STATE.update(
             phase="idle",
@@ -306,35 +313,44 @@ def _run_check():
     )
 
 
+def _drop_saved(names):
+    root = browser.data_root()
+    inbox = root / "mast-inbox" if root else None
+    landed = {name for name in names if inbox and (inbox / name).is_file()}
+    return [name for name in _MISSING if name not in landed]
+
+
 def _run_download():
     global _MISSING
-    names = list(_MISSING)
+    names = list(_QUEUE)
     try:
         saved, errors = perform_download(names)
     except Stopped:
-        _MISSING = [name for name in names if not (browser.data_root() / "mast-inbox" / name).is_file()]
+        _MISSING = _drop_saved(names)
         _update(
             phase="stopped",
-            message=f"Download stopped. { _state_saved() } files saved.",
+            message=f"Download stopped. {_state_saved()} files saved.",
             finished_at=_now(),
             new_files=len(_MISSING),
             sample=_MISSING[:6],
         )
         return
     except ArchiveError as exc:
-        _MISSING = [name for name in names if not (browser.data_root() / "mast-inbox" / name).is_file()]
+        _MISSING = _drop_saved(names)
         _update(phase="error", message=str(exc), finished_at=_now(), new_files=len(_MISSING), sample=_MISSING[:6])
         return
-    _MISSING = []
-    note = f"Downloaded {saved} files into mast-inbox."
+    _MISSING = _drop_saved(names)
+    note = f"Downloaded {saved} chosen files."
     if errors:
         note += f" {errors} failed."
+    if _MISSING:
+        note += f" {len(_MISSING)} are still available to choose."
     _update(
-        phase="done",
+        phase="ready" if _MISSING else "done",
         message=note,
         finished_at=_now(),
-        new_files=0,
-        sample=[],
+        new_files=len(_MISSING),
+        sample=_MISSING[:6],
         progress={"done": len(names), "total": len(names), "current": "", "saved": saved, "errors": errors},
     )
 
@@ -366,22 +382,166 @@ def start_check():
     )
 
 
-def start_download():
+def _describe(name):
+    parsed = browser._parse_product(name)
+    if parsed is None:
+        return None
+    return dict(
+        name=name,
+        program=parsed["program"],
+        dataset=parsed["dataset"],
+        detector=parsed["detector"],
+        filter=parsed["filter"],
+    )
+
+
+def available(offset=0, limit=PAGE_SIZE, program="", detector=""):
+    """Page through files MAST has that are not on this computer."""
+    with _LOCK:
+        names = list(_MISSING)
+    rows = []
+    for name in names:
+        row = _describe(name)
+        if row is None:
+            continue
+        if program and row["program"] != program:
+            continue
+        if detector and row["detector"] != detector:
+            continue
+        rows.append(row)
+    start = max(0, int(offset))
+    size = min(PAGE_SIZE, max(1, int(limit)))
+    return dict(total=len(rows), offset=start, limit=size, files=rows[start:start + size])
+
+
+def choose_downloads(names):
     with _LOCK:
         phase = _STATE["phase"]
-        pending = len(_MISSING)
+        missing = set(_MISSING)
         busy = _THREAD is not None and _THREAD.is_alive()
     if busy:
-        return status()
-    if pending == 0:
-        raise ValueError("No new files to download" if phase == "ready" else "Check for new files first")
-    if phase not in {"ready", "stopped", "error"}:
+        return None
+    if phase not in {"ready", "stopped", "error"} or not missing:
         raise ValueError("Check for new files first")
+    if not names:
+        raise ValueError("Choose at least one file")
+    chosen = []
+    seen = set()
+    for name in names:
+        if not isinstance(name, str) or name in seen or name not in missing:
+            continue
+        row = _describe(name)
+        if row is None or not _allowed(name, row["program"]):
+            continue
+        seen.add(name)
+        chosen.append(name)
+    if not chosen:
+        raise ValueError("Choose at least one file")
+    if len(chosen) > CHOOSE_CAP:
+        raise ValueError(f"Choose at most {CHOOSE_CAP} files at a time")
+    return chosen
+
+
+def start_download(names):
+    global _QUEUE
+    chosen = choose_downloads(names)
+    if chosen is None:
+        return status()
+    _QUEUE = chosen
     return _launch(
         _run_download,
         phase="downloading",
-        message="Downloading new files.",
-        progress={"total": pending, "done": 0, "current": "", "bytes": 0, "saved": 0, "errors": 0},
+        message=f"Downloading {len(chosen)} chosen files.",
+        progress={"total": len(chosen), "done": 0, "current": "", "bytes": 0, "saved": 0, "errors": 0},
+    )
+
+
+def _manifest_stamp(root):
+    parts = []
+    for folder in MANIFEST_DIRS:
+        path = root / folder / "manifest.json"
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        parts.append((str(path), stat.st_mtime_ns))
+    return tuple(parts)
+
+
+@lru_cache(maxsize=4)
+def _manifest_points(stamp):
+    del stamp
+    root = browser.data_root()
+    points = []
+    if root is None:
+        return tuple()
+    for folder in MANIFEST_DIRS:
+        path = root / folder / "manifest.json"
+        if not path.is_file():
+            continue
+        try:
+            payload = json.loads(path.read_text())
+        except (OSError, json.JSONDecodeError, UnicodeError):
+            continue
+        rows = payload if isinstance(payload, list) else payload.get("verified") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            raw_name = row.get("product") or row.get("path") or ""
+            name = str(raw_name).rsplit("/", 1)[-1]
+            parsed = browser._parse_product(name)
+            if parsed is None:
+                continue
+            sky = row.get("sky_deg") if isinstance(row.get("sky_deg"), list) else []
+            bounds = row.get("bounds") if isinstance(row.get("bounds"), list) else []
+            detector = str(row.get("detector") or parsed["detector"]).upper()
+            filt = str(row.get("filter") or parsed["filter"]).upper()
+            points.append(dict(
+                name=name,
+                program=parsed["program"],
+                detector=detector,
+                filter=filt,
+                utc=row.get("utc"),
+                ra=sky[0] if len(sky) >= 2 else None,
+                dec=sky[1] if len(sky) >= 2 else None,
+                x=bounds[0] if len(bounds) >= 2 else None,
+                y=bounds[1] if len(bounds) >= 2 else None,
+            ))
+    return tuple(points)
+
+
+def detector_view(program, detector, filt):
+    program = str(program)
+    detector = str(detector).upper()
+    filt = str(filt or "F146").upper()
+    if program not in browser.DATASETS or not detector.startswith("WFI"):
+        raise ValueError("Unknown detector")
+    root = browser.data_root()
+    points = []
+    if root is not None and root.is_dir():
+        points = [
+            row for row in _manifest_points(_manifest_stamp(root))
+            if row["program"] == program and row["detector"] == detector and row["filter"] == filt
+        ]
+    times = sorted(row["utc"] for row in points if row.get("utc"))
+    on_disk = 0
+    for name in browser.local_product_names():
+        parsed = browser._parse_product(name)
+        if parsed and parsed["program"] == program and parsed["detector"] == detector and parsed["filter"] == filt:
+            on_disk += 1
+    shown = points[:240]
+    return dict(
+        program=program,
+        dataset=browser.DATASETS[program],
+        detector=detector,
+        filter=filt,
+        on_disk=on_disk,
+        mapped=len(points),
+        first_utc=times[0] if times else None,
+        last_utc=times[-1] if times else None,
+        points=[dict(row) for row in shown],
     )
 
 

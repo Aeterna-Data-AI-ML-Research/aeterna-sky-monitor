@@ -4,7 +4,7 @@ Graphic local web server for [Aeterna Sky Monitor](https://github.com/Aeterna-Da
 
 Use this when you already have discovery files on disk and want to browse them in a browser: `progress.sqlite3`, screening JSON, light curves, and native stamps.
 
-The default launcher (`host`) can start a new search from the page and show live progress. That search only runs the finder on photos already on this computer. **Downloaded sources** in the sidebar opens that list. **Check for new files** asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk, and **Download new files** retrieves those only after you click it.
+The default launcher (`host`) can start a new search from the page and show live progress. That search only runs the finder on photos already on this computer. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk. **Select files to download** opens that list so you choose which files to retrieve. Click a detector row for a map and counts of the files already saved.
 
 This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/). That static site is a separate Docker preview on port 8000; see [docs/DASHBOARD.md](../../docs/DASHBOARD.md#serve-with-docker).
 
@@ -26,7 +26,7 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine only (`127.0
 
 The default `host` mode installs pinned FastAPI/Uvicorn into `web/discovery-browser/.venv`, binds localhost, and turns **Start new scan** on. Stop with Ctrl-C.
 
-On the page, **Start new scan** starts the finder. The same button becomes **Pause scan** and **Resume scan**. While the scan is running, paused, or failed, click the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) to open the live progress modal. It shows this run’s pipeline steps, stars scored, and alerts, plus alerts already on disk, a small sky of alerts, and the event feed, and it updates with the job poll. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls. Those actions send a local header so another website cannot start a scan on this server.
+On the page, **Start new scan** starts the finder. The same button becomes **Pause scan** and **Resume scan**. While the scan is running, paused, or failed, click the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) to open the live progress modal. It shows this run’s pipeline steps, elapsed time, ETA, stars scored, alerts, a small sky of alerts, and the event feed. The elapsed clock and progress bar keep moving while the finder runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls. Those actions send a local header so another website cannot start a scan on this server.
 
 Read-only Docker UI (no search from the page):
 
@@ -49,7 +49,7 @@ Health check: `GET /api/health` (`jobs` is `true` in `host` mode).
 
 ## Run a new search
 
-On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). The same button becomes **Pause scan** and **Resume scan**. Click the in-progress status chip to open the live progress modal. Its counts are for this run; the bars under them are alerts already on disk. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running and shows:
+On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). The same button becomes **Pause scan** and **Resume scan**. Click the in-progress status chip to open the live progress modal. Its counts, progress bar, elapsed time, and ETA are for this run. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running, and the open modal refreshes the clock about once a second. It shows:
 
 - scanning / paused / succeeded / failed
 - stars scored, interesting alerts, and fields written so far

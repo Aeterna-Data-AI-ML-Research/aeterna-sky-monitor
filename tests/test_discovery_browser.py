@@ -384,7 +384,79 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(denied.status_code, 400)
         self.assertIn("Check", denied.json()["detail"])
         self.assertEqual(client.get("/api/sources").json()["phase"], "idle")
+        self.assertEqual(client.get("/api/sources/available").json()["total"], 0)
         sources.reset_for_tests()
+
+    def test_available_pages_by_program_and_chosen_names_are_capped(self):
+        import sources
+        names = [
+            f"r0101802001001002{index:03d}_0001_wfi09_f146_cal.asdf" for index in range(501)
+        ]
+        names.append("r0100601001001007002_0001_wfi10_f146_cal.asdf")
+        sources.reset_for_tests()
+        sources._STATE["phase"] = "ready"
+        sources._MISSING = list(names)
+        try:
+            first = sources.available(0, 40, "1018", "WFI09")
+            later = sources.available(40, 80, "1018", "WFI09")
+            other = sources.available(0, 40, "1006", "WFI10")
+            chosen = sources.choose_downloads([names[-1], "not-a-product", names[-1]])
+            with self.assertRaises(ValueError) as empty:
+                sources.choose_downloads([])
+            with self.assertRaises(ValueError) as capped:
+                sources.choose_downloads(names[:501])
+        finally:
+            sources.reset_for_tests()
+        self.assertEqual(first["total"], 501)
+        self.assertEqual(len(first["files"]), 40)
+        self.assertEqual(first["files"][0]["detector"], "WFI09")
+        self.assertEqual(first["files"][0]["dataset"], "M")
+        self.assertEqual(later["offset"], 40)
+        self.assertEqual(len(later["files"]), 40)
+        self.assertEqual(other["files"][0]["program"], "1006")
+        self.assertEqual(chosen, [names[-1]])
+        self.assertIn("at least one", str(empty.exception))
+        self.assertIn("500", str(capped.exception))
+
+    def test_detector_view_reads_manifest_points(self):
+        import sources
+        data = self.root / "archives"
+        folder = data / "roman-lmc-cadence"
+        folder.mkdir(parents=True)
+        name = "r0101802001001002195_0001_wfi09_f146_cal.asdf"
+        (folder / name).write_bytes(b"m")
+        (folder / "manifest.json").write_text(json.dumps({
+            "verified": [{
+                "product": name,
+                "detector": "WFI09",
+                "filter": "F146",
+                "utc": "2026-12-09T00:00:00Z",
+                "sky_deg": [80.39, -69.53],
+                "bounds": [1416, 517],
+            }]
+        }))
+        previous = os.environ.get("ROMAN_DATA_ROOT")
+        os.environ["ROMAN_DATA_ROOT"] = str(data)
+        browser._source_downloads_cached.cache_clear()
+        sources.reset_for_tests()
+        try:
+            view = sources.detector_view("1018", "WFI09", "F146")
+            with self.assertRaises(ValueError):
+                sources.detector_view("9999", "WFI99", "F146")
+        finally:
+            if previous is None:
+                os.environ.pop("ROMAN_DATA_ROOT", None)
+            else:
+                os.environ["ROMAN_DATA_ROOT"] = previous
+            browser._source_downloads_cached.cache_clear()
+            sources.reset_for_tests()
+        self.assertEqual(view["on_disk"], 1)
+        self.assertEqual(view["mapped"], 1)
+        self.assertEqual(view["dataset"], "M")
+        self.assertEqual(view["points"][0]["x"], 1416)
+        self.assertEqual(view["points"][0]["y"], 517)
+        self.assertEqual(view["points"][0]["ra"], 80.39)
+        self.assertNotIn("999", json.dumps(view))
 
     def test_live_scan_without_scores_is_empty(self):
         scan = browser.live_scan()
@@ -410,7 +482,15 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn("Discovery field", html)
         self.assertIn("Top discoveries", html)
         self.assertIn('data-action="check-sources"', html)
-        self.assertIn('data-action="download-sources"', html)
+        self.assertIn("Select files to download", html)
+        self.assertIn('data-action="select-sources"', html)
+        self.assertIn('data-action="download-selected"', html)
+        self.assertIn("Elapsed", html)
+        self.assertIn(">ETA<", html)
+        self.assertIn("Findings this run", html)
+        self.assertIn('data-source="', html)
+        self.assertNotIn("Alerts already on disk", html)
+        self.assertNotIn("Download ${archive.new_files} new files", html)
         self.assertNotIn('id="source-panel"', html)
         self.assertNotIn('class="source-strip"', html)
         self.assertIn("source_label", html)

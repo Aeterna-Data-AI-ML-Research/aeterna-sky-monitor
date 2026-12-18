@@ -1,6 +1,7 @@
 """HTTP API and UI for Aeterna Sky Monitor."""
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -130,11 +131,33 @@ def source_check(request: Request):
         fail(exc)
 
 
-@app.post("/api/sources/download")
-def source_download(request: Request):
-    require_local(request)
+@app.get("/api/sources/available")
+def source_available(offset: int = 0, limit: int = 40, program: str = "", detector: str = ""):
+    return sources.available(offset, limit, program, detector)
+
+
+@app.get("/api/sources/detector")
+def source_detector(program: str, detector: str, filter: str = "F146"):
     try:
-        return sources.start_download()
+        return sources.detector_view(program, detector, filter)
+    except ValueError as exc:
+        fail(exc)
+
+
+@app.post("/api/sources/download")
+async def source_download(request: Request):
+    require_local(request)
+    files = []
+    raw = await request.body()
+    if raw:
+        try:
+            body = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise HTTPException(status_code=400, detail="Choose at least one file") from exc
+        if isinstance(body, dict) and isinstance(body.get("files"), list):
+            files = body["files"]
+    try:
+        return sources.start_download(files)
     except (sources.ArchiveError, ValueError) as exc:
         fail(exc)
 

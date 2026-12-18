@@ -50,7 +50,7 @@ For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.m
 
 ## Run the local research dashboard
 
-This is the graphic local web server for **your** discovery files on disk: SQLite ledger, screening results, light curves, and stamps. **Downloaded sources** in the left sidebar opens the list of when each detector’s files were last saved. **Check for new files** asks MAST about Dataset M 1018 F146 and Dataset Q 1006 F146, and **Download new files** saves the ones that are not already here. A new scan still only searches photos already on this computer. It is separate from the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/).
+This is the graphic local web server for **your** discovery files on disk: SQLite ledger, screening results, light curves, and stamps. **Downloaded sources** in the left sidebar opens the list of when each detector’s files were last saved. On that page, **Check for new files** asks MAST about Dataset M 1018 F146 and Dataset Q 1006 F146, and **Select files to download** lets you choose which missing exposures to save. Click a detector row to see a map of its files. A new scan still only searches photos already on this computer. It is separate from the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/).
 
 **Need:** a local ledger at `tmp/roman-lmc-discovery/progress.sqlite3` and screening files under `tmp/roman-verification/`. The default `host` server uses a Python venv. Docker is required to actually run a new search (the finder still uses the science image) or to use the read-only `view` container.
 
@@ -64,7 +64,7 @@ Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. Stop w
 
 You should see the observatory layout: scored-star totals, a discovery-field map, a selected candidate, and **Start new scan**. That button starts a search of photos already on this computer. While the job runs it switches to **Pause scan** and **Resume scan**. **Stop** ends the job.
 
-While a scan is running, paused, or failed, the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) is a button. Click it to open the live progress modal: this run’s pipeline steps, stars scored, and alerts, plus alerts already on disk, a small sky of alerts, and the event feed. The modal keeps updating while the job runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls.
+While a scan is running, paused, or failed, the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) is a button. Click it to open the live progress modal: this run’s pipeline steps, elapsed time, ETA, stars scored, alerts, a small sky of alerts, and the event feed. The modal keeps moving while the job runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls.
 
 Published articles are under Observations. Search a star id in the header. Filters set the pipeline window to 24 hours, 7 days, 30 days, or all time.
 
