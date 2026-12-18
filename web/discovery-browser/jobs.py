@@ -28,6 +28,7 @@ CONTAINER = "roman-lmc-discovery-search"
 PINNED_IMAGE = "sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502"
 FALLBACK_IMAGE = "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c"
 _PROC = None
+_LAST_SCAN = None
 _LOCK = threading.Lock()
 
 
@@ -255,9 +256,19 @@ def _refresh(state):
 
 
 def status():
+    global _LAST_SCAN
     with _LOCK:
         state = _refresh(_read_state())
-    scan = browser.live_scan()
+    busy = None
+    try:
+        scan = browser.live_scan()
+        _LAST_SCAN = scan
+    except sqlite3.OperationalError:
+        busy = "The discovery ledger is busy. Showing the last progress."
+        scan = _LAST_SCAN or dict(
+            scored=0, alerts=0, patches=[], findings=[],
+            pipeline=dict(run=None, events=[]),
+        )
     pipeline = _pipeline_for_job(state, scan.get("pipeline"))
     scan = dict(scan, pipeline=pipeline)
     payload = dict(
@@ -273,6 +284,8 @@ def status():
         payload["log"] = _log_tail(state.get("log_path"))
         if state.get("status") == "failed":
             payload["error"] = _error_message(payload["log"])
+    if busy and not payload["error"]:
+        payload["error"] = busy
     return payload
 
 

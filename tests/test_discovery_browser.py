@@ -508,6 +508,8 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn('class="source-split"', html)
         self.assertIn("source-scroll", html)
         self.assertIn("source-detail", html)
+        self.assertIn("} finally {", html)
+        self.assertIn("setTimeout(() => { loadJobs(); }", html)
         self.assertIn('activeTab === "Sources"', html)
         self.assertIn("Discovery field", html)
         self.assertIn("Top discoveries", html)
@@ -687,6 +689,26 @@ class DiscoveryJobs(unittest.TestCase):
             jobs.start("search")
         stopped = jobs.cancel()
         self.assertEqual(stopped["status"], "failed")
+
+    def test_jobs_status_stays_up_when_the_ledger_is_busy(self):
+        from unittest.mock import patch
+        import browser as ledger
+        import jobs
+        try:
+            from fastapi.testclient import TestClient
+            import app as webapp
+        except ImportError:
+            self.skipTest("fastapi TestClient unavailable")
+        client = TestClient(webapp.app)
+        first = client.get("/api/jobs")
+        self.assertEqual(first.status_code, 200)
+        self.assertTrue(first.json()["pipeline"]["events"])
+        with patch.object(ledger, "live_scan", side_effect=sqlite3.OperationalError("database is locked")):
+            busy = client.get("/api/jobs")
+        self.assertEqual(busy.status_code, 200)
+        self.assertTrue(busy.json()["pipeline"]["events"])
+        self.assertIn("busy", busy.json()["error"])
+        jobs._LAST_SCAN = None
 
     def test_http_pause_resume(self):
         try:

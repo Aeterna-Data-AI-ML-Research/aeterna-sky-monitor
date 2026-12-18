@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sqlite3
+import time
 from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -443,6 +444,14 @@ def _event_preview(raw):
 
 
 def live_pipeline():
+    try:
+        return _live_pipeline()
+    except sqlite3.OperationalError:
+        time.sleep(0.25)
+        return _live_pipeline()
+
+
+def _live_pipeline():
     try:
         with connect() as db:
             if not has_table(db, "runs"):

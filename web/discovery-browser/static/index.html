@@ -1114,17 +1114,26 @@
       finishBoot();
     }
     async function loadJobs() {
-      const data = await json("/api/jobs");
-      const status = data.job && data.job.status;
-      if ((lastJobStatus === "running" || lastJobStatus === "paused") && status && status !== "running" && status !== "paused") {
-        loadDashboard().catch(() => {});
+      try {
+        const data = await json("/api/jobs");
+        const status = data.job && data.job.status;
+        if ((lastJobStatus === "running" || lastJobStatus === "paused") && status && status !== "running" && status !== "paused") {
+          loadDashboard().catch(() => {});
+        }
+        lastJobStatus = status;
+        jobs = data;
+        jobError = data.error && data.job && (data.job.status === "running" || data.job.status === "paused") ? "" : (data.error || "");
+        render();
+      } catch (err) {
+        jobError = err.message;
+        render();
+      } finally {
+        clearTimeout(jobTimer);
+        const status = jobStatus();
+        const live = status === "running" || status === "paused";
+        const wait = live ? 1500 : jobError ? 2000 : status === "paused" ? 2500 : 8000;
+        jobTimer = setTimeout(() => { loadJobs(); }, wait);
       }
-      lastJobStatus = status;
-      jobs = data;
-      render();
-      clearTimeout(jobTimer);
-      const wait = status === "running" ? 1500 : status === "paused" ? 2500 : 8000;
-      jobTimer = setTimeout(() => loadJobs().catch(() => {}), wait);
     }
     async function scanAction() {
       if (scanBusy) return;
@@ -1275,7 +1284,7 @@
     watchBoot();
     loadDashboard().catch((err) => { bootError = err.message; clearTimeout(bootTimer); render(); });
     loadSources().catch(() => {});
-    loadJobs().catch((err) => { jobError = err.message; });
+    loadJobs();
   </script>
 </body>
 </html>
