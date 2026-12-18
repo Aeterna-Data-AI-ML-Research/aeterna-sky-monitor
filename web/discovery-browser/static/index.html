@@ -21,7 +21,7 @@
     button, input { font: inherit; color: inherit; }
     button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
     .app-shell { min-height: 100vh; display: flex; background: var(--background); }
-    .sidebar { width: 248px; flex: 0 0 248px; min-height: 100vh; padding: 26px 16px 16px; display: flex; flex-direction: column; background: #0d1522; border-right: 1px solid #1e2c3e; }
+    .sidebar { width: 248px; flex: 0 0 248px; min-width: 0; max-width: 248px; min-height: 100vh; padding: 26px 16px 16px; display: flex; flex-direction: column; background: #0d1522; border-right: 1px solid #1e2c3e; }
     .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; text-decoration: none; color: var(--foreground); }
     .brand-mark { width: 36px; height: 36px; border-radius: 11px; color: var(--blue); background: #1a2d47; display: grid; place-items: center; }
     .brand strong { display: block; font-size: 16px; letter-spacing: -.35px; line-height: 1.1; }
@@ -172,17 +172,14 @@
     .run-status { border-radius: 20px; padding: 3px 7px; font-size: 8px; white-space: nowrap; }
     .run-status.done { color: #91d7b5; background: #1d342c; }
     .run-status.needs-review { color: #f0c17f; background: #382f24; }
-    .source-panel { margin-top: 22px; min-height: 0; }
-    .source-menu { list-style: none; max-height: 210px; margin: 0 0 8px; padding: 0; overflow: auto; }
-    .source-menu li { padding: 6px 8px; border-radius: 8px; }
-    .source-menu li:hover { background: #152235; }
-    .source-menu span, .source-menu small, .source-note { display: block; }
-    .source-menu span { color: #d5e2f0; font-size: 11px; }
-    .source-menu small, .source-note { color: #8ea2ba; font-size: 9px; }
-    .source-note { margin: 6px 8px 0; line-height: 1.4; }
-    .source-action { min-height: 32px; width: 100%; margin-top: 6px; border: 1px solid #2a3d56; border-radius: 8px; background: #152235; color: #d5e2f0; font-size: 11px; cursor: pointer; }
-    .source-action:disabled { opacity: .55; cursor: default; }
-    .source-meter { height: 4px; margin: 8px 8px 0; border-radius: 99px; background: #1c2c40; overflow: hidden; }
+    .source-menu { list-style: none; display: grid; gap: 8px; margin: 14px 0 0; padding: 0; }
+    .source-menu li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 10px 12px; border: 1px solid #26374d; border-radius: 8px; background: #121e2e; }
+    .source-menu span { color: #e4eef8; font-size: 13px; }
+    .source-menu small, .source-note { color: #8ea2ba; }
+    .source-menu small { font-size: 11px; white-space: nowrap; }
+    .source-note { margin: 12px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+    .source-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .source-meter { height: 6px; margin-top: 12px; border-radius: 99px; background: #1c2c40; overflow: hidden; }
     .source-meter i { display: block; height: 100%; background: var(--blue); }
     .page-footer { display: flex; justify-content: space-between; padding: 21px 2px 0; color: #74879f; font-size: 9px; }
     .footer-star { margin-left: 4px; color: var(--blue); }
@@ -231,7 +228,7 @@
     [hidden] { display: none !important; }
     @keyframes pulse { 50% { box-shadow: 0 0 0 8px #80d3ae0d; } }
     @media (max-width: 1050px) {
-      .sidebar { width: 215px; flex-basis: 215px; }
+      .sidebar { width: 215px; flex-basis: 215px; max-width: 215px; }
       .discovery-layout, .lower-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 820px) {
@@ -262,17 +259,9 @@
         <button class="nav-item active" data-tab="Overview" type="button"><span class="nav-icon">▦</span>Overview</button>
         <button class="nav-item" data-tab="Candidates" type="button"><span class="nav-icon">✦</span>Candidates <span class="nav-count" id="nav-count">0</span></button>
         <button class="nav-item" data-tab="Observations" type="button"><span class="nav-icon">◎</span>Observations</button>
+        <button class="nav-item" data-tab="Sources" type="button"><span class="nav-icon">↓</span>Downloaded sources</button>
         <button class="nav-item" data-tab="Pipeline" type="button"><span class="nav-icon">☰</span>Pipeline runs</button>
       </nav>
-      <section class="source-panel" id="source-panel" aria-label="Downloaded sources">
-        <span class="nav-heading">DOWNLOADED SOURCES</span>
-        <ul class="source-menu" id="source-list"></ul>
-        <p class="source-note" id="source-note"></p>
-        <div class="source-meter" id="source-meter" hidden><i id="source-bar"></i></div>
-        <button class="source-action" type="button" data-action="check-sources">Check for new files</button>
-        <button class="source-action" type="button" data-action="download-sources" hidden>Download new files</button>
-        <button class="source-action" type="button" data-action="stop-sources" hidden>Stop</button>
-      </section>
       <span class="nav-heading projects-heading">PROJECTS</span>
       <button class="project-link" type="button" data-tab="Overview"><span class="project-bullet"></span>LMC variability survey</button>
       <button class="project-link" type="button" data-tab="Observations"><span class="project-bullet muted"></span>Published articles</button>
@@ -533,39 +522,36 @@
         <canvas id="stamp" hidden aria-label="Stamp"></canvas>
       </aside>`;
     }
-    function paintSources() {
-      const list = $("source-list");
-      const note = $("source-note");
-      if (!list || !note) return;
+    function sourceView() {
       const rows = (dash && dash.sources) || [];
-      list.innerHTML = rows.length
-        ? rows.map((row) => `<li><span>${esc(row.label)}</span><small>${esc(row.detail)}</small></li>`).join("")
-        : `<li><span>No Roman files yet</span><small>Dataset M 1018 and Dataset Q 1006</small></li>`;
       const phase = (archive && archive.phase) || "idle";
       const progress = (archive && archive.progress) || {};
       const programs = (archive && archive.programs) || [];
       const counts = programs.map((row) => `Dataset ${row.dataset} ${row.program} ${row.filter}: ${row.new_files} new`).join(" · ");
       const current = phase === "downloading" && progress.current ? progress.current : "";
-      note.textContent = [archive && archive.message, current, counts].filter(Boolean).join(" ");
+      const note = [archive && archive.message, current, counts].filter(Boolean).join(" ");
       const busy = phase === "checking" || phase === "downloading";
-      const check = document.querySelector('[data-action="check-sources"]');
-      const download = document.querySelector('[data-action="download-sources"]');
-      const stop = document.querySelector('[data-action="stop-sources"]');
-      if (check) check.disabled = busy;
-      if (download) {
-        download.hidden = busy || !(archive && archive.new_files > 0);
-        download.disabled = busy;
-        download.textContent = archive && archive.new_files ? `Download ${archive.new_files} new files` : "Download new files";
-      }
-      if (stop) stop.hidden = !busy;
-      const meter = $("source-meter");
-      const bar = $("source-bar");
       const total = Number(progress.total || 0);
       const done = Number(progress.done || 0);
-      if (meter && bar) {
-        meter.hidden = phase !== "downloading" || !total;
-        bar.style.width = total ? `${Math.min(100, Math.round(100 * done / total))}%` : "0%";
-      }
+      const width = total ? Math.min(100, Math.round(100 * done / total)) : 0;
+      const items = rows.length
+        ? rows.map((row) => `<li><span>${esc(row.label)}</span><small>${esc(row.detail)}</small></li>`).join("")
+        : `<li><span>No Roman files yet</span><small>Dataset M 1018 F146 and Dataset Q 1006 F146</small></li>`;
+      const downloadLabel = archive && archive.new_files ? `Download ${archive.new_files} new files` : "Download new files";
+      return `<section ${activeTab === "Sources" ? "" : "hidden"}>
+        <article class="panel wide-panel">
+          <h2>Downloaded sources</h2>
+          <p class="page-subtitle">When each detector’s files were last saved, and whether MAST has new Dataset M 1018 F146 or Dataset Q 1006 F146 exposures.</p>
+          <ul class="source-menu">${items}</ul>
+          ${note ? `<p class="source-note">${esc(note)}</p>` : ""}
+          <div class="source-meter" ${phase === "downloading" && total ? "" : "hidden"}><i style="width:${width}%"></i></div>
+          <div class="source-actions">
+            <button class="secondary-button" type="button" data-action="check-sources" ${busy ? "disabled" : ""}>Check for new files</button>
+            <button class="primary-button" type="button" data-action="download-sources" ${!busy && archive && archive.new_files > 0 ? "" : "hidden"}>${esc(downloadLabel)}</button>
+            <button class="secondary-button" type="button" data-action="stop-sources" ${busy ? "" : "hidden"}>Stop</button>
+          </div>
+        </article>
+      </section>`;
     }
     function watchSources() {
       clearTimeout(sourcePoll);
@@ -580,7 +566,7 @@
       const landed = (archive && (archive.phase === "checking" || archive.phase === "downloading"))
         && (next.phase === "done" || next.phase === "stopped" || next.phase === "error");
       archive = next;
-      paintSources();
+      if (activeTab === "Sources") render();
       watchSources();
       if (landed && next.phase === "done" && finished && finished !== sourceSavedAt) {
         sourceSavedAt = finished;
@@ -588,7 +574,6 @@
       }
     }
     function render() {
-      paintSources();
       const mark = JSON.stringify({
         preset, query, activeTab, showFilters, skyZoom, selectedId, jobError,
         status: jobStatus(),
@@ -606,7 +591,13 @@
         open: dash && dash.findings_open,
         top: dash && dash.top_findings && dash.top_findings.length,
         dates: ((dash && dash.top_findings) || []).map((row) => row.source_label || row.observed_at || row.found_at || "").join(","),
-        sources: ((dash && dash.sources) || []).map((row) => row.label).join("|"),
+        sources: activeTab === "Sources" ? ((dash && dash.sources) || []).map((row) => row.label).join("|") : "",
+        sourcePhase: activeTab === "Sources" && archive ? archive.phase : "",
+        sourceMsg: activeTab === "Sources" && archive ? archive.message : "",
+        sourceNew: activeTab === "Sources" && archive ? archive.new_files : 0,
+        sourceDone: activeTab === "Sources" && archive && archive.progress ? archive.progress.done : 0,
+        sourceBytes: activeTab === "Sources" && archive && archive.progress ? archive.progress.bytes : 0,
+        sourceCurrent: activeTab === "Sources" && archive && archive.progress ? archive.progress.current : "",
         pubs: dash && dash.published && dash.published.length,
         starId: star && star.candidate_id,
         extra: extraHits.length
@@ -676,6 +667,7 @@
           <article class="panel findings-panel"><div class="panel-heading"><div><h2>Top discoveries</h2><p>Highest-scoring candidates from the live queue.</p></div><button class="text-link" type="button" data-tab="Candidates">View all ↗</button></div><div class="table-wrap">${tableRows(rows)}</div></article>
           <article class="panel runs-panel" ${activeTab === "Candidates" ? "hidden" : ""}><div class="panel-heading"><div><h2>Recent scan activity</h2><p>Latest work from the discovery pipeline.</p></div></div>${runRows()}<button class="text-link" type="button" data-tab="Pipeline" style="margin-top:11px">See all scan activity ↗</button></article>
         </section>
+        ${sourceView()}
         <section ${activeTab === "Observations" ? "" : "hidden"}>
           <article class="panel wide-panel"><h2>Published findings</h2><p class="page-subtitle">The verification articles. The first automated label can still say crowded field.</p>
             <div class="obs-grid">${published.length ? published.map((row) => `<article class="obs-card"><h3><button class="text-link" type="button" data-id="${esc(row.ledger_id || row.candidate_id)}">${esc(row.display_name)}</button></h3><p>${pills({ tier_label: row.tier_label, bucket: "published" })} ${esc(row.period_label || "")}</p><p>${esc(row.summary || "")}</p>${safeUrl(row.article_url) ? `<a href="${esc(safeUrl(row.article_url))}" target="_blank" rel="noopener">Read article</a>` : ""}</article>`).join("") : `<p class="empty-state">No published articles are mounted.</p>`}</div>
@@ -903,19 +895,19 @@
         if (name === "close-live") { scanOpen = false; render(); return; }
         if (name === "scan") scanAction();
         else if (name === "check-sources") {
-          post("/api/sources/check").then((row) => { archive = row; paintSources(); watchSources(); }).catch((err) => {
+          post("/api/sources/check").then((row) => { archive = row; activeTab = "Sources"; render(); watchSources(); }).catch((err) => {
             archive = Object.assign({}, archive, { phase: "error", message: err.message });
-            paintSources();
+            render();
           });
         } else if (name === "download-sources") {
-          post("/api/sources/download").then((row) => { archive = row; paintSources(); watchSources(); }).catch((err) => {
+          post("/api/sources/download").then((row) => { archive = row; activeTab = "Sources"; render(); watchSources(); }).catch((err) => {
             archive = Object.assign({}, archive, { phase: "error", message: err.message });
-            paintSources();
+            render();
           });
         } else if (name === "stop-sources") {
           post("/api/sources/stop").then(loadSources).catch((err) => {
             archive = Object.assign({}, archive, { message: err.message });
-            paintSources();
+            render();
           });
         }
         else if (name === "filters") { showFilters = !showFilters; render(); }
