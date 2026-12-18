@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import threading
 from functools import lru_cache
@@ -24,6 +25,8 @@ _STOP = threading.Event()
 _THREAD = None
 _MISSING = []
 _QUEUE = []
+_LISTED = {}
+_OBS_RE = re.compile(r"^r(\d+)_(\d{4})_", re.IGNORECASE)
 PAGE_SIZE = 40
 CHOOSE_CAP = 500
 MANIFEST_DIRS = ("lmc-sample", "lmc-holdout", "roman-lmc-cadence", "roman-lmc-repeat", "roman-dense-lmc", "mast-inbox")
@@ -73,7 +76,7 @@ def _update(**changes):
 
 
 def reset_for_tests():
-    global _THREAD, _MISSING, _QUEUE
+    global _THREAD, _MISSING, _QUEUE, _LISTED
     _STOP.set()
     thread = _THREAD
     if thread is not None and thread.is_alive() and thread is not threading.current_thread():
@@ -82,7 +85,9 @@ def reset_for_tests():
     _THREAD = None
     _MISSING = []
     _QUEUE = []
+    _LISTED = {}
     _manifest_points.cache_clear()
+    _visit_days.cache_clear()
     with _LOCK:
         _STATE.update(
             phase="idle",
@@ -150,6 +155,7 @@ def fetch_program(program):
         if first and first == previous:
             break
         previous = first
+        noted = {}
         for row in rows:
             if str(row.get("program")) not in {program, str(int(program))}:
                 continue
@@ -159,6 +165,15 @@ def fetch_program(program):
                 continue
             seen.add(product)
             names.append(product)
+            visit = row.get("visit")
+            when = row.get("visit_start_time")
+            noted[product] = {
+                "visit": visit if isinstance(visit, int) and not isinstance(visit, bool) else None,
+                "when": when if isinstance(when, str) else None,
+            }
+        if noted:
+            with _LOCK:
+                _LISTED.update(noted)
         if len(rows) < PAGE:
             break
         offset += len(rows)
@@ -382,16 +397,56 @@ def start_check():
     )
 
 
-def _describe(name):
+def _observation(name):
+    match = _OBS_RE.match(name)
+    if match is None:
+        return "", None
+    return match.group(1), int(match.group(2))
+
+
+def _calendar(text):
+    if not isinstance(text, str) or len(text) < 10:
+        return None, None
+    day = text[:10]
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) is None:
+        return None, None
+    year, month, dom = (int(part) for part in day.split("-"))
+    if not 1 <= month <= 12 or not 1 <= dom <= 31:
+        return None, None
+    return day, f"{dom} {browser._MONTHS[month - 1]} {year}"
+
+
+@lru_cache(maxsize=4)
+def _visit_days(stamp):
+    found = {}
+    for row in _manifest_points(stamp):
+        visit_id, _exposure = _observation(row["name"])
+        day, label = _calendar(str(row.get("utc") or ""))
+        if visit_id and day and visit_id not in found:
+            found[visit_id] = (day, label)
+    return tuple(found.items())
+
+
+def _describe(name, known=None):
     parsed = browser._parse_product(name)
     if parsed is None:
         return None
+    visit_id, exposure = _observation(name)
+    listed = _LISTED.get(name) or {}
+    day, label = _calendar(listed.get("when") or "")
+    if day is None and known and visit_id in known:
+        day, label = known[visit_id]
     return dict(
         name=name,
         program=parsed["program"],
         dataset=parsed["dataset"],
         detector=parsed["detector"],
         filter=parsed["filter"],
+        visit=listed.get("visit"),
+        visit_id=visit_id,
+        exposure=exposure,
+        date=day,
+        observed=label,
     )
 
 
@@ -399,9 +454,13 @@ def available(offset=0, limit=PAGE_SIZE, program="", detector=""):
     """Page through files MAST has that are not on this computer."""
     with _LOCK:
         names = list(_MISSING)
+    known = {}
+    root = browser.data_root()
+    if root is not None and root.is_dir():
+        known = dict(_visit_days(_manifest_stamp(root)))
     rows = []
     for name in names:
-        row = _describe(name)
+        row = _describe(name, known)
         if row is None:
             continue
         if program and row["program"] != program:
@@ -409,6 +468,14 @@ def available(offset=0, limit=PAGE_SIZE, program="", detector=""):
         if detector and row["detector"] != detector:
             continue
         rows.append(row)
+    rows.sort(key=lambda row: (
+        row["detector"],
+        row["date"] or "9999-99-99",
+        row["visit"] if isinstance(row["visit"], int) else 10 ** 9,
+        row["visit_id"],
+        row["exposure"] or 0,
+        row["name"],
+    ))
     start = max(0, int(offset))
     size = min(PAGE_SIZE, max(1, int(limit)))
     return dict(total=len(rows), offset=start, limit=size, files=rows[start:start + size])

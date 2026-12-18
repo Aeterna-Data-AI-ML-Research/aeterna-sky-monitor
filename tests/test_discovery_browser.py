@@ -418,6 +418,33 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn("at least one", str(empty.exception))
         self.assertIn("500", str(capped.exception))
 
+    def test_available_rows_show_visit_program_and_date(self):
+        import sources
+        early = "r0101802001001002000_0001_wfi10_f146_cal.asdf"
+        later = "r0101802001001002001_0002_wfi09_f146_cal.asdf"
+        sources.reset_for_tests()
+        sources._STATE["phase"] = "ready"
+        sources._MISSING = [later, early]
+        sources._LISTED[later] = {"visit": 4, "when": "2026-11-18T01:00:00.0000000"}
+        sources._LISTED[early] = {"visit": 2, "when": "2026-11-17T16:04:05.3150000"}
+        try:
+            page = sources.available(0, 40)
+        finally:
+            sources.reset_for_tests()
+        self.assertEqual([row["detector"] for row in page["files"]], ["WFI09", "WFI10"])
+        first, second = page["files"]
+        self.assertEqual(first["visit"], 4)
+        self.assertEqual(first["visit_id"], "0101802001001002001")
+        self.assertEqual(first["program"], "1018")
+        self.assertEqual(first["dataset"], "M")
+        self.assertEqual(first["exposure"], 2)
+        self.assertEqual(first["date"], "2026-11-18")
+        self.assertEqual(first["observed"], "18 Nov 2026")
+        self.assertEqual(second["visit"], 2)
+        self.assertEqual(second["date"], "2026-11-17")
+        self.assertEqual(second["exposure"], 1)
+        self.assertNotIn("999", json.dumps(page["files"]))
+
     def test_detector_view_reads_manifest_points(self):
         import sources
         data = self.root / "archives"
@@ -483,6 +510,10 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn("Top discoveries", html)
         self.assertIn('data-action="check-sources"', html)
         self.assertIn("Select files to download", html)
+        self.assertIn('class="pick-group"', html)
+        self.assertIn(">File name</summary>", html)
+        self.assertIn("Visit ${", html)
+        self.assertNotIn("<code>${esc(row.name)}</code><small", html)
         self.assertIn('data-action="select-sources"', html)
         self.assertIn('data-action="download-selected"', html)
         self.assertIn("Elapsed", html)

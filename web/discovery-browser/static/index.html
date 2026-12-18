@@ -186,9 +186,20 @@
     .detector-map, .live-sky { position: relative; }
     .detector-map { height: 280px; margin-top: 12px; border: 1px solid #2a3d56; border-radius: 10px; background: radial-gradient(ellipse at 50% 45%, #1a2e46, #0c1624 70%); }
     .detector-map i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #b7d7ff; box-shadow: 0 0 8px #8bbcff; transform: translate(-50%, -50%); }
-    .pick-list { list-style: none; margin: 12px 0 0; padding: 0; max-height: 420px; overflow: auto; }
-    .pick-list li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid #223147; font-size: 12px; }
-    .pick-list code { color: #d5e2f0; font-size: 11px; }
+    .pick-groups { display: grid; gap: 12px; margin-top: 14px; max-height: 520px; overflow: auto; padding-right: 2px; }
+    .pick-group { border: 1px solid #26374d; border-radius: 12px; background: #101a28; overflow: hidden; }
+    .pick-group header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 14px; background: #162436; }
+    .pick-group header strong { font-size: 13px; letter-spacing: -.02em; }
+    .pick-group header span { color: #9aaac0; font-size: 12px; }
+    .pick-group ul { list-style: none; margin: 0; padding: 0; }
+    .pick-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 11px 14px; border-top: 1px solid #223147; }
+    .pick-row label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .pick-main { display: grid; gap: 2px; }
+    .pick-main strong { font-size: 14px; font-weight: 650; letter-spacing: -.02em; }
+    .pick-main small { color: #93a6be; font-size: 11px; }
+    .pick-file { color: #7e92ab; font-size: 11px; }
+    .pick-file summary { cursor: pointer; }
+    .pick-file code { display: block; margin-top: 4px; color: #c5d4e6; font-size: 10px; word-break: break-all; }
     @keyframes live-slide { from { background-position: 100% 0; } to { background-position: -100% 0; } }
     @media (prefers-reduced-motion: reduce) {
       .live-bar i { animation: none; }
@@ -580,6 +591,24 @@
         <canvas id="stamp" hidden aria-label="Stamp"></canvas>
       </aside>`;
     }
+    function chooserCards(files) {
+      const groups = [];
+      files.forEach((row) => {
+        const key = `${row.detector}|${row.date || ""}`;
+        let group = groups[groups.length - 1];
+        if (!group || group.key !== key) {
+          group = { key, detector: row.detector, observed: row.observed || "", files: [] };
+          groups.push(group);
+        }
+        group.files.push(row);
+      });
+      if (!groups.length) return `<p class="empty-state">No files on this page.</p>`;
+      return `<div class="pick-groups">${groups.map((group) => `<section class="pick-group"><header><strong>${esc(group.detector)}</strong><span>${esc(group.observed || "Date not listed")}</span></header><ul>${group.files.map((row) => {
+        const title = row.visit != null && row.visit !== "" ? `Visit ${row.visit}` : (row.visit_id ? `Visit ${row.visit_id}` : "Exposure");
+        const bits = [`Dataset ${row.dataset}`, `Program ${row.program}`, row.detector, row.filter, row.exposure ? `Exposure ${row.exposure}` : ""].filter(Boolean).join(" · ");
+        return `<li class="pick-row"><label><input type="checkbox" data-file="${esc(row.name)}" ${picked[row.name] ? "checked" : ""} aria-label="${esc(title)}. ${esc(bits)}"><span class="pick-main"><strong>${esc(title)}</strong><small>${esc(bits)}</small></span></label><details class="pick-file"><summary>File name</summary><code>${esc(row.name)}</code></details></li>`;
+      }).join("")}</ul></section>`).join("")}</div>`;
+    }
     function sourceKeyOf(row) {
       return `${row.program}|${row.detector}|${row.filter}`;
     }
@@ -624,7 +653,7 @@
         return `<section ${activeTab === "Sources" ? "" : "hidden"}>
           <article class="panel wide-panel">
             <h2>Select files to download</h2>
-            <p class="page-subtitle">Dataset M 1018 F146 and Dataset Q 1006 F146. Choose the exposures you want. At most 500 at a time.</p>
+            <p class="page-subtitle">Grouped by detector and date. Each row is a visit on Dataset M 1018 or Dataset Q 1006, filter F146. At most 500 at a time.</p>
             <div class="source-actions">
               <button class="secondary-button" type="button" data-action="pick-program" data-program="" ${pickProgram ? "" : "disabled"}>All programs</button>
               <button class="secondary-button" type="button" data-action="pick-program" data-program="1018" ${pickProgram === "1018" ? "disabled" : ""}>Dataset M 1018</button>
@@ -633,7 +662,7 @@
               ${[...new Set(rows.map((row) => row.detector))].map((name) => `<button class="secondary-button" type="button" data-action="pick-detector" data-detector="${esc(name)}" ${pickDetector === name ? "disabled" : ""}>${esc(name)}</button>`).join("")}
             </div>
             ${note ? `<p class="source-note">${esc(note)}</p>` : ""}
-            <ul class="pick-list">${files.length ? files.map((row) => `<li><input type="checkbox" data-file="${esc(row.name)}" ${picked[row.name] ? "checked" : ""} aria-label="${esc(row.name)}"><span><code>${esc(row.name)}</code><small class="source-note">Dataset ${esc(row.dataset)} ${esc(row.program)} ${esc(row.filter)} · ${esc(row.detector)}</small></span></li>`).join("") : `<li><span>No files on this page.</span></li>`}</ul>
+            ${chooserCards(files)}
             <div class="source-actions">
               <button class="secondary-button" type="button" data-action="pick-page">Select this page</button>
               <button class="secondary-button" type="button" data-action="pick-clear">Clear</button>

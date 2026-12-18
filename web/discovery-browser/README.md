@@ -4,7 +4,7 @@ Graphic local web server for [Aeterna Sky Monitor](https://github.com/Aeterna-Da
 
 Use this when you already have discovery files on disk and want to browse them in a browser: `progress.sqlite3`, screening JSON, light curves, and native stamps.
 
-The default launcher (`host`) can start a new search from the page and show live progress. That search only runs the finder on photos already on this computer. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk. **Select files to download** opens that list so you choose which files to retrieve. Click a detector row for a map and counts of the files already saved.
+The default launcher (`host`) can start a new search from the page and show live progress. That search only runs the finder on photos already on this computer. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk. **Select files to download** opens that list grouped by detector and date, with the visit and program on each row. Click a detector row for a map and counts of the files already saved.
 
 This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/). That static site is a separate Docker preview on port 8000; see [docs/DASHBOARD.md](../../docs/DASHBOARD.md#serve-with-docker).
 
