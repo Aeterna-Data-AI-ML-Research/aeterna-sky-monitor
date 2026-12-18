@@ -169,7 +169,40 @@ def published_from_docs():
     return rows
 
 
+def _mtime(path):
+    try:
+        stat = path.stat()
+    except OSError:
+        return (0, 0)
+    return (stat.st_mtime_ns, stat.st_size)
+
+
+def _published_stamp():
+    site = site_root() / "index.html"
+    root = discoveries_root() / "variable-stars"
+    if not root.is_dir():
+        root = discoveries_root()
+    summary = roots()[0] / "candidate_summary.csv"
+    parts = [str(site), str(root), str(summary), _mtime(site), _mtime(summary), _mtime(root)]
+    if root.is_dir():
+        for readme in sorted(root.glob("*/README.md")):
+            parts.append(_mtime(readme))
+            files = readme.parent / "files"
+            for name in ("verification-gate-receipt.json", "gate_receipt.json"):
+                parts.append(_mtime(files / name))
+    return tuple(parts)
+
+
+@lru_cache(maxsize=4)
+def _published_records_cached(stamp):
+    return _load_published_records()
+
+
 def published_records():
+    return _published_records_cached(_published_stamp())
+
+
+def _load_published_records():
     cards = {row["slug"]: row for row in published_from_site()}
     docs = {row["slug"]: row for row in published_from_docs()}
     slugs = list(dict.fromkeys([*cards, *docs]))
@@ -526,6 +559,11 @@ def pipeline_runs():
 def findings_catalog():
     produced = producer_by_id()
     parked = {row["lead_id"] for row in parked_rows()}
+    published_index = {}
+    for rec in published_records():
+        for key in (rec.get("candidate_id"), rec.get("ledger_id"), rec.get("display_name"), rec.get("slug")):
+            if key:
+                published_index.setdefault(key, rec)
     rows = []
     for row in candidate_rows():
         candidate_id = f"{row['patch']}-{row['source']}"
@@ -534,7 +572,7 @@ def findings_catalog():
         produced_row = produced.get(candidate_id) or {}
         bucket = produced_row.get("bucket") or ("parked" if candidate_id in parked else None)
         vetting = vetting_by_id().get(candidate_id) or {}
-        published = published_for(candidate_id)
+        published = published_index.get(candidate_id) or published_index.get(display_name(candidate_id))
         rows.append(dict(
             candidate_id=candidate_id,
             display_name=display_name(candidate_id),
@@ -612,7 +650,8 @@ def dashboard(since=None, until=None, preset=None):
         score_histogram=score_histogram(findings),
         parked_progress=parked_progress(),
         published=published_records(),
-        top_findings=open_findings[:15],
+        sources=source_downloads(),
+        top_findings=annotate_dates(open_findings[:15]),
         recent_scans=runs[:12],
         sqlite=str(sqlite_path()),
     )
@@ -766,6 +805,262 @@ def receipt_for(candidate_id):
 def curve_path(candidate_id):
     patch, source = split_id(candidate_id)
     return under_discovery("candidate_light_curves", f"{patch}_{source}.csv")
+
+
+@lru_cache(maxsize=256)
+def _tail_cached(path_str, mtime_ns, size):
+    del mtime_ns, size
+    return _tail_epoch(Path(path_str))
+
+
+def _tail_epoch(path):
+    """Latest utc_epoch_seconds. Curves are stored in time order, so the last line is enough."""
+    try:
+        with path.open("rb") as handle:
+            handle.seek(0, 2)
+            size = handle.tell()
+            if size <= 0:
+                return None
+            window = min(size, 512)
+            handle.seek(size - window)
+            blob = handle.read().decode("utf-8", "replace")
+    except OSError:
+        return None
+    lines = blob.splitlines()
+    if size > window and lines:
+        lines = lines[1:]
+    for line in reversed(lines):
+        line = line.strip()
+        if not line or line.lower().startswith("visit"):
+            continue
+        parts = line.split(",")
+        if len(parts) < 2:
+            continue
+        try:
+            value = float(parts[1])
+        except ValueError:
+            continue
+        if np.isfinite(value):
+            return value
+    return None
+
+
+def observation_end(candidate_id):
+    """Latest photo time for this star, from its light curve."""
+    try:
+        path = curve_path(candidate_id)
+    except ValueError:
+        return None
+    if path is None:
+        return None
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    last = _tail_cached(str(path), stat.st_mtime_ns, stat.st_size)
+    if last is None:
+        return None
+    return datetime.fromtimestamp(last, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def patch_found_at():
+    """Latest time each field was searched. Falls back to any event that names the field."""
+    path = sqlite_path()
+    try:
+        stat = path.stat()
+    except OSError:
+        return {}
+    return dict(_patch_found_cached(stat.st_mtime_ns, stat.st_size, str(path)))
+
+
+@lru_cache(maxsize=4)
+def _patch_found_cached(mtime_ns, size, path_str):
+    del mtime_ns, size, path_str
+    scored = {}
+    other = {}
+    try:
+        with connect() as db:
+            if not has_table(db, "events"):
+                return {}
+            db.row_factory = sqlite3.Row
+            rows = db.execute(
+                "SELECT stage, recorded_at, details FROM events ORDER BY id"
+            )
+            for row in rows:
+                try:
+                    details = json.loads(row["details"] or "{}")
+                except (TypeError, json.JSONDecodeError, ValueError):
+                    continue
+                if not isinstance(details, dict):
+                    continue
+                patch = details.get("patch")
+                if not isinstance(patch, str) or not patch:
+                    continue
+                if row["stage"] == "blind_variability_search":
+                    scored[patch] = row["recorded_at"]
+                else:
+                    other[patch] = row["recorded_at"]
+    except (FileNotFoundError, sqlite3.OperationalError, OSError):
+        return {}
+    found = dict(other)
+    found.update(scored)
+    return found
+
+
+PRODUCT_RE = re.compile(r"^r0(\d{4}).*_wfi(\d{2})_f(\d{3})_", re.IGNORECASE)
+DATASETS = {"1018": "M", "1006": "Q"}
+SOURCE_DIRS = ("lmc-sample", "lmc-holdout", "roman-lmc-cadence", "roman-lmc-repeat", "roman-dense-lmc")
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def data_root():
+    raw = os.environ.get("ROMAN_DATA_ROOT")
+    if raw:
+        return Path(raw)
+    repo = os.environ.get("ROMAN_REPO_ROOT")
+    if repo:
+        return Path(repo) / "data"
+    return None
+
+
+def _parse_product(name):
+    match = PRODUCT_RE.match(name)
+    if not match:
+        return None
+    program, detector, filt = match.group(1), f"WFI{match.group(2)}", f"F{match.group(3)}"
+    dataset = DATASETS.get(program)
+    if dataset is None:
+        return None
+    return dict(program=program, dataset=dataset, detector=detector, filter=filt)
+
+
+def _source_folders(root):
+    folders = [root]
+    for name in SOURCE_DIRS:
+        path = root / name
+        if path.is_dir():
+            folders.append(path)
+    return folders
+
+
+def _source_stamp(root):
+    parts = []
+    for folder in _source_folders(root):
+        try:
+            stat = folder.stat()
+        except OSError:
+            continue
+        parts.append((str(folder), stat.st_mtime_ns))
+    return tuple(parts)
+
+
+@lru_cache(maxsize=4)
+def _source_downloads_cached(stamp):
+    del stamp
+    root = data_root()
+    files = {}
+    if root is None:
+        return ()
+    for folder in _source_folders(root):
+        try:
+            names = list(folder.iterdir())
+        except OSError:
+            continue
+        for path in names:
+            if not path.is_file() or path.name.startswith("._"):
+                continue
+            if not path.name.lower().endswith(".asdf"):
+                continue
+            parsed = _parse_product(path.name)
+            if parsed is None:
+                continue
+            try:
+                modified = path.stat().st_mtime
+            except OSError:
+                continue
+            previous = files.get(path.name)
+            if previous is None or modified > previous[0]:
+                files[path.name] = (modified, parsed)
+    groups = {}
+    for modified, parsed in files.values():
+        key = (parsed["program"], parsed["detector"], parsed["filter"])
+        group = groups.get(key)
+        if group is None:
+            groups[key] = dict(parsed, files=1, modified=modified)
+        else:
+            group["files"] += 1
+            group["modified"] = max(group["modified"], modified)
+    rows = []
+    for group in groups.values():
+        when = datetime.fromtimestamp(group["modified"]).astimezone()
+        day = f"{when.day} {_MONTHS[when.month - 1]}"
+        label = f"{day} – Roman telescope {group['detector']}"
+        detail = (
+            f"Dataset {group['dataset']} {group['program']} {group['filter']}"
+            f" · {group['files']} file" + ("s" if group["files"] != 1 else "")
+        )
+        rows.append(dict(
+            downloaded_at=when.isoformat(timespec="seconds"),
+            label=label,
+            detail=detail,
+            detector=group["detector"],
+            program=group["program"],
+            dataset=group["dataset"],
+            filter=group["filter"],
+            files=group["files"],
+        ))
+    rows.sort(key=lambda row: row["downloaded_at"], reverse=True)
+    return tuple(rows)
+
+
+def source_downloads():
+    """When each Roman detector's files were last written on this computer."""
+    root = data_root()
+    if root is None or not root.is_dir():
+        return []
+    return [dict(row) for row in _source_downloads_cached(_source_stamp(root))]
+
+
+def _detector_of(row):
+    patch = row.get("patch")
+    if not patch and row.get("candidate_id"):
+        try:
+            patch, _source = split_id(row["candidate_id"])
+        except ValueError:
+            patch = None
+    head = str(patch or "").split("-")[0].upper()
+    if re.fullmatch(r"WFI\d{2}", head):
+        return head
+    return None
+
+
+def _source_for_detector(detector, sources):
+    matches = [row for row in sources if row["detector"] == detector]
+    if not matches:
+        return None
+    matches.sort(key=lambda row: (row["program"] == "1018" and row["filter"] == "F146", row["files"]))
+    return matches[-1]
+
+
+def annotate_dates(rows):
+    found = patch_found_at()
+    sources = source_downloads()
+    for row in rows:
+        candidate_id = row.get("candidate_id")
+        if not candidate_id:
+            continue
+        row["observed_at"] = observation_end(candidate_id)
+        patch = row.get("patch")
+        if not patch:
+            try:
+                patch, _source = split_id(candidate_id)
+            except ValueError:
+                patch = None
+        row["found_at"] = found.get(patch) if patch else None
+        source = _source_for_detector(_detector_of(dict(row, patch=patch)), sources)
+        row["source_label"] = None if source is None else source["label"]
+        row["source_detail"] = None if source is None else source["detail"]
+    return rows
 
 
 def stamp_path(candidate_id):
@@ -1007,7 +1302,7 @@ def search(query="", bucket="", limit=80):
             break
     for row in unique:
         row["display_name"] = display_name(row["candidate_id"])
-    return unique
+    return annotate_dates(unique)
 
 
 def table_rows(name, limit=50, offset=0, query=""):

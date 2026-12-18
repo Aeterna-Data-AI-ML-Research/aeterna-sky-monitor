@@ -197,7 +197,11 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(board["findings_total"], 2)
         self.assertEqual(board["last_scan"]["parked"], 6)
         self.assertEqual(board["top_findings"][0]["candidate_id"], "wfi09-development-4732")
+        self.assertEqual(board["top_findings"][0]["observed_at"], "1970-01-01T00:00:02Z")
+        self.assertEqual(board["top_findings"][0]["found_at"], "2026-12-16T13:56:00Z")
         self.assertEqual(board["top_findings"][1]["candidate_id"], "wfi01-cadence-820")
+        self.assertIsNone(board["top_findings"][1]["observed_at"])
+        self.assertIsNone(board["top_findings"][1]["found_at"])
         self.assertEqual(board["top_findings"][1]["display_name"], "WFI01-820")
         recent = browser.dashboard(preset="7d")
         self.assertEqual(recent["scans_ran"], 1)
@@ -262,6 +266,38 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(live["events"][-1]["details"]["patch"], "wfi09-development")
         self.assertEqual(live["events"][-1]["details"]["candidates"], 3)
 
+    def test_source_downloads_use_program_and_detector(self):
+        data = self.root / "archives"
+        data.mkdir()
+        roman = data / "r0101802001001002195_0001_wfi09_f146_cal.asdf"
+        query = data / "r0100601001001007002_0001_wfi10_f146_cal.asdf"
+        other = data / "r0999900000000000001_0001_wfi99_f146_cal.asdf"
+        roman.write_bytes(b"m")
+        query.write_bytes(b"q")
+        other.write_bytes(b"nope")
+        previous = os.environ.get("ROMAN_DATA_ROOT")
+        os.environ["ROMAN_DATA_ROOT"] = str(data)
+        browser._source_downloads_cached.cache_clear()
+        try:
+            rows = browser.source_downloads()
+        finally:
+            if previous is None:
+                os.environ.pop("ROMAN_DATA_ROOT", None)
+            else:
+                os.environ["ROMAN_DATA_ROOT"] = previous
+            browser._source_downloads_cached.cache_clear()
+        by_detector = {row["detector"]: row for row in rows}
+        self.assertEqual(set(by_detector), {"WFI09", "WFI10"})
+        self.assertEqual(by_detector["WFI09"]["program"], "1018")
+        self.assertEqual(by_detector["WFI09"]["dataset"], "M")
+        self.assertEqual(by_detector["WFI09"]["filter"], "F146")
+        self.assertIn("Roman telescope WFI09", by_detector["WFI09"]["label"])
+        self.assertIn("Dataset M 1018 F146", by_detector["WFI09"]["detail"])
+        self.assertEqual(by_detector["WFI10"]["program"], "1006")
+        self.assertEqual(by_detector["WFI10"]["dataset"], "Q")
+        self.assertIn("Dataset Q 1006 F146", by_detector["WFI10"]["detail"])
+        self.assertNotIn("999", json.dumps(rows))
+
     def test_live_scan_without_scores_is_empty(self):
         scan = browser.live_scan()
         self.assertEqual(scan["alerts"], 0)
@@ -278,6 +314,10 @@ class DiscoveryBrowser(unittest.TestCase):
         stop = html.find('class="toast-stop"')
         self.assertGreater(stop, opener)
         self.assertIn('</button><button class="toast-stop"', html)
+        self.assertIn("<th>Date</th>", html)
+        self.assertIn("Latest photo of this star", html)
+        self.assertIn("Downloaded sources", html)
+        self.assertIn("source_label", html)
 
 
 class DiscoveryJobs(unittest.TestCase):

@@ -154,6 +154,7 @@
     table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
     th { padding: 8px 8px 9px; color: #8295ad; border-bottom: 1px solid #29384d; font-size: 8px; font-weight: 700; letter-spacing: .65px; text-transform: uppercase; }
     td { padding: 9px 8px; border-bottom: 1px solid #223147; color: #bac8d9; font-size: 10px; }
+    td.when { color: #93a6be; }
     tbody tr { cursor: pointer; }
     tbody tr:hover, tbody tr.row-selected { background: #18263a; }
     td strong { color: #e0e9f4; font: 550 10px ui-monospace, monospace; }
@@ -171,6 +172,11 @@
     .run-status { border-radius: 20px; padding: 3px 7px; font-size: 8px; white-space: nowrap; }
     .run-status.done { color: #91d7b5; background: #1d342c; }
     .run-status.needs-review { color: #f0c17f; background: #382f24; }
+    .source-strip { margin-top: 14px; }
+    .source-strip h2 { margin: 0 0 8px; font-size: 13px; }
+    .source-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+    .source-list li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 8px 10px; border: 1px solid #26374d; border-radius: 8px; background: #121e2e; font-size: 12px; }
+    .source-list small { color: #8ea2ba; white-space: nowrap; }
     .page-footer { display: flex; justify-content: space-between; padding: 21px 2px 0; color: #74879f; font-size: 9px; }
     .footer-star { margin-left: 4px; color: var(--blue); }
     .scan-toast { position: fixed; right: 24px; bottom: 22px; z-index: 5; display: flex; align-items: center; gap: 11px; min-width: 280px; max-width: 380px; padding: 8px 8px 8px 13px; border: 1px solid #354a64; border-radius: 9px; background: #172438; box-shadow: 0 12px 30px #0007; }
@@ -332,6 +338,20 @@
       if (label === "Crowded field") return "blue";
       return "green";
     }
+    function dayText(iso) {
+      if (!iso) return "—";
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return "—";
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+    }
+    function rowDate(row) {
+      if (!row) return { text: "—", label: "" };
+      if (row.source_label) return { text: row.source_label, label: row.source_detail || "When these files were last downloaded" };
+      if (row.observed_at) return { text: dayText(row.observed_at), label: "Latest photo of this star" };
+      if (row.found_at) return { text: dayText(row.found_at), label: "When this field was searched" };
+      return { text: "—", label: "" };
+    }
     function periodOf(row) {
       const hours = row.period_hours;
       if (hours == null || hours === "") return "—";
@@ -438,13 +458,17 @@
     }
     function tableRows(rows) {
       if (!rows.length) return `<div class="empty-state">No candidates match “${esc(query)}”.</div>`;
-      return `<table><thead><tr><th>Candidate</th><th>Score</th><th>Period</th><th>Status</th></tr></thead><tbody>${
-        rows.slice(0, activeTab === "Candidates" ? 24 : 8).map((row) => `<tr data-id="${esc(row.candidate_id)}" class="${row.candidate_id === selectedId ? "row-selected" : ""}">
+      return `<table><thead><tr><th>Candidate</th><th>Date</th><th>Score</th><th>Period</th><th>Status</th></tr></thead><tbody>${
+        rows.slice(0, activeTab === "Candidates" ? 24 : 8).map((row) => {
+          const when = rowDate(row);
+          return `<tr data-id="${esc(row.candidate_id)}" class="${row.candidate_id === selectedId ? "row-selected" : ""}">
           <td><span class="table-star">✦</span><strong>${esc(row.display_name || row.candidate_id)}</strong></td>
+          <td class="when" title="${esc(when.label)}">${esc(when.text)}</td>
           <td>${row.score == null ? "—" : Number(row.score).toFixed(2)}</td>
           <td>${esc(periodOf(row))}</td>
           <td>${pills(row)}</td>
-        </tr>`).join("")
+        </tr>`;
+        }).join("")
       }</tbody></table>`;
     }
     function runRows() {
@@ -507,6 +531,8 @@
         dashAt: dash && dash.last_scan_at,
         open: dash && dash.findings_open,
         top: dash && dash.top_findings && dash.top_findings.length,
+        dates: ((dash && dash.top_findings) || []).map((row) => row.source_label || row.observed_at || row.found_at || "").join(","),
+        sources: ((dash && dash.sources) || []).map((row) => row.label).join("|"),
         pubs: dash && dash.published && dash.published.length,
         starId: star && star.candidate_id,
         extra: extraHits.length
@@ -554,6 +580,10 @@
           <article class="metric-card"><div class="metric-top"><span>Promising candidates</span><span class="metric-icon amber-icon">✧</span></div><strong>${Number(scan.alerts || openCount || 0).toLocaleString()}</strong><small><span class="trend-amber">${dash ? dash.findings_open : 0} still open</span></small></article>
           <article class="metric-card"><div class="metric-top"><span>Published findings</span><span class="metric-icon green-icon">↗</span></div><strong>${published.length}</strong><small>Verified articles</small></article>
           <article class="metric-card"><div class="metric-top"><span>Last scan</span><span class="metric-icon muted-icon">↻</span></div><strong>${esc(relative(last))}</strong><small><span class="${(dash && dash.last_scan_status) === "failed" ? "scan-fail-dot" : "scan-success-dot"}"></span>${esc(dash && dash.last_scan_status ? dash.last_scan_status : "No scan yet")}</small></article>
+        </section>
+        <section class="source-strip" ${activeTab === "Overview" && (dash && dash.sources && dash.sources.length) ? "" : "hidden"}>
+          <h2>Downloaded sources</h2>
+          <ul class="source-list">${((dash && dash.sources) || []).map((row) => `<li><span>${esc(row.label)}</span><small>${esc(row.detail)}</small></li>`).join("")}</ul>
         </section>
         <section class="discovery-layout" ${activeTab === "Overview" ? "" : "hidden"}>
           <article class="panel sky-panel">
