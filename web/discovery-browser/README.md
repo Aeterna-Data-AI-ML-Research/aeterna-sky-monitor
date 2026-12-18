@@ -4,7 +4,7 @@ Graphic local web server for [Aeterna Sky Monitor](https://github.com/Aeterna-Da
 
 Use this when you already have discovery files on disk and want to browse them in a browser: `progress.sqlite3`, screening JSON, light curves, and native stamps.
 
-The default launcher (`host`) can start a new search from the page and show live progress. That search only runs the finder on photos already on this computer. It does not download MAST exposures.
+The default launcher (`host`) can start a new search from the page and show live progress. That search only runs the finder on photos already on this computer. The sidebar’s **Check for new files** asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk, and **Download new files** retrieves those only after you click it.
 
 This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/). That static site is a separate Docker preview on port 8000; see [docs/DASHBOARD.md](../../docs/DASHBOARD.md#serve-with-docker).
 
@@ -58,7 +58,7 @@ On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh 
 - the log tail
 - **Stop**, which ends the running job
 
-Only one search at a time. MAST `acquire` is not available from the dashboard. If the pinned finder image `sha256:e30b983c…` is not on this computer, the dashboard uses the local ARM64 rebuild `sha256:9665fba5…` (`roman-lmc-pilot:wfi10-rebuild-20261211`) and does not retag it as the old digest.
+Only one search at a time. The scan does not launch the science MAST acquire script. New exposures are the separate sidebar download. If the pinned finder image `sha256:e30b983c…` is not on this computer, the dashboard uses the local ARM64 rebuild `sha256:9665fba5…` (`roman-lmc-pilot:wfi10-rebuild-20261211`) and does not retag it as the old digest.
 
 ## What you can do
 

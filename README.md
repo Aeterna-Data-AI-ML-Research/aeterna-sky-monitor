@@ -50,7 +50,7 @@ For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.m
 
 ## Run the local research dashboard
 
-This is the graphic local web server for **your** discovery files on disk: SQLite ledger, screening results, light curves, and stamps. It does not download MAST exposures. It is separate from the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/).
+This is the graphic local web server for **your** discovery files on disk: SQLite ledger, screening results, light curves, and stamps. The left sidebar lists when each detector’s files were last downloaded. **Check for new files** asks MAST about Dataset M 1018 F146 and Dataset Q 1006 F146, and **Download new files** saves the ones that are not already here. A new scan still only searches photos already on this computer. It is separate from the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/).
 
 **Need:** a local ledger at `tmp/roman-lmc-discovery/progress.sqlite3` and screening files under `tmp/roman-verification/`. The default `host` server uses a Python venv. Docker is required to actually run a new search (the finder still uses the science image) or to use the read-only `view` container.
 

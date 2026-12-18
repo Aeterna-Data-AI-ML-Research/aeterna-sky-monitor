@@ -298,6 +298,94 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn("Dataset Q 1006 F146", by_detector["WFI10"]["detail"])
         self.assertNotIn("999", json.dumps(rows))
 
+    def test_source_check_lists_missing_files_and_does_not_download(self):
+        import sources
+        data = self.root / "archives"
+        data.mkdir()
+        have = data / "r0101802001001002195_0001_wfi09_f146_cal.asdf"
+        have.write_bytes(b"#ASDF")
+        fresh = "r0100601001001007002_0001_wfi10_f146_cal.asdf"
+        previous = os.environ.get("ROMAN_DATA_ROOT")
+        os.environ["ROMAN_DATA_ROOT"] = str(data)
+        browser._source_downloads_cached.cache_clear()
+        sources.reset_for_tests()
+
+        def fetch(program):
+            if program == "1018":
+                return [have.name, "r0999900000000000001_0001_wfi99_f146_cal.asdf"]
+            if program == "1006":
+                return [fresh]
+            raise AssertionError(program)
+
+        try:
+            programs, missing = sources.perform_check(fetch)
+            self.assertFalse((data / "mast-inbox").exists())
+        finally:
+            if previous is None:
+                os.environ.pop("ROMAN_DATA_ROOT", None)
+            else:
+                os.environ["ROMAN_DATA_ROOT"] = previous
+            browser._source_downloads_cached.cache_clear()
+            sources.reset_for_tests()
+        by_program = {row["program"]: row for row in programs}
+        self.assertEqual(missing, [fresh])
+        self.assertEqual(by_program["1018"]["dataset"], "M")
+        self.assertEqual(by_program["1018"]["new_files"], 0)
+        self.assertEqual(by_program["1006"]["dataset"], "Q")
+        self.assertEqual(by_program["1006"]["filter"], "F146")
+        self.assertEqual(by_program["1006"]["new_files"], 1)
+        self.assertNotIn("999", json.dumps(programs))
+
+    def test_download_writes_only_the_requested_cal_file(self):
+        import sources
+        data = self.root / "archives"
+        data.mkdir()
+        name = "r0101802001001002196_0001_wfi09_f146_cal.asdf"
+        previous = os.environ.get("ROMAN_DATA_ROOT")
+        os.environ["ROMAN_DATA_ROOT"] = str(data)
+        browser._source_downloads_cached.cache_clear()
+        sources.reset_for_tests()
+        seen = []
+
+        def transfer(product, dest, progress):
+            seen.append(product)
+            progress(4)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(b"#ASDF")
+            progress(5)
+
+        try:
+            saved, errors = sources.perform_download([name, "not-a-product"], transfer)
+            written = (data / "mast-inbox" / name).read_bytes()
+        finally:
+            if previous is None:
+                os.environ.pop("ROMAN_DATA_ROOT", None)
+            else:
+                os.environ["ROMAN_DATA_ROOT"] = previous
+            browser._source_downloads_cached.cache_clear()
+            sources.reset_for_tests()
+        self.assertEqual(seen, [name])
+        self.assertEqual((saved, errors), (1, 0))
+        self.assertEqual(written, b"#ASDF")
+
+    def test_source_download_requires_a_check_and_a_local_request(self):
+        import sources
+        try:
+            from fastapi.testclient import TestClient
+            import app as webapp
+        except ImportError:
+            self.skipTest("fastapi TestClient unavailable")
+        sources.reset_for_tests()
+        open_client = TestClient(webapp.app)
+        self.assertEqual(open_client.post("/api/sources/check").status_code, 403)
+        self.assertEqual(open_client.post("/api/sources/download").status_code, 403)
+        client = TestClient(webapp.app, headers={"X-Aeterna-Request": "1"})
+        denied = client.post("/api/sources/download")
+        self.assertEqual(denied.status_code, 400)
+        self.assertIn("Check", denied.json()["detail"])
+        self.assertEqual(client.get("/api/sources").json()["phase"], "idle")
+        sources.reset_for_tests()
+
     def test_live_scan_without_scores_is_empty(self):
         scan = browser.live_scan()
         self.assertEqual(scan["alerts"], 0)
@@ -316,7 +404,11 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn('</button><button class="toast-stop"', html)
         self.assertIn("<th>Date</th>", html)
         self.assertIn("Latest photo of this star", html)
-        self.assertIn("Downloaded sources", html)
+        self.assertIn('id="source-panel"', html)
+        self.assertIn("DOWNLOADED SOURCES", html)
+        self.assertIn('data-action="check-sources"', html)
+        self.assertIn('data-action="download-sources"', html)
+        self.assertNotIn('class="source-strip"', html)
         self.assertIn("source_label", html)
 
 

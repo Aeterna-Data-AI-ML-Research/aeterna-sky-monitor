@@ -909,7 +909,10 @@ def _patch_found_cached(mtime_ns, size, path_str):
 
 PRODUCT_RE = re.compile(r"^r0(\d{4}).*_wfi(\d{2})_f(\d{3})_", re.IGNORECASE)
 DATASETS = {"1018": "M", "1006": "Q"}
-SOURCE_DIRS = ("lmc-sample", "lmc-holdout", "roman-lmc-cadence", "roman-lmc-repeat", "roman-dense-lmc")
+SOURCE_DIRS = (
+    "lmc-sample", "lmc-holdout", "roman-lmc-cadence", "roman-lmc-repeat",
+    "roman-dense-lmc", "mast-inbox",
+)
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -1010,15 +1013,24 @@ def _source_downloads_cached(stamp):
             files=group["files"],
         ))
     rows.sort(key=lambda row: row["downloaded_at"], reverse=True)
-    return tuple(rows)
+    return tuple(rows), tuple(sorted(files))
+
+
+def _cached_sources():
+    root = data_root()
+    if root is None or not root.is_dir():
+        return (), ()
+    return _source_downloads_cached(_source_stamp(root))
 
 
 def source_downloads():
     """When each Roman detector's files were last written on this computer."""
-    root = data_root()
-    if root is None or not root.is_dir():
-        return []
-    return [dict(row) for row in _source_downloads_cached(_source_stamp(root))]
+    return [dict(row) for row in _cached_sources()[0]]
+
+
+def local_product_names():
+    """Calibrated product filenames already stored under the data root."""
+    return set(_cached_sources()[1])
 
 
 def _detector_of(row):

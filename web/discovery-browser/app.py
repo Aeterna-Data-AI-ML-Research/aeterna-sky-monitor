@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 import browser
 import jobs
+import sources
 
 STATIC = Path(__file__).resolve().parent / "static"
 app = FastAPI(title="Aeterna Sky Monitor")
@@ -113,6 +114,35 @@ def job_resume(request: Request):
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except (ValueError, OSError) as exc:
         fail(exc)
+
+
+@app.get("/api/sources")
+def source_status():
+    return sources.status()
+
+
+@app.post("/api/sources/check")
+def source_check(request: Request):
+    require_local(request)
+    try:
+        return sources.start_check()
+    except sources.ArchiveError as exc:
+        fail(exc)
+
+
+@app.post("/api/sources/download")
+def source_download(request: Request):
+    require_local(request)
+    try:
+        return sources.start_download()
+    except (sources.ArchiveError, ValueError) as exc:
+        fail(exc)
+
+
+@app.post("/api/sources/stop")
+def source_stop(request: Request):
+    require_local(request)
+    return sources.stop()
 
 
 @app.post("/api/jobs")
