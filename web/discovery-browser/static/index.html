@@ -367,6 +367,36 @@
     let sourcePoll = null;
     let sourceSavedAt = "";
     const $ = (id) => document.getElementById(id);
+    const CACHE_PREFIX = "aeterna-cache:v1:";
+    let dashFromCache = false;
+    function readCache(key) {
+      try {
+        const raw = localStorage.getItem(CACHE_PREFIX + key);
+        if (!raw) return null;
+        const row = JSON.parse(raw);
+        return row && typeof row === "object" ? row.payload : null;
+      } catch { return null; }
+    }
+    function writeCache(key, payload) {
+      try { localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ saved_at: Date.now(), payload })); }
+      catch { /* private mode or quota */ }
+    }
+    function restoreCache() {
+      const cachedDash = readCache(`dashboard:${preset}`);
+      if (cachedDash) {
+        dash = cachedDash;
+        dashFromCache = true;
+        clearTimeout(bootTimer);
+        render();
+      }
+      const cachedJobs = readCache("jobs");
+      if (cachedJobs && cachedJobs.job) {
+        jobs = cachedJobs;
+        lastJobStatus = cachedJobs.job.status || null;
+      }
+      const cachedSources = readCache("sources");
+      if (cachedSources) archive = cachedSources;
+    }
     const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
@@ -725,11 +755,19 @@
       }
     }
     async function loadSources() {
+      if (!archive) {
+        const cached = readCache("sources");
+        if (cached) {
+          archive = cached;
+          if (activeTab === "Sources") render();
+        }
+      }
       const next = await json("/api/sources");
       const finished = next.finished_at || "";
       const landed = (archive && (archive.phase === "checking" || archive.phase === "downloading"))
         && (next.phase === "done" || next.phase === "stopped" || next.phase === "error");
       archive = next;
+      writeCache("sources", next);
       if (activeTab === "Sources") render();
       watchSources();
       if (landed && next.phase === "done" && finished && finished !== sourceSavedAt) {
@@ -820,6 +858,7 @@
         tick: liveNow ? Math.floor(Date.now() / 5000) : 0,
         findings: jobs && jobs.scan && jobs.scan.findings && jobs.scan.findings.length,
         dashAt: dash && dash.last_scan_at,
+        dashFromCache,
         open: dash && dash.findings_open,
         top: dash && dash.top_findings && dash.top_findings.length,
         dates: ((dash && dash.top_findings) || []).map((row) => row.source_label || row.observed_at || row.found_at || "").join(","),
@@ -929,7 +968,7 @@
             ${(jobs && jobs.log && jobs.log.length) ? `<pre class="log">${esc(jobs.log.join("\n"))}</pre>` : ""}
           </article>
         </section>
-        <footer class="page-footer"><span>Aeterna Sky Monitor · ${esc(relative(last))}</span><span>Photos already on this computer <span class="footer-star">✦</span></span></footer>`;
+        <footer class="page-footer"><span>Aeterna Sky Monitor · ${esc(relative(last))}${dashFromCache ? " · Showing the last saved overview" : ""}</span><span>Photos already on this computer <span class="footer-star">✦</span></span></footer>`;
       paintStar();
       renderToast(status, live, scan);
       watchScan();
@@ -1110,8 +1149,29 @@
       render();
     }
     async function loadDashboard() {
-      dash = await json(`/api/dashboard?preset=${encodeURIComponent(preset)}`);
-      finishBoot();
+      const wanted = preset;
+      const key = `dashboard:${wanted}`;
+      const cached = readCache(key);
+      if (cached) {
+        dash = cached;
+        dashFromCache = true;
+        clearTimeout(bootTimer);
+        revealAt = 0;
+        render();
+      }
+      try {
+        const fresh = await json(`/api/dashboard?preset=${encodeURIComponent(wanted)}`);
+        if (preset !== wanted) return;
+        dash = fresh;
+        dashFromCache = false;
+        writeCache(key, fresh);
+        if ($("boot-fill")) finishBoot();
+        else render();
+      } catch (err) {
+        if (!dash) throw err;
+        dashFromCache = true;
+        render();
+      }
     }
     async function loadJobs() {
       try {
@@ -1122,6 +1182,7 @@
         }
         lastJobStatus = status;
         jobs = data;
+        writeCache("jobs", data);
         jobError = data.error && data.job && (data.job.status === "running" || data.job.status === "paused") ? "" : (data.error || "");
         render();
       } catch (err) {
@@ -1174,7 +1235,8 @@
     }
     async function openDetector(key) {
       sourceKey = key;
-      sourceMap = {};
+      const cached = readCache(`detector:${key}`);
+      sourceMap = cached || {};
       picking = false;
       activeTab = "Sources";
       render();
@@ -1182,8 +1244,9 @@
       const query = new URLSearchParams({ program: parts[0] || "", detector: parts[1] || "", filter: parts[2] || "F146" });
       try {
         sourceMap = await json(`/api/sources/detector?${query}`);
+        writeCache(`detector:${key}`, sourceMap);
       } catch (err) {
-        sourceMap = { error: err.message };
+        if (!cached) sourceMap = { error: err.message };
       }
       render();
     }
@@ -1281,7 +1344,8 @@
       render();
     });
     bootStarted = Date.now();
-    watchBoot();
+    restoreCache();
+    if (!dash) watchBoot();
     loadDashboard().catch((err) => { bootError = err.message; clearTimeout(bootTimer); render(); });
     loadSources().catch(() => {});
     loadJobs();

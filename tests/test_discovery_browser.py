@@ -534,6 +534,10 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn('role="progressbar"', html)
         self.assertIn('id="boot-fill"', html)
         self.assertIn("if (!dash)", html)
+        self.assertIn("aeterna-cache:v1:", html)
+        self.assertIn("localStorage", html)
+        self.assertIn("Showing the last saved overview", html)
+        self.assertIn("restoreCache()", html)
 
 
 class DiscoveryJobs(unittest.TestCase):
