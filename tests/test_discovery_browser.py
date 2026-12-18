@@ -494,6 +494,10 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertNotIn('id="source-panel"', html)
         self.assertNotIn('class="source-strip"', html)
         self.assertIn("source_label", html)
+        self.assertIn("Opening the sky", html)
+        self.assertIn('role="progressbar"', html)
+        self.assertIn('id="boot-fill"', html)
+        self.assertIn("if (!dash)", html)
 
 
 class DiscoveryJobs(unittest.TestCase):

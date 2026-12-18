@@ -250,8 +250,17 @@
       .global-search { width: min(46vw, 210px); }
       .global-search kbd { display: none; }
     }
+    .boot { min-height: calc(100vh - 150px); display: grid; place-items: center; padding: 12px 0 40px; }
+    .boot-card { width: min(460px, 100%); padding: 28px 28px 22px; border: 1px solid #24364c; border-radius: 18px; background: radial-gradient(120% 90% at 0% 0%, #1a334f, transparent 52%), #101a28; box-shadow: 0 28px 70px #0007; }
+    .boot-card h1 { margin: 12px 0 8px; font-size: clamp(28px, 4vw, 36px); letter-spacing: -.04em; }
+    .boot-stage { margin: 0 0 22px; min-height: 1.4em; color: #9aaac0; font-size: 13px; }
+    .boot-track { height: 4px; border-radius: 99px; background: #1c2c40; overflow: hidden; }
+    .boot-track i { display: block; height: 100%; width: 0; border-radius: inherit; background-image: linear-gradient(90deg, #3d6eaa, #f4f8ff, #8bbcff); background-size: 200% 100%; animation: live-slide 1.4s linear infinite; transition: width .35s cubic-bezier(.2, .7, .2, 1); }
+    .boot-meta { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; color: #7e92ab; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .boot-meta strong { color: #e7eef8; font-size: 13px; font-weight: 650; }
     @media (prefers-reduced-motion: reduce) {
       * { animation: none !important; }
+      .boot-track i { transition: none; }
     }
   </style>
 </head>
@@ -291,7 +300,17 @@
           <div class="top-avatar" title="Local session">A</div>
         </div>
       </header>
-      <div class="content-wrap" id="content"></div>
+      <div class="content-wrap" id="content">
+        <section class="boot" role="status" aria-live="polite" aria-busy="true">
+          <div class="boot-card">
+            <div class="eyebrow"><span class="live-dot wait"></span>LOCAL RESEARCH</div>
+            <h1>Opening the sky</h1>
+            <p class="boot-stage" id="boot-stage">Reading the discovery ledger</p>
+            <div class="boot-track" role="progressbar" aria-label="Overview loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4"><i id="boot-fill" style="width:4%"></i></div>
+            <div class="boot-meta"><span>This computer</span><strong id="boot-pct">4%</strong></div>
+          </div>
+        </section>
+      </div>
     </section>
   </main>
   <div id="toast"></div>
@@ -303,6 +322,10 @@
     let showFilters = false;
     let skyZoom = 1;
     let dash = null;
+    let bootError = "";
+    let bootStarted = 0;
+    let bootTimer = null;
+    let revealAt = 0;
     let jobs = null;
     let star = null;
     let extraHits = [];
@@ -683,12 +706,72 @@
         loadDashboard().catch(() => {});
       }
     }
+    function bootStage(pct) {
+      if (pct >= 100) return "Field ready";
+      if (pct < 28) return "Reading the discovery ledger";
+      if (pct < 58) return "Placing stars on the field";
+      if (pct < 82) return "Opening top discoveries";
+      return "Almost ready";
+    }
+    function bootPercent() {
+      const elapsed = Date.now() - bootStarted;
+      return Math.min(92, 92 * (1 - Math.exp(-elapsed / 7000)));
+    }
+    function bootMarkup(pct) {
+      const width = Math.max(4, Math.min(100, pct));
+      const note = bootStage(width);
+      return `<section class="boot" role="status" aria-live="polite" aria-busy="true"><div class="boot-card"><div class="eyebrow"><span class="live-dot wait"></span>LOCAL RESEARCH</div><h1>Opening the sky</h1><p class="boot-stage" id="boot-stage">${esc(note)}</p><div class="boot-track" role="progressbar" aria-label="Overview loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(width)}"><i id="boot-fill" style="width:${width.toFixed(1)}%"></i></div><div class="boot-meta"><span>This computer</span><strong id="boot-pct">${Math.round(width)}%</strong></div></div></section>`;
+    }
+    function paintBoot(pct, note) {
+      const fill = $("boot-fill");
+      const stage = $("boot-stage");
+      const num = $("boot-pct");
+      const track = document.querySelector(".boot-track");
+      const width = Math.max(0, Math.min(100, pct));
+      const label = note || bootStage(width);
+      if (fill) fill.style.width = `${width.toFixed(1)}%`;
+      if (stage) stage.textContent = label;
+      if (num) num.textContent = `${Math.round(width)}%`;
+      if (track) track.setAttribute("aria-valuenow", String(Math.round(width)));
+      return !!fill;
+    }
+    function watchBoot() {
+      clearTimeout(bootTimer);
+      if (dash || bootError) return;
+      if (!$("boot-fill")) $("content").innerHTML = bootMarkup(bootPercent());
+      paintBoot(bootPercent());
+      bootTimer = setTimeout(watchBoot, 200);
+    }
+    function finishBoot() {
+      clearTimeout(bootTimer);
+      if ($("boot-fill")) {
+        revealAt = Date.now() + 280;
+        paintBoot(100, "Field ready");
+        setTimeout(render, 280);
+        return;
+      }
+      revealAt = 0;
+      render();
+    }
     function watchScan() {
       clearTimeout(scanAnim);
       const live = jobStatus() === "running" || jobStatus() === "paused";
       if (scanOpen && live) scanAnim = setTimeout(() => render(), 1000);
     }
     function render() {
+      if (!dash) {
+        document.querySelectorAll("[data-tab]").forEach((node) => {
+          node.classList.toggle("active", node.dataset.tab === activeTab);
+        });
+        if (bootError) {
+          $("content").innerHTML = `<section class="boot" role="alert"><div class="boot-card"><div class="eyebrow"><span class="live-dot wait"></span>LOCAL RESEARCH</div><h1>The overview did not open</h1><p class="boot-stage">${esc(bootError)}</p></div></section>`;
+          return;
+        }
+        watchBoot();
+        return;
+      }
+      if (revealAt && Date.now() < revealAt && $("boot-fill")) return;
+      revealAt = 0;
       const statusNow = jobStatus();
       const liveNow = statusNow === "running" || statusNow === "paused";
       const clock = scanOpen && liveNow ? Math.floor(Date.now() / 1000) : 0;
@@ -997,7 +1080,7 @@
     }
     async function loadDashboard() {
       dash = await json(`/api/dashboard?preset=${encodeURIComponent(preset)}`);
-      render();
+      finishBoot();
     }
     async function loadJobs() {
       const data = await json("/api/jobs");
@@ -1157,7 +1240,9 @@
       activeTab = "Candidates";
       render();
     });
-    loadDashboard().catch((err) => { $("content").innerHTML = `<p class="empty-state">${esc(err.message)}</p>`; });
+    bootStarted = Date.now();
+    watchBoot();
+    loadDashboard().catch((err) => { bootError = err.message; clearTimeout(bootTimer); render(); });
     loadSources().catch(() => {});
     loadJobs().catch((err) => { jobError = err.message; });
   </script>
