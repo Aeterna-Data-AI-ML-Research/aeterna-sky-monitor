@@ -172,6 +172,11 @@
     .run-status { border-radius: 20px; padding: 3px 7px; font-size: 8px; white-space: nowrap; }
     .run-status.done { color: #91d7b5; background: #1d342c; }
     .run-status.needs-review { color: #f0c17f; background: #382f24; }
+    .source-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 15px; align-items: start; }
+    .source-scroll { max-height: calc(100vh - 280px); overflow: auto; padding-right: 4px; }
+    .source-detail { position: sticky; top: 82px; padding: 16px 17px 14px; }
+    .source-detail .candidate-label { display: block; margin-top: 16px; }
+    .source-row.selected { border-color: #8bbcff; background: #1b2c43; }
     .source-menu { list-style: none; display: grid; gap: 8px; margin: 14px 0 0; padding: 0; }
     .source-menu li, .source-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; width: 100%; padding: 10px 12px; border: 1px solid #26374d; border-radius: 8px; background: #121e2e; text-align: left; cursor: pointer; }
     .source-row small { margin-left: auto; }
@@ -252,7 +257,8 @@
     @keyframes pulse { 50% { box-shadow: 0 0 0 8px #80d3ae0d; } }
     @media (max-width: 1050px) {
       .sidebar { width: 215px; flex-basis: 215px; max-width: 215px; }
-      .discovery-layout, .lower-grid { grid-template-columns: 1fr; }
+      .discovery-layout, .lower-grid, .source-split { grid-template-columns: 1fr; }
+      .source-detail { position: static; }
     }
     @media (max-width: 820px) {
       .sidebar { display: none; }
@@ -677,16 +683,13 @@
         </section>`;
       }
       const items = rows.length
-        ? rows.map((row) => `<button class="source-row" type="button" data-source="${esc(sourceKeyOf(row))}"><span>${esc(row.label)}</span><small>${esc(row.detail)}</small></button>`).join("")
+        ? rows.map((row) => `<button class="source-row${sourceKeyOf(row) === sourceKey ? " selected" : ""}" type="button" data-source="${esc(sourceKeyOf(row))}"><span>${esc(row.label)}</span><small>${esc(row.detail)}</small></button>`).join("")
         : `<p class="empty-state">No Roman files yet. Dataset M 1018 F146 and Dataset Q 1006 F146.</p>`;
       const selected = rows.find((row) => sourceKeyOf(row) === sourceKey) || null;
       const detail = sourceMap && sourceMap.program ? sourceMap : null;
-      const visual = selected ? `<section class="discovery-layout">
-          <article class="panel sky-panel">
+      const visual = selected ? `<aside class="panel source-detail">
             <div class="panel-heading"><div><h2>${esc(selected.detector)} files</h2><p>${esc(selected.detail)}</p></div></div>
             ${detail ? detectorMap(detail) : `<p class="empty-state">${sourceMap && sourceMap.error ? esc(sourceMap.error) : "Loading the map…"}</p>`}
-          </article>
-          <aside class="panel candidate-panel">
             <span class="candidate-label">DETECTOR</span>
             <div class="candidate-id">${esc(selected.detector)}</div>
             <div class="candidate-details">
@@ -698,19 +701,18 @@
               <div><span>Latest photo</span><strong>${esc(detail && detail.last_utc ? dayText(detail.last_utc) : "—")}</strong></div>
             </div>
             <p class="candidate-description">${detail && detail.mapped ? `${detail.mapped} files have a pointing in the local manifest${detail.points && detail.mapped > detail.points.length ? `. Showing ${detail.points.length}.` : "."}` : "Open a detector to see where its files sit."}</p>
-          </aside>
-        </section>` : "";
-      return `<section ${activeTab === "Sources" ? "" : "hidden"}>
+          </aside>` : `<aside class="panel source-detail"><span class="candidate-label">DETECTOR</span><p class="empty-state">Select a detector. Its files and map stay on this side.</p></aside>`;
+      return `<section class="source-split" ${activeTab === "Sources" ? "" : "hidden"}>
         <article class="panel wide-panel">
           <h2>Downloaded sources</h2>
-          <p class="page-subtitle">Click a detector to see its files. Check for new files is in the header.</p>
-          <div class="source-menu">${items}</div>
+          <p class="page-subtitle">Click a detector. The list scrolls here, and the details stay on the right.</p>
           ${note ? `<p class="source-note">${esc(note)}</p>` : ""}
           <div class="source-meter" ${phase === "downloading" && total ? "" : "hidden"}><i style="width:${width}%"></i></div>
           <div class="source-actions">
             <button class="primary-button" type="button" data-action="select-sources" ${!busy && archive && archive.new_files > 0 ? "" : "hidden"}>Select files to download</button>
             <button class="secondary-button" type="button" data-action="stop-sources" ${busy ? "" : "hidden"}>Stop</button>
           </div>
+          <div class="source-menu source-scroll">${items}</div>
         </article>
         ${visual}
       </section>`;
