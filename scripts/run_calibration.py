@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the v2026.4 pre-January 2027 DS calibration suite offline."""
+"""Run the v2026.4 true E2E January 2027 DS calibration suite offline."""
 import os
 import sys
 from pathlib import Path

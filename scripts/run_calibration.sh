@@ -10,7 +10,7 @@ limits=(--rm --pull=never --init --read-only --network none --cpus 1.5 --memory 
         -e ROMAN_NETWORK_DISABLED=1 -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1
         -e NUMEXPR_NUM_THREADS=1 -e PYTHONHASHSEED=20261220 -e PYTHONPATH=/work/src:/work
         -e ROMAN_VALIDATOR_DIGEST="$validator" --entrypoint sh)
-mkdir -p tmp/roman-calibration outputs/calibration/v2026.4-pre-jan2027
+mkdir -p tmp/roman-calibration outputs/calibration/v2026.4-true-e2e
 sources=(src/{progress,roman_block_null,roman_verification,roman_lmc_v2026_4_regrade,roman_lmc_receipts,roman_calibration}.py
          docs/protocols/gate_schema.json scripts/run_calibration.py
          tests/calibration tests/test_roman_verification.py)
@@ -30,7 +30,8 @@ dependencies() {
     docs/research/roman-lmc-classes/time-domain-20261215T074300Z/wfi09-holdout-5440/gate_receipt.json \
     outputs/roman-lmc-class-search/20261213T165233Z/canonical.npz \
     outputs/roman-lmc-discovery/candidate_light_curves \
-    outputs/roman-lmc-discovery/candidate_native_stamps; } |
+    outputs/roman-lmc-discovery/candidate_native_stamps \
+    outputs/roman-lmc-discovery/candidate_vetting.json; } |
     docker run -i "${limits[@]}" \
       --mount "type=bind,src=$PWD/outputs/calibration,dst=/work/outputs/calibration" \
       --mount "type=bind,src=$PWD/tmp/roman-calibration,dst=/work/tmp/roman-calibration" \
@@ -40,4 +41,15 @@ dependencies() {
         mkdir -p src docs/protocols scripts tests/calibration
         mv gate_schema.json docs/protocols/ 2>/dev/null || true
         python scripts/run_calibration.py "$@"
+        status=$?
+        if [ -d /work/v2026.4-true-e2e-staging ]; then
+          mkdir -p /work/tmp/roman-calibration
+          tar --format=ustar -C /work/v2026.4-true-e2e-staging -cf /work/v2026.4-true-e2e.tar . || true
+          cp /work/v2026.4-true-e2e.tar /work/tmp/roman-calibration/v2026.4-true-e2e.tar 2>/dev/null || true
+        fi
+        exit $status
       ' sh "$@"
+if [ -s tmp/roman-calibration/v2026.4-true-e2e.tar ]; then
+  mkdir -p outputs/calibration/v2026.4-true-e2e
+  tar -xf tmp/roman-calibration/v2026.4-true-e2e.tar -C outputs/calibration/v2026.4-true-e2e
+fi
