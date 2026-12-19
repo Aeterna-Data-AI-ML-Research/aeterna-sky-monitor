@@ -4,7 +4,7 @@ const view = $('#viewport');
 const layer = $('#markers');
 const editor = $('#editor');
 const key = 'aeterna.campaign1.marks.v1';
-const BADGES = {'WFI09-2986': ' · Tier 2'};
+const BADGES = {'WFI09-2986': ' · Tier 2 Verified Discovery'};
 let fields, field, selected, draft, atlas;
 let pins = [];
 let width = 0, height = 0, minZoom = 1, maxZoom = 1;

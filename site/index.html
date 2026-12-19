@@ -82,12 +82,12 @@
       <li><h3>Confirm</h3><p>Preregistered Tier 1–4 verification, sealed in a receipt.</p></li>
     </ol>
     <dl class="tier-guide">
-      <div><dt>Tier 1 · Confirmed</dt><dd>Multi-epoch. Core stages PASS.</dd></div>
-      <div><dt>Tier 2 · Verified</dt><dd>Single-epoch discovery. Open class does not downgrade.</dd></div>
-      <div><dt>Tier 3 · Exploratory</dt><dd>Evidence is still incomplete.</dd></div>
+      <div><dt>Tier 1 · Confirmed</dt><dd>Multi-epoch or multi-season recovery on a frozen ephemeris. All core stages PASS.</dd></div>
+      <div><dt>Tier 2 · Verified Discovery</dt><dd>Proven uncataloged single-epoch discovery. Zero WARN/FAIL; Stage 6 PASS; publishable as SINGLE_EPOCH_VERIFIED.</dd></div>
+      <div><dt>Tier 3 · Exploratory</dt><dd>Executed checks with unresolved scientific issues.</dd></div>
       <div><dt>Tier 4 · Rejected</dt><dd>A required test ruled out promotion.</dd></div>
     </dl>
-    <p class="tier-note">Astrophysical classification is orthogonal to discovery tier. Unverified stars stay parked in SQLite and are not listed in the public catalog.</p>
+    <p class="tier-note">Classification (Classified vs Open) is independent of discovery tier and never downgrades it. Unverified stars stay parked in SQLite and are not listed in the public catalog.</p>
   </section>
   <section id="discoveries" aria-labelledby="campaign-name discoveries-title">
     <p class="campaign-label" id="campaign-name"><strong>Campaign 1</strong> Roman Space Telescope · Large Magellanic Cloud <span>Commissioning · Dataset M, PID 1018</span></p>
@@ -103,9 +103,9 @@
         </a>
         <div class="discovery-card-copy">
           <h3>WFI09-2986</h3>
-          <p class="discovery-tier verified"><a href="discoveries/wfi09-2986/#files" aria-label="Tier 2 verified discovery. v2026.4 receipt for run 20261219T131127Z-v20264-regrade-WFI09-2986">Tier 2 · Verified Discovery</a></p>
+          <p class="discovery-tier verified"><a href="discoveries/wfi09-2986/#files" aria-label="Tier 2 verified discovery, SINGLE_EPOCH_VERIFIED. v2026.4 receipt for run 20261219T130355Z-sprint16">Tier 2 · Verified Discovery</a></p>
           <p class="discovery-measurement">4.20&nbsp;<span>h</span></p>
-          <p class="discovery-summary">Uncataloged F062 = 22.49 mag variable (0/25 catalog matches within 5″; nearest source 1.74″). Sealed period 4.19984 h (possible 8.40 h binary). Class: Open. Multi-detector 6/6 Sprint 15 dates. TIER_2_VERIFIED · v2026.4.</p>
+          <p class="discovery-summary">Uncataloged ~22.5-mag variable (0/25 within 5″). 0 WARN / 0 FAIL across 7 gates. Dual-detector loc PASS: WFI09 0.022 px, WFI08 0.051 px, tie 0.074 px. 100% hygiene. 6/6 off-epoch Oct–Dec 2026. Class: Open (Binary / Pulsator). 4.19984 h (possible 8.40 h binary). SINGLE_EPOCH_VERIFIED · v2026.4.</p>
           <a class="discovery-report" href="discoveries/wfi09-2986/" aria-label="Read the article for WFI09-2986">Read article <span aria-hidden="true">→</span></a>
         </div>
       </article>
