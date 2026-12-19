@@ -199,7 +199,7 @@ async function createAtlas() {
       button.style.left = sx+'px';
       button.style.top = sy+'px';
       // The closest pair need opposite label directions on narrow views.
-      const side = {'WFI09-212287':true,'WFI09-180283':false}[p.id];
+      const side = {'WFI09-212287':true,'WFI09-180283':false,'WFI09-2986':true}[p.id];
       button.classList.toggle('left',sx<125 ? false : sx>w-125 ? true : side ?? sx>w/2);
     }
     const name = [...visible][0];

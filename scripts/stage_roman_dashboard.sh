@@ -53,6 +53,12 @@ for asset in "$@" docs/discoveries/variable-stars/files/fig1_lmc_sky_and_detecto
   docs/discoveries/variable-stars/wfi09-180283/files/SHA256SUMS \
   docs/discoveries/variable-stars/wfi09-180283/files/cadence_comparison.json \
   docs/discoveries/variable-stars/wfi09-180283/files/wing_leakage_limits.csv \
+  docs/discoveries/variable-stars/wfi09-2986/files/gate_receipt.json \
+  docs/discoveries/variable-stars/wfi09-2986/files/SHA256SUMS \
+  docs/discoveries/variable-stars/wfi09-2986/files/sprint9_diagnostics.svg \
+  docs/discoveries/variable-stars/wfi09-2986/files/sprint11_minimum.svg \
+  docs/discoveries/variable-stars/wfi09-2986/files/sprint12_alternation.svg \
+  docs/discoveries/variable-stars/wfi09-2986/files/phased_images.png \
   docs/discoveries/variable-stars/*/files/illustration.jpg \
   docs/discoveries/variable-stars/*/files/illustration.gif; do
   test -f "$asset"

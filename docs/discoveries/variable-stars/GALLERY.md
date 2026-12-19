@@ -57,6 +57,10 @@ The finder marks source 820, neighbor 806, and the long-period variable OGLE-LMC
 
 The [article finder](../../../site/images/wfi01-820-finder.png) shows a 96 × 54 native-pixel crop of the same calibrated WFI01/F146 product, `r0101802001001001081_0001_wfi01_f146_cal.asdf`. It uses a power-law stretch with exponent 0.4, masks nonzero `DQ`, and enlarges the native grid with nearest-neighbor interpolation. The clickable marker uses the product WCS at RA 80.3740844430°, Dec −69.5322668474°. The PNG metadata records the parent cutout checksum and marker position.
 
+## WFI09-2986
+
+The article uses sealed Sprint 11–13 figures rather than an artist’s illustration: the [522-visit light curve](wfi09-2986/files/sprint12_alternation.svg), the [Sprint 11 missing-minimum test](wfi09-2986/files/sprint11_minimum.svg), the [Sprint 9 diagnostics](wfi09-2986/files/sprint9_diagnostics.svg), and the [combined phased native-pixel stamps](wfi09-2986/files/phased_images.png). The finder is a 960 × 540 crop of the published WFI09/F146 sky-map image at ICRS 80.1995265539°, −69.1455055942°. [Discovery record](wfi09-2986/README.md) · [Manuscript](wfi09-2986/MANUSCRIPT.md) · [Sealed receipt](wfi09-2986/files/gate_receipt.json)
+
 ## Artist’s illustrations
 
 The homepage discovery cards show the supplied still illustrations. The articles present the closer views and play the animations on request.

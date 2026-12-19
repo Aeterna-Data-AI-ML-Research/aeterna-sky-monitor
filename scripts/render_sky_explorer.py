@@ -69,6 +69,8 @@ def main():
                for k, v in meta["sources"].items()}
     coords = verified(DOCS/"wfi09-180283/files", "gate_receipt.json")["icrs_coords"]
     targets["WFI09-180283"] = [coords["ra_deg"], coords["dec_deg"]]
+    coords_2986 = verified(DOCS/"wfi09-2986/files", "gate_receipt.json")["icrs_coords"]
+    targets["WFI09-2986"] = [coords_2986["ra_deg"], coords_2986["dec_deg"]]
     obj = meta["overview_source_820"]
     source = ARCHIVE/"cutouts"/obj["product"]
     digest, = [line.split()[0] for line in (ARCHIVE/"SHA256SUMS").read_text().splitlines()

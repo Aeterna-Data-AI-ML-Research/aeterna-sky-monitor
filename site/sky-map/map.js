@@ -103,10 +103,10 @@ function resize(reset = false) {
   maxZoom = field === 'WFI09' ? 10 : 28;
   zoom.scaleExtent([minZoom,maxZoom]).translateExtent([[0,0],[f.width,f.height]]);
   if (reset || !previous || !Number.isFinite(ratio)) {
-    // Frame all four WFI09 sources, leaving room for labels above and below.
-    const k = field === 'WFI09' ? Math.min(height/3000, Math.max(width/f.width,height/3300))
+    // Frame the WFI09 candidates, leaving room for labels above and below.
+    const k = field === 'WFI09' ? Math.min(height/3600, Math.max(width/f.width,height/3800))
       : Math.max(minZoom, Math.min(Math.max(width,height)/f.width, minZoom*1.6));
-    centerAt(field === 'WFI09' ? 1160 : f.width/2, f.height/2, k);
+    centerAt(field === 'WFI09' ? 1800 : f.width/2, f.height/2, k);
   } else {
     centerAt(...previous, Math.max(minZoom, Math.min(maxZoom, ratio*minZoom)));
   }

@@ -34,8 +34,7 @@
     <div class="home-intro-copy">
       <p class="home-label">Open time-domain astronomy</p>
       <h1 id="home-title">Aeterna <span>Sky Monitor</span></h1>
-      <p class="home-deck">An open, reproducible framework for independent researchers to track changes in public space-telescope data, starting with the <strong>Roman Space Telescope</strong>.</p>
-      <p class="home-deck">Search for variable stars, eclipses, dimmings, brightenings and other changes over time. Verify each claim against a sealed receipt showing which tests passed, failed or remain open.</p>
+      <p class="home-deck">An open, reproducible framework for independent researchers to monitor public space-telescope fields for variable stars, eclipses, dimmings, brightenings, and other time-domain phenomena—starting with the <strong>Roman Space Telescope</strong>, backed by deterministic offline verification and sealed receipts.</p>
       <div class="home-actions">
         <a class="home-jump" href="#discoveries">Explore Campaign 1 <span aria-hidden="true">↓</span></a>
         <a class="dashboard-link" href="#dashboard">Research dashboard <span aria-hidden="true">↓</span></a>
@@ -67,7 +66,7 @@
         <h2 id="sky-map-title">Campaign 1 · Roman Space Telescope · Large Magellanic Cloud</h2>
         <form method="dialog"><button autofocus>Close <span aria-hidden="true">×</span></button></form>
       </header>
-      <img src="images/lmc-five-sources.png" alt="Sky map locating WFI01-820, WFI09-180283, WFI09-184508, WFI09-212287, and LMC-1272, alongside the full WFI09 detector image" width="4260" height="2370" loading="lazy">
+      <img src="images/lmc-five-sources.png" alt="Sky map locating Campaign 1 candidates on the WFI09 detector image of the Large Magellanic Cloud" width="4260" height="2370" loading="lazy">
       <a class="sky-map-dialog-download" href="images/lmc-five-sources.pdf">Open vector PDF <span aria-hidden="true">↗</span></a>
     </div>
   </dialog>
@@ -77,14 +76,13 @@
       <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/protocols/VERIFICATION_PROTOCOL.md">Verification protocol <span aria-hidden="true">↗</span></a>
     </header>
     <ol class="framework-steps">
-      <li><h3>Fetch</h3><p>Acquire native-pixel cutouts from public archives and verify their checksums.</p></li>
-      <li><h3>Scan</h3><p>Search offline for signals over time without catalog labels. Locate each signal on the pixels.</p></li>
-      <li><h3>Catalog</h3><p>Compare positions and periods against 25 catalogs to identify known variables.</p></li>
-      <li><h3>Confirm</h3><p>Run preregistered checks, assign Tier 1–4 and seal the results in a receipt.</p></li>
+      <li><h3>Fetch</h3><p>Native cutouts from public archives, checksum-verified before photometry.</p></li>
+      <li><h3>Scan</h3><p>Blind offline timing and pixel localization, without catalog labels.</p></li>
+      <li><h3>Catalog</h3><p>25-catalog novelty check of position and period within 5″.</p></li>
+      <li><h3>Confirm</h3><p>Preregistered Tier 1–4 verification, sealed in a receipt.</p></li>
     </ol>
     <dl class="tier-guide">
       <div><dt>Tier 1 · Confirmed</dt><dd>Variability passes the core tests.</dd></div>
-      <div><dt>Tier 2 · Priority hold</dt><dd>One or two checks remain open.</dd></div>
       <div><dt>Tier 3 · Exploratory</dt><dd>Evidence is still incomplete.</dd></div>
       <div><dt>Tier 4 · Rejected</dt><dd>A required test ruled out promotion.</dd></div>
     </dl>
@@ -95,8 +93,20 @@
       <h2 id="discoveries-title">Variable-star candidates</h2>
       <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/discoveries/variable-stars/GALLERY.md">Figures and data <span aria-hidden="true">↗</span></a>
     </header>
-    <p class="campaign-intro">Explore five variable-star candidates in the commissioning field. Each article links the observations to the evidence behind its current assessment.</p>
+    <p class="campaign-intro">Explore six variable-star candidates in the commissioning field. Each article links the observations to the evidence behind its current assessment.</p>
     <div class="discovery-grid">
+      <article class="discovery-card">
+        <a class="discovery-thumbnail-link" href="discoveries/wfi09-2986/" aria-label="Open discovery article for WFI09-2986">
+          <img class="discovery-thumbnail" src="images/wfi09-2986-finder.jpg" alt="Calibrated Roman F146 crop centered on WFI09-2986" width="800" height="600" loading="lazy">
+        </a>
+        <div class="discovery-card-copy">
+          <h3>WFI09-2986</h3>
+          <p class="discovery-tier"><a href="discoveries/wfi09-2986/#files" aria-label="Tier 3 exploratory. Verification receipt for run 20261219T092152Z-2986-regrade">Tier 3 · Exploratory</a></p>
+          <p class="discovery-measurement">4.20 / 8.40&nbsp;<span>h</span></p>
+          <p class="discovery-summary">Uncataloged ~22.5-mag variable (0/25 catalog matches within 5″; nearest source 1.74″) showing ~23–25% dips across 522 WFI09 visits, localized to 0.022 px with 0 neighbor flags. Eight-band photometry disfavors standard LMC pulsators, leaving an 8.4 h equal-depth contact binary open pending future Roman epochs.</p>
+          <a class="discovery-report" href="discoveries/wfi09-2986/" aria-label="Read the article for WFI09-2986">Read article <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
       <article class="discovery-card">
         <a class="discovery-thumbnail-link" href="discoveries/wfi01-820/" aria-label="Open discovery article for WFI01-820">
           <img class="discovery-thumbnail" src="images/wfi01-820-illustration.jpg" alt="Artist’s illustration of WFI01-820" width="2720" height="1530" loading="lazy">
@@ -153,11 +163,31 @@
           <h3>WFI09-180283</h3>
           <p class="discovery-tier"><a href="discoveries/wfi09-180283/#files" aria-label="Tier 3 exploratory. Verification receipt for WFI09-180283">Tier 3 · Exploratory</a></p>
           <p class="discovery-measurement">≈1.68 <span>h</span></p>
-          <p class="discovery-summary">WFI08 and WFI09 both detected the signal. WFI09 localized it 0.033 px from the target. There were 0/25 known variable matches. Ramp jumps in preceding WFI08 exposures keep it at Tier 3.</p>
+          <p class="discovery-summary">Two-detector detection (WFI08 and WFI09), 0.033 px localization on WFI09, 0/25 catalog matches, held at Tier 3 by WFI08 ramp-jump/predecessor checks.</p>
           <a class="discovery-report" href="discoveries/wfi09-180283/" aria-label="Read the article for WFI09-180283">Read article <span aria-hidden="true">→</span></a>
         </div>
       </article>
     </div>
+  </section>
+  <section id="research-notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Research notes &amp; preregistered audits</h2>
+    <ul class="note-list">
+      <li><a href="notes/wfi09-156699/">
+        <span class="note-status">Exploratory lead</span>
+        <strong>WFI09-156699 dimmed by ≈3%</strong>
+        <span>Localized ~3% fade near 19:35 UTC (30 Nov). Incomplete recovery before coverage ended. Zero variable catalog matches.</span>
+      </a></li>
+      <li><a href="notes/nonperiodic/">
+        <span class="note-status">Null result</span>
+        <strong>Non-periodic brightening &amp; flux-state search</strong>
+        <span>Clean null result across 2,544 eligible stars, with OGLE-LMC-RRLYR-12010 recovered and localized as a real-sky control.</span>
+      </a></li>
+      <li><a href="notes/b1-81101/">
+        <span class="note-status rejected">Tier 4 · Rejected</span>
+        <strong>B1-81101 preregistered audit</strong>
+        <span>Rejected at Stage 1 hygiene after comparison star 2 showed shared periodic power at 3.794 h (p = 1.26 × 10⁻¹³).</span>
+      </a></li>
+    </ul>
   </section>
   <section id="dashboard" aria-labelledby="dashboard-title" tabindex="-1">
     <header class="dashboard-heading">
@@ -172,26 +202,6 @@
       <a href="#research-notes">Research notes</a>
     </nav>
     <div class="rl">
-  <section id="research-notes" data-view="research-notes" aria-labelledby="notes-title" hidden>
-    <h3 id="notes-title">Research notes &amp; preregistered audits</h3>
-    <ul class="note-list">
-      <li><a href="notes/wfi09-156699/">
-        <span class="note-status">Exploratory lead</span>
-        <strong>WFI09-156699 dimmed by ≈3%</strong>
-        <span>Two image fits localized the fade near 19:35 UTC on 30 November. Coverage ended before full recovery. No cataloged variable matched.</span>
-      </a></li>
-      <li><a href="notes/nonperiodic/">
-        <span class="note-status">Null result</span>
-        <strong>Non-periodic brightening &amp; flux-state search</strong>
-        <span>No new events survived review among 2,544 eligible stars. The search localized one rise to a known RRab star, OGLE-LMC-RRLYR-12010.</span>
-      </a></li>
-      <li><a href="notes/b1-81101/">
-        <span class="note-status rejected">Tier 4 · Rejected</span>
-        <strong>B1-81101 preregistered audit</strong>
-        <span>Stage 1 caught a false lead. Comparison star 2 shared the 3.794 h signal (p = 1.26 × 10⁻¹³), so the preregistered hygiene check rejected the claim.</span>
-      </a></li>
-    </ul>
-  </section>
   <section id="overview" data-view="overview" aria-label="Observation overview">
     <dl class="metrics" aria-label="33-visit baseline sample">
       <div><dt>Measured sources</dt><dd data-draw="measured-count">—</dd></div>

@@ -19,6 +19,7 @@ ARTICLES = {
     "wfi09-212287": ("WFI09-212287", "card_WFI09_212287.png"),
     "lmc-1272": ("LMC-1272", "card_LMC_1272.png"),
     "wfi09-180283": ("WFI09-180283", "map.svg"),
+    "wfi09-2986": ("WFI09-2986", "sprint12_alternation.svg"),
 }
 ILLUSTRATIONS = {
     "wfi01-820": "Blue-white star with luminous arcs around it",
@@ -30,6 +31,7 @@ FINDER_CENTERS = {
     "wfi09-184508": ("51.32033%", "48.38291%"),
     "wfi09-212287": ("51.78886%", "45.21807%"),
     "lmc-1272": ("50.11853%", "50.16024%"),
+    "wfi09-2986": ("49.97236%", "49.90840%"),
 }
 
 
@@ -70,6 +72,11 @@ def render_markdown(markdown, source, embedded_reports, section_id=None):
                         child.attrSet("data-github", href.removeprefix("github:"))
                         href = GITHUB_ORG
                     child.attrSet("href", href)
+                elif child.type == "image":
+                    href = report_url(child.attrGet("src"), source, embedded_reports)
+                    if href.startswith("github:"):
+                        raise ValueError(f"embedded image is outside article files: {href}")
+                    child.attrSet("src", href)
         elif token.type == "th_open":
             token.attrSet("scope", "col")
 
@@ -91,6 +98,26 @@ def render_article_media(slug, name, source, reports):
         <figure class="article-media-figure">
           <img src="../../images/wfi09-180283-illustration.jpg" width="1672" height="941" alt="Illustration of a silvery blue star with a luminous rim">
           <figcaption>AI illustration · Stellar color and appearance are uncertain</figcaption>
+        </figure>
+      </div>"""
+    if slug == "wfi09-2986":
+        finder = report_url("files/finder.png", source, reports)
+        phased = report_url("files/phased_images.png", source, reports)
+        x, y = FINDER_CENTERS[slug]
+        return f"""<div class="article-media article-media-pair" id="closer-look">
+        <figure class="article-media-figure" id="wfi09-2986-finder">
+          <div class="source-finder">
+            <img src="{finder}" width="960" height="540" alt="Calibrated Roman F146 crop with WFI09-2986 at the center">
+            <a class="source-finder-link" href="#discovery-card" aria-label="See the WFI09-2986 light curve" style="--finder-x: {x}; --finder-y: {y}">
+              <span class="source-finder-ring" aria-hidden="true"></span>
+              <span class="source-finder-tag">WFI09-2986 <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+          <figcaption><span>Roman WFI09 / F146 · Native pixels</span><a href="../../sky-map/">Sky map ↗</a></figcaption>
+        </figure>
+        <figure class="article-media-figure">
+          <a href="{phased}"><img src="{phased}" width="2224" height="616" alt="Phased native-pixel stamps of WFI09-2986 at the static, 4.2 h, 8.4 h and 2.1 h components"></a>
+          <figcaption>Combined 522-visit phased pixels · Sprint 13</figcaption>
         </figure>
       </div>"""
     marker_style = ""
@@ -145,6 +172,9 @@ def render_article(markdown, slug, name, card):
     if slug == "wfi09-180283":
         alt = "Phased difference images of WFI09-180283 and period weights under different pixel masks"
         width, height = 1040, 826
+    if slug == "wfi09-2986":
+        alt = "WFI09-2986 F146 light curve and alternating-minima test on 522 visits"
+        width, height = 980, 730
     if slug == "wfi01-820":
         alt = "Calibrated Roman F146 finder image and phase-folded 1.59-hour light curve for WFI01-820"
         width, height = 1440, 1600
