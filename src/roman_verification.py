@@ -19,11 +19,16 @@ STAGES = ("stage_0_provenance", "stage_1_hygiene", "stage_2_persistence",
           "stage_3_localization", "stage_4_timing_gp", "stage_5_multiband_physics",
           "stage_6_catalog_novelty")
 KILL = {1, 2, 3, 6}
-POLICY_REVISION = "2026.2.3"
-REVISED_POLICIES = {"2026.2.1", "2026.2.2", POLICY_REVISION}
-CURRENT_POLICIES = {"2026.2.2", POLICY_REVISION}
+POLICY_REVISION = "2026.4"
+HISTORICAL_POLICIES = {"2026.2.1", "2026.2.2", "2026.2.3"}
+REVISED_POLICIES = HISTORICAL_POLICIES | {POLICY_REVISION}
+CURRENT_POLICIES = {"2026.2.2", "2026.2.3", POLICY_REVISION}
 MIN_MORPHOLOGY_CONTROLS = 25
 CORE_GATES = tuple(k for i, k in enumerate(STAGES) if i != 5)
+CORE_STAGES = STAGES[1:5]
+PASSING = {"PASS", "PASS_SINGLE_EPOCH"}
+WEAK_CORE = {"SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
+LEAKAGE_BUDGET = {POLICY_REVISION: 0.05}
 
 
 def require(ok, message):
@@ -99,7 +104,7 @@ def mark(stage, status, reason):
     stage["reason"] = " ".join(filter(None, [stage.get("reason"), reason]))
 
 
-def localize(stage, revised=False):
+def localize(stage, revised=False, v4=False):
     rows = stage["per_detector_dia"]
     detectors = {r["detector"] for r in rows}
     require(len(rows) == len(detectors), "Duplicate DIA detector")
@@ -111,7 +116,7 @@ def localize(stage, revised=False):
                  for n in r["neighbor_projections"]}
         require(known <= {n["neighbor_id"] for n in tie["neighbor_projections"]},
                 "Direct tie lacks a known bright neighbor")
-    elif len(rows) > 1:
+    elif len(rows) > 1 and not v4:
         mark(stage, "WARN", "Missing direct variable-centroid tie.")
     secondary = stage.get("additional_mode_dia", [])
     require(all(r["detector"] in detectors for r in secondary), "Unknown detector for additional mode")
@@ -205,7 +210,7 @@ def clean_history_stable(row):
             and alias_shift <= .02 + 1e-12)
 
 
-def predecessor_gate(stage, current=False):
+def predecessor_gate(stage, current=False, v4=False):
     history = stage.get("persistence_history")
     if not history:
         mark(stage, "WARN", "Missing predecessor coverage and clean-history sensitivity.")
@@ -217,12 +222,23 @@ def predecessor_gate(stage, current=False):
     require(len({r["cohort"] for r in checks}) == len(checks), "Duplicate clean-history cohort")
     tests = [r["block_test"] for r in checks]
     audit_block_tests(dict(status="WARN", block_null_tests=tests), 16384 if current else 8192)
-    history["clean_history_passed"] = bool(checks) and all(
-        r["block_test"]["outcome"] == "PASS" and r["full_amplitude_pp"] > 0
-        and (clean_history_stable(r) if current else r["clean_amplitude_pp"] >= .90 * r["full_amplitude_pp"])
-        for r in checks)
+    if v4:
+        history["clean_history_passed"] = bool(checks) and all(
+            r["block_test"]["outcome"] == "PASS" and r["full_amplitude_pp"] > 0
+            and abs(r["clean_amplitude_pp"] - r["full_amplitude_pp"]) <= 2.0 + 1e-12
+            for r in checks)
+    else:
+        history["clean_history_passed"] = bool(checks) and all(
+            r["block_test"]["outcome"] == "PASS" and r["full_amplitude_pp"] > 0
+            and (clean_history_stable(r) if current else r["clean_amplitude_pp"] >= .90 * r["full_amplitude_pp"])
+            for r in checks)
     if history["current_saturation_hits"] or history["current_persistence_hits"]:
         mark(stage, "FAIL", "Current target saturation or persistence.")
+    elif v4:
+        if (history["prior_saturation_hits"] or history["prior_persistence_hits"]
+                or not history["clean_history_passed"] or not expected
+                or 10 * verified < 9 * expected):
+            mark(stage, "WARN", "Predecessor coverage, prior saturation or clean-history retention needs review.")
     elif (20 * verified < 19 * expected or not expected
           or history["prior_saturation_hits"] or history["prior_persistence_hits"]
           or not history["clean_history_passed"]):
@@ -287,7 +303,7 @@ def morphology_gate(stage, required):
         mark(stage, "WARN", "Crowded-scene morphology does not support a stable point-source interpretation.")
 
 
-def neighbor_leakage_gate(stage, aliases, current=False):
+def neighbor_leakage_gate(stage, aliases, current=False, budget=0.10):
     if stage["status"] != "PASS" and not current:
         return
     constraints = stage.get("neighbor_constraints", [])
@@ -296,9 +312,9 @@ def neighbor_leakage_gate(stage, aliases, current=False):
     for row in constraints:
         coefficient, upper_limit = row["transfer_coeff"], row["neighbor_95pct_ul_pp"]
         row["actual_induced_leakage_pp"] = None if None in (coefficient, upper_limit) else coefficient * upper_limit
-    if stage["status"] != "PASS":
+    if stage["status"] not in {"PASS", "PASS_SINGLE_EPOCH", "WARN"}:
         return
-    neighbors = {n["neighbor_id"] for r in stage["per_detector_dia"] for n in r["neighbor_projections"]}
+    neighbors = {n["neighbor_id"] for r in stage.get("per_detector_dia", []) for n in r["neighbor_projections"]}
     required = set(stage.get("required_neighbor_ids", []))
     merges = stage.get("merged_neighbor_ids", {})
     require(set(merges.values()) <= required, "Invalid duplicate neighbor mapping")
@@ -309,7 +325,7 @@ def neighbor_leakage_gate(stage, aliases, current=False):
         mark(stage, "WARN", "Missing bright-neighbor limits for one or more retained aliases.")
     for r in constraints:
         leakage = r["actual_induced_leakage_pp"]
-        if leakage is None or target_amp is None or leakage >= .10 * target_amp:
+        if leakage is None or target_amp is None or leakage >= budget * target_amp:
             mark(stage, "WARN", f"{r['neighbor_id']} at {r['period_hr']:.6g} h has insufficient leakage clearance.")
 
 
@@ -338,12 +354,107 @@ def disclose_aliases(stage, current=False):
             mark(stage, "WARN", "No alias with reportable conditional weight.")
 
 
+def v4_localized(row):
+    return (not row["points_toward_bright_neighbor"]
+            and (row["p_2d"] > 0.01 or row["offset_px"] < 0.10))
+
+
+def apply_grade(stage, single, full):
+    if stage["status"] in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}:
+        return
+    stage["status"] = "PASS" if full else "PASS_SINGLE_EPOCH" if single else "WARN"
+    if stage["status"] == "WARN" and not stage.get("reason"):
+        stage["reason"] = "v2026.4 single-epoch or multi-epoch passing bar not met."
+
+
+def classification_fields(receipt):
+    stage = receipt[STAGES[5]]
+    classes = list(stage.get("viable_physical_classes") or [])
+    if stage["status"] not in PASSING:
+        return "UNCLASSIFIED", classes
+    if len(classes) == 1:
+        return "CLASSIFIED", classes
+    if len(classes) >= 2:
+        return "OPEN_DEGENERATE", classes
+    return "UNCLASSIFIED", classes
+
+
+def grade_v2026_4(receipt):
+    """Rewrite PASS / PASS_SINGLE_EPOCH / WARN from v2026.4 scientific bars."""
+    s0 = receipt[STAGES[0]]
+    if s0["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}:
+        mechanical = (s0.get("network_disabled") and s0.get("sqlite_integrity_ok")
+                      and s0.get("exposure_disjointness_verified")
+                      and s0.get("archived_files_verified")
+                      and s0.get("duplicate_exposures_count") == 0)
+        apply_grade(s0, mechanical, mechanical and s0.get("precommitted_freeze_verified") is True)
+
+    s1 = receipt[STAGES[1]]
+    history = s1.get("persistence_history")
+    hygiene = (s1["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
+               and s1.get("comparison_stars_shared_power_count") == 0
+               and not s1.get("window_function_alias_flagged")
+               and not s1.get("saturation_or_persistence_flagged")
+               and history
+               and history.get("coverage_fraction", 0) >= 0.90
+               and not history.get("prior_saturation_hits")
+               and not history.get("prior_persistence_hits")
+               and not history.get("current_saturation_hits")
+               and not history.get("current_persistence_hits")
+               and history.get("clean_history_passed"))
+    apply_grade(s1, hygiene, hygiene and history.get("coverage_fraction", 0) >= 0.95)
+
+    s2 = receipt[STAGES[2]]
+    tests = s2.get("block_null_tests") or []
+    repeat = (s2["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
+              and s2.get("holdout_exposures", 0) >= 1
+              and s2.get("split_window_passed")
+              and tests
+              and all(t["outcome"] == "PASS" and t["adjusted_p"] < 0.01
+                      and t["occupied_blocks"] >= 8 for t in tests)
+              and s2.get("reference_stars_passing", 0) == 0)
+    apply_grade(s2, repeat, repeat and s2.get("independent_epoch_or_detector") is True)
+
+    s3 = receipt[STAGES[3]]
+    rows = s3.get("per_detector_dia") or []
+    tie = s3.get("cross_detector_dia_to_dia")
+    amp = s3.get("target_semiamplitude_pp")
+    leaks = [r.get("actual_induced_leakage_pp") for r in s3.get("neighbor_constraints") or []]
+    required = s3.get("required_neighbor_ids") or []
+    leak_ok = (not required and not leaks) or (
+        amp is not None and amp > 0 and leaks and None not in leaks and max(leaks) < 0.05 * amp)
+    loc = (s3["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
+           and rows and all(v4_localized(r) for r in rows)
+           and s3.get("neighbors_favoring_waveform_count") == 0
+           and leak_ok)
+    apply_grade(s3, loc, loc and tie is not None and v4_localized(tie))
+
+    s4 = receipt[STAGES[4]]
+    aliases = s4.get("alias_hypotheses") or []
+    primary = max((r.get("primary_weight") or 0) for r in aliases) if aliases else 0
+    timing = (s4["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
+              and primary >= 0.95 - 1e-12
+              and "binary_2p_odd_even_diff_pp" in s4)
+    apply_grade(s4, timing, timing and s4.get("multi_epoch_phase_locked") is True)
+
+    s5 = receipt[STAGES[5]]
+    detections = [r for r in s5.get("filter_measurements") or [] if r.get("detected")]
+    artifact = s5.get("detector_only_chromatic_artifact") is True
+    consistency = s5.get("stellar_photometric_consistency")
+    if consistency is None:
+        consistency = len(detections) >= 2 and not artifact
+    photo = (s5["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
+             and consistency and not artifact)
+    apply_grade(s5, photo, photo and s5.get("joint_multidither_forced_astrometry") is True)
+
+
 def assess(i, stage, plan):
     """Derive mechanical gates from signed-off stage metrics, never upgrade a warning."""
-    require(stage["status"] in {"PASS", "WARN", "UNAVAILABLE", "FAIL", "UNDERPOWERED"},
+    require(stage["status"] in {"PASS", "PASS_SINGLE_EPOCH", "WARN", "UNAVAILABLE", "FAIL", "UNDERPOWERED"},
             "Unexpected stage status")
     current = plan.get("policy_revision") in CURRENT_POLICIES
-    if i == 2 and plan.get("schema_version") == "2026.2":
+    v4 = plan.get("policy_revision") == POLICY_REVISION
+    if i == 2 and plan.get("schema_version") in {"2026.2", "2026.4"}:
         audit_block_tests(stage, 16384 if current else 8192)
     require(i != 3 or stage["status"] != "FAIL",
             "Supply DIA measurements. Localization vetoes are computed, never supplied.")
@@ -380,11 +491,11 @@ def assess(i, stage, plan):
         if not scatter["improved_or_equal"]:
             mark(stage, "FAIL", "Selected detrending increases scatter.")
         if revised:
-            predecessor_gate(stage, current)
+            predecessor_gate(stage, current, v4)
     elif i == 2:
         require(stage["null_test_exceedances"] <= stage["null_test_draws"], "Invalid null counts")
         if (not stage["holdout_exposures"] or
-                (plan.get("schema_version") != "2026.2" and stage["null_test_draws"] < 8192)):
+                (plan.get("schema_version") not in {"2026.2", "2026.4"} and stage["null_test_draws"] < 8192)):
             mark(stage, "WARN", "Insufficient holdout or null draws.")
         if not stage["split_window_passed"]:
             mark(stage, "FAIL", "Split-window persistence failed.")
@@ -394,7 +505,7 @@ def assess(i, stage, plan):
             require(rms.get(choice) is not None and rms[choice] < rms["single_frequency"],
                     "Model extension failed the withheld-RMS test")
     elif i == 3:
-        localize(stage, revised)
+        localize(stage, revised, v4)
     elif i == 4 and not revised:
         for name in ("primary_weight", "strict_mask_weight"):
             weights = [r[name] for r in stage["alias_hypotheses"]]
@@ -412,16 +523,45 @@ def assess(i, stage, plan):
 
 
 def decide(receipt, plan):
-    blockers = [k for k in STAGES if receipt[k]["status"] != "PASS"]
-    revised = plan.get("policy_revision") in REVISED_POLICIES
     commit = plan.get("preregistration_commit_sha")
     lock = plan.get("preregistration_file_sha256")
+    if plan.get("policy_revision") == POLICY_REVISION:
+        statuses = {k: receipt[k]["status"] for k in STAGES}
+        cls, classes = classification_fields(receipt)
+        blockers = [k for k, status in statuses.items() if status not in PASSING]
+        if any(status == "FAIL" for status in statuses.values()):
+            tier, action = "TIER_4_REJECTED", "Archive the rejection and the specific cause."
+            ready, scope, blockers = False, None, [k for k, status in statuses.items() if status != "PASS"]
+        elif any(statuses[k] in WEAK_CORE for k in CORE_STAGES):
+            tier = "UNVERIFIED"
+            action = "Park in SQLite until core stages 1–4 have sufficient data."
+            ready, scope = False, None
+        elif all(status == "PASS" for status in statuses.values()):
+            tier = "TIER_1_CONFIRMED"
+            action = "Refer the multi-epoch confirmation for human review before external release."
+            ready, scope, blockers = True, "MULTI_EPOCH_CONFIRMED", []
+        elif (all(status != "FAIL" for status in statuses.values())
+              and statuses[STAGES[6]] == "PASS"
+              and all(statuses[k] in PASSING for k in STAGES[:6])):
+            tier = "TIER_2_VERIFIED"
+            action = "Refer the single-epoch verified discovery for human review before external release."
+            ready, scope, blockers = True, "SINGLE_EPOCH_VERIFIED", []
+        else:
+            tier, action = "TIER_3_EXPLORATORY", "Withhold promotion pending missing or unresolved checks."
+            ready, scope = False, None
+        return dict(tier=tier, publication_ready=ready, publication_scope=scope,
+                    classification_status=cls, viable_physical_classes=classes,
+                    blocking_gates=blockers, preregistration_commit_sha=commit,
+                    preregistration_file_sha256=lock, recommended_next_action=action)
+
+    blockers = [k for k in STAGES if receipt[k]["status"] != "PASS"]
+    revised = plan.get("policy_revision") in REVISED_POLICIES
     hard_fail = receipt[STAGES[0]]["status"] == "FAIL" or any(
         receipt[STAGES[i]]["status"] == "FAIL" for i in KILL)
     skipped = any(receipt[k]["status"] == "SKIPPED" for k in STAGES)
     if hard_fail:
         tier, action = "TIER_4_REJECTED", "Archive the rejection and the specific cause."
-    elif plan.get("policy_revision") == POLICY_REVISION and skipped:
+    elif plan.get("policy_revision") == "2026.2.3" and skipped:
         return dict(tier="UNVERIFIED", publication_ready=False, blocking_gates=blockers,
                     preregistration_commit_sha=commit, preregistration_file_sha256=lock,
                     recommended_next_action="Complete remaining protocol stages before assigning a verification tier.")
@@ -467,10 +607,16 @@ def read_inputs(root, log):
     plan = decode(checked("run.json").read_text())
     receipt = dict(schema_version=plan.get("schema_version", "2026.1"), candidate_id=plan["candidate_id"],
                    icrs_coords=plan["icrs_coords"])
+    # Historical sealed plans predate run IDs. Never retrofit a new identity onto them.
+    if "run_id" in plan:
+        receipt["run_id"] = plan["run_id"]
     revised = "policy_revision" in plan
     if revised:
-        require(plan["policy_revision"] in REVISED_POLICIES and receipt["schema_version"] == "2026.2",
-                "Unsupported verification policy revision")
+        require(plan["policy_revision"] in REVISED_POLICIES, "Unsupported verification policy revision")
+        if plan["policy_revision"] == POLICY_REVISION:
+            require(receipt["schema_version"] == "2026.4", "v2026.4 runs require schema_version 2026.4")
+        else:
+            require(receipt["schema_version"] == "2026.2", "Unsupported verification policy revision")
         receipt["policy_revision"] = plan["policy_revision"]
     if plan.get("policy_revision") in CURRENT_POLICIES:
         required = plan.get("requires_morphology", False)
@@ -517,15 +663,26 @@ def read_inputs(root, log):
     if revised and "evidence" in receipt[STAGES[3]]:
         loc = receipt[STAGES[3]]
         neighbor_leakage_gate(loc, receipt[STAGES[4]].get("alias_periods_to_report_hr"),
-                              plan.get("policy_revision") in CURRENT_POLICIES)
+                              plan.get("policy_revision") in CURRENT_POLICIES,
+                              LEAKAGE_BUDGET.get(plan.get("policy_revision"), 0.10))
         log(STAGES[3], "succeeded", outcome=loc["status"], evidence=loc["evidence"])
+    if plan.get("policy_revision") == POLICY_REVISION:
+        grade_v2026_4(receipt)
     receipt["stage_7_decision"] = decide(receipt, plan)
     return receipt
 
 
 def summary(receipt):
     decision = receipt["stage_7_decision"]
-    lines = [f"# {receipt['candidate_id']} · {decision['tier']}", "",
+    extra = []
+    if decision.get("classification_status"):
+        extra.append(f"Classification {decision['classification_status']}")
+        if decision.get("viable_physical_classes"):
+            extra.append(", ".join(decision["viable_physical_classes"]))
+    if decision.get("publication_scope"):
+        extra.append(decision["publication_scope"])
+    header = " · ".join(filter(None, [decision["tier"], *extra]))
+    lines = [f"# {receipt['candidate_id']} · {header}", "",
              decision["recommended_next_action"], "", "| Gate | Status | Finding |",
              "| --- | --- | --- |"]
     for k in STAGES:
@@ -591,7 +748,8 @@ def verify(root, out):
         save(receipt, json.dumps(final, sort_keys=True, indent=2, allow_nan=False) + "\n")
         data = decode(receipt.read_text())
         validator.validate(data)  # This must precede any summary rendering.
-        log("receipt_validated", "succeeded", sha256=digest(receipt), schema_sha256=digest(SCHEMA),
+        log("receipt_validated", "succeeded", candidate_id=data["candidate_id"],
+            verification_run_id=data.get("run_id"), sha256=digest(receipt), schema_sha256=digest(SCHEMA),
             plan_sha256=digest(root/"run.json"), source_manifest_sha256=digest(root/"SHA256SUMS"))
         report = out / "summary.md"
         save(report, summary(data))

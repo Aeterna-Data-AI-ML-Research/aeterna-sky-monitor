@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://aeterna-data-ai-ml-research.github.io/roman-lmc-variables/docs/protocols/gate_schema.json",
-  "title": "Roman Discovery Verification Gate Receipt (v2026.1 and v2026.2)",
+  "title": "Roman Discovery Verification Gate Receipt (v2026.1, v2026.2 and v2026.4)",
   "type": "object",
   "required": [
     "schema_version",
@@ -100,7 +100,7 @@
         }
       }
     },
-    "gate_status": {"type": "string", "enum": ["PASS", "WARN", "FAIL", "UNAVAILABLE", "SKIPPED", "UNDERPOWERED"]},
+    "gate_status": {"type": "string", "enum": ["PASS", "PASS_SINGLE_EPOCH", "WARN", "FAIL", "UNAVAILABLE", "SKIPPED", "UNDERPOWERED"]},
     "evidence_ref": {
       "type": "object",
       "required": ["artifact_path", "sha256", "sqlite_run_id"],
@@ -343,10 +343,11 @@
     }
   },
   "properties": {
-    "schema_version": {"enum": ["2026.1", "2026.2"]},
-    "policy_revision": {"enum": ["2026.2.1", "2026.2.2", "2026.2.3"]},
+    "schema_version": {"enum": ["2026.1", "2026.2", "2026.4"]},
+    "policy_revision": {"enum": ["2026.2.1", "2026.2.2", "2026.2.3", "2026.4"]},
     "requires_morphology": {"type": "boolean"},
     "candidate_id": {"type": "string", "minLength": 1},
+    "run_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"},
     "icrs_coords": {
       "type": "object",
       "required": ["ra_deg", "dec_deg", "epoch_year"],
@@ -372,12 +373,13 @@
         "archived_files_verified": {"type": "integer", "minimum": 0},
         "exposure_disjointness_verified": {"type": "boolean"},
         "duplicate_exposures_count": {"type": "integer", "minimum": 0},
+        "precommitted_freeze_verified": {"type": "boolean"},
         "evidence": {"$ref": "#/$defs/evidence_ref"},
         "reason": {"type": "string", "minLength": 1}
       },
       "allOf": [
         {
-          "if": {"properties": {"status": {"const": "PASS"}}},
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
           "then": {
             "properties": {
               "network_disabled": {"const": true},
@@ -389,7 +391,11 @@
           }
         },
         {
-          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {"properties": {"precommitted_freeze_verified": {"const": true}}}
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH", "WARN"]}}},
           "then": {
             "required": [
               "status",
@@ -445,7 +451,7 @@
       },
       "allOf": [
         {
-          "if": {"properties": {"status": {"const": "PASS"}}},
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
           "then": {
             "properties": {
               "saturation_or_persistence_flagged": {"const": false},
@@ -456,7 +462,7 @@
           }
         },
         {
-          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH", "WARN"]}}},
           "then": {
             "required": [
               "status",
@@ -537,21 +543,28 @@
         "selected_complexity_model": {"type": "string", "enum": ["single_frequency", "two_frequency", "time_varying_waveform"]},
         "evidence": {"$ref": "#/$defs/evidence_ref"},
         "cross_detector_amplitude_sigma_diff": {"type": ["number", "null"],"minimum": 0},
+        "reference_stars_passing": {"type": "integer", "minimum": 0},
+        "independent_epoch_or_detector": {"type": "boolean"},
         "reason": {"type": "string", "minLength": 1}
       },
       "allOf": [
         {
-          "if": {"properties": {"status": {"const": "PASS"}}},
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
           "then": {
             "properties": {
               "block_null_tests": {"items": {"properties": {"outcome": {"const": "PASS"}}}},
               "holdout_exposures": {"minimum": 1},
-              "split_window_passed": {"const": true}
+              "split_window_passed": {"const": true},
+              "reference_stars_passing": {"const": 0}
             }
           }
         },
         {
-          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "if": {"properties": {"status": {"const": "PASS"}}},
+          "then": {"properties": {"independent_epoch_or_detector": {"const": true}}}
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH", "WARN"]}}},
           "then": {
             "required": [
               "status",
@@ -675,7 +688,7 @@
           }
         },
         {
-          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH", "WARN"]}}},
           "then": {
             "required": [
               "status",
@@ -744,12 +757,13 @@
         "weights_are_conditional_only": {"const": true},
         "alias_periods_to_report_hr": {"type": "array", "uniqueItems": true,
           "items": {"type": "number", "exclusiveMinimum": 0}},
+        "multi_epoch_phase_locked": {"type": "boolean"},
         "evidence": {"$ref": "#/$defs/evidence_ref"},
         "reason": {"type": "string", "minLength": 1}
       },
       "allOf": [
         {
-          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH", "WARN"]}}},
           "then": {
             "required": [
               "status",
@@ -841,6 +855,8 @@
         "hst_jwst_archive_overlap": {"type": "boolean"},
         "excluded_physical_classes": {"type": "array", "items": {"type": "string"}},
         "viable_physical_classes": {"type": "array", "items": {"type": "string"}},
+        "stellar_photometric_consistency": {"type": "boolean"},
+        "detector_only_chromatic_artifact": {"type": "boolean"},
         "evidence": {"$ref": "#/$defs/evidence_ref"},
         "n_exposures_per_filter": {
           "type": "object",
@@ -897,7 +913,7 @@
           "else": {"properties": {"evaluation_mode": {"const": "STANDARD"}}}
         },
         {
-          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH", "WARN"]}}},
           "then": {
             "required": [
               "status",
@@ -955,7 +971,7 @@
           }
         },
         {
-          "if": {"properties": {"status": {"enum": ["PASS", "WARN"]}}},
+          "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH", "WARN"]}}},
           "then": {
             "required": [
               "status",
@@ -993,9 +1009,12 @@
         "tier": {
           "type": "string",
           "enum": ["TIER_1_CONFIRMED", "TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY",
-            "TIER_2_PRIORITY_HOLD", "TIER_3_EXPLORATORY", "TIER_4_REJECTED", "UNVERIFIED"]
+            "TIER_2_VERIFIED", "TIER_2_PRIORITY_HOLD", "TIER_3_EXPLORATORY", "TIER_4_REJECTED", "UNVERIFIED"]
         },
         "publication_ready": {"type": "boolean"},
+        "publication_scope": {"type": ["string", "null"], "enum": ["MULTI_EPOCH_CONFIRMED", "SINGLE_EPOCH_VERIFIED", null]},
+        "classification_status": {"enum": ["CLASSIFIED", "OPEN_DEGENERATE", "UNCLASSIFIED"]},
+        "viable_physical_classes": {"type": "array", "items": {"type": "string"}},
         "classification_ready": {"type": "boolean"},
         "blocking_gates": {
           "type": "array",
@@ -1019,9 +1038,17 @@
       "allOf": [
         {
           "if": {"properties": {"tier": {"enum": ["TIER_1_CONFIRMED",
-            "TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY"]}}},
+            "TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY", "TIER_2_VERIFIED"]}}},
           "then": {"properties": {"publication_ready": {"const": true},"blocking_gates": {"maxItems": 0}}},
           "else": {"properties": {"publication_ready": {"const": false},"blocking_gates": {"minItems": 1}}}
+        },
+        {
+          "if": {"properties": {"tier": {"const": "TIER_1_CONFIRMED"}}},
+          "then": {"properties": {"publication_scope": {"const": "MULTI_EPOCH_CONFIRMED"}}}
+        },
+        {
+          "if": {"properties": {"tier": {"const": "TIER_2_VERIFIED"}}},
+          "then": {"properties": {"publication_scope": {"const": "SINGLE_EPOCH_VERIFIED"}}}
         },
         {
           "if": {"properties": {"tier": {"const": "TIER_2_PRIORITY_HOLD"}}},
@@ -1039,7 +1066,7 @@
   "description": "A final receipt for one Roman candidate. Also run the offline semantic checks for measured statistics, coverage, evidence hashes and tier consistency.",
   "allOf": [
     {
-      "if": {"properties": {"schema_version": {"const": "2026.2"}}},
+      "if": {"properties": {"schema_version": {"enum": ["2026.2", "2026.4"]}}},
       "then": {
         "properties": {
           "stage_2_persistence": {
@@ -1058,7 +1085,7 @@
       }
     },
     {
-      "if": {"required": ["policy_revision"]},
+      "if": {"required": ["policy_revision"], "properties": {"policy_revision": {"enum": ["2026.2.1", "2026.2.2", "2026.2.3"]}}},
       "then": {
         "properties": {
           "schema_version": {"const": "2026.2"},
@@ -1090,12 +1117,72 @@
             "then": {"required": ["alias_periods_to_report_hr"],
               "properties": {"alias_periods_to_report_hr": {"minItems": 1}}}
           },
-          "stage_7_decision": {"properties": {"tier": {"not": {"const": "TIER_1_CONFIRMED"}}}}
+          "stage_7_decision": {"properties": {"tier": {"not": {"enum": ["TIER_1_CONFIRMED", "TIER_2_VERIFIED"]}}}}
         }
       },
-      "else": {"properties": {"stage_7_decision": {"properties": {"tier": {"not": {
-        "enum": ["TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY"]
-      }}}}}}
+      "else": {
+        "if": {"not": {"required": ["policy_revision"]}},
+        "then": {"properties": {"stage_7_decision": {"properties": {"tier": {"not": {
+          "enum": ["TIER_1A_CONFIRMED_VARIABLE", "TIER_1B_CLASSIFIED_DISCOVERY", "TIER_2_VERIFIED"]
+        }}}}}}
+      }
+    },
+    {
+      "if": {"required": ["policy_revision"], "properties": {"policy_revision": {"const": "2026.4"}}},
+      "then": {
+        "required": ["requires_morphology"],
+        "properties": {
+          "schema_version": {"const": "2026.4"},
+          "stage_1_hygiene": {
+            "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
+            "then": {
+              "required": ["persistence_history"],
+              "properties": {"persistence_history": {"properties": {
+                "coverage_fraction": {"minimum": 0.90},
+                "prior_saturation_hits": {"const": 0}, "prior_persistence_hits": {"const": 0},
+                "current_saturation_hits": {"const": 0},
+                "current_persistence_hits": {"const": 0}, "clean_history_passed": {"const": true},
+                "clean_history_checks": {"minItems": 1}
+              }}}
+            }
+          },
+          "stage_2_persistence": {
+            "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
+            "then": {"properties": {"block_null_tests": {"items": {
+              "properties": {"occupied_blocks": {"minimum": 8}, "outcome": {"const": "PASS"}}
+            }}}}
+          },
+          "stage_7_decision": {
+            "required": ["classification_status", "viable_physical_classes", "publication_scope"],
+            "properties": {"tier": {"enum": [
+              "TIER_1_CONFIRMED", "TIER_2_VERIFIED", "TIER_3_EXPLORATORY", "TIER_4_REJECTED", "UNVERIFIED"
+            ]}}
+          }
+        },
+        "allOf": [
+          {
+            "if": {"anyOf": [
+              {"properties": {"stage_1_hygiene": {"properties": {"status": {"enum": ["SKIPPED", "UNDERPOWERED", "UNAVAILABLE"]}}}}},
+              {"properties": {"stage_2_persistence": {"properties": {"status": {"enum": ["SKIPPED", "UNDERPOWERED", "UNAVAILABLE"]}}}}},
+              {"properties": {"stage_3_localization": {"properties": {"status": {"enum": ["SKIPPED", "UNDERPOWERED", "UNAVAILABLE"]}}}}},
+              {"properties": {"stage_4_timing_gp": {"properties": {"status": {"enum": ["SKIPPED", "UNDERPOWERED", "UNAVAILABLE"]}}}}}
+            ]},
+            "then": {"properties": {"stage_7_decision": {"properties": {"tier": {"enum": ["UNVERIFIED", "TIER_4_REJECTED"]}}}}}
+          },
+          {
+            "if": {"properties": {"stage_7_decision": {"properties": {"tier": {"const": "TIER_2_VERIFIED"}}}}},
+            "then": {"properties": {
+              "stage_0_provenance": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
+              "stage_1_hygiene": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
+              "stage_2_persistence": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
+              "stage_3_localization": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
+              "stage_4_timing_gp": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
+              "stage_5_multiband_physics": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
+              "stage_6_catalog_novelty": {"properties": {"status": {"const": "PASS"}}}
+            }}
+          }
+        ]
+      }
     },
     {
       "if": {"required": ["policy_revision"], "properties": {"policy_revision": {"enum": ["2026.2.2", "2026.2.3"]}}},

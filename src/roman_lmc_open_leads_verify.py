@@ -15,14 +15,16 @@ import os
 import resource
 import sqlite3
 from collections import defaultdict
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 
-from progress import PARK_SCHEMA, RECEIPTS_SCHEMA, SCHEMA, network_disabled
+from progress import PARK_SCHEMA, RECEIPTS_SCHEMA, SCHEMA, network_disabled, parse_sha256sums, sealed_files
+from roman_lmc_receipts import check_db, identify, require, validate_final
 
-POLICY_REVISION = "2026.2.3"
+POLICY_REVISION = "2026.4"
 HOLD_BLOCKS_NEEDED = 7
 PIXEL_RADIUS_PX = 0.15
 PERIOD_DECIMALS = 3
@@ -91,7 +93,7 @@ def shared_period_clusters(leads):
 def seal_input(dest, plan, stages):
     dest.mkdir(parents=True, exist_ok=True)
     dump(dest / "run.json", plan)
-    with sqlite3.connect(dest / "progress.sqlite3") as db:
+    with closing(sqlite3.connect(dest / "progress.sqlite3")) as db, db:
         db.executescript(SCHEMA)
         for key, result in stages.items():
             run = db.execute(
@@ -104,20 +106,18 @@ def seal_input(dest, plan, stages):
                 "INSERT INTO events(run_id,stage,status,details) VALUES (?,?,'succeeded',?)",
                 (run, key, json.dumps({"sha256": digest(path)})),
             )
-        assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        check_db(db)
     allowed = {"run.json", "progress.sqlite3", *(k + ".json" for k in STAGES)}
     files = sorted(p for p in dest.iterdir() if p.is_file() and p.name in allowed)
     sums = dest / "SHA256SUMS"
     sums.write_text("".join(f"{digest(p)}  {p.name}\n" for p in files))
-    return str(sums.resolve()), digest(sums)
 
 
 def park_rows(path, rows):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.executescript(PARK_SCHEMA)
-        db.execute("DELETE FROM possible_leads_needs_data")
         db.executemany(
             "INSERT INTO possible_leads_needs_data"
             "(lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc) "
@@ -138,38 +138,13 @@ def park_rows(path, rows):
     return path
 
 
-def merge_park(src, dest, batch_ids=None):
-    src, dest = Path(src), Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(src) as incoming, sqlite3.connect(dest) as db:
-        db.executescript(PARK_SCHEMA)
-        if batch_ids:
-            db.executemany(
-                "DELETE FROM possible_leads_needs_data WHERE lead_id=?",
-                [(i,) for i in batch_ids],
-            )
-        rows = incoming.execute(
-            "SELECT lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc "
-            "FROM possible_leads_needs_data"
-        ).fetchall()
-        db.executemany(
-            "INSERT OR REPLACE INTO possible_leads_needs_data"
-            "(lead_id, ra_deg, dec_deg, visits_available, visits_needed, updated_utc) "
-            "VALUES (?,?,?,?,?,?)",
-            rows,
-        )
-        db.commit()
-    return dest, len(rows)
-
-
 def write_receipts(path, rows):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.executescript(RECEIPTS_SCHEMA)
-        db.execute("DELETE FROM receipts")
         db.executemany(
-            "INSERT OR REPLACE INTO receipts"
+            "INSERT INTO receipts"
             "(lead_id, run_id, receipt_path, receipt_sha256) VALUES (?,?,?,?)",
             [
                 (row["lead_id"], row["run_id"], row["receipt_path"], row["receipt_sha256"])
@@ -178,30 +153,6 @@ def write_receipts(path, rows):
         )
         db.commit()
     return path
-
-
-def merge_receipts(src, dest, batch_ids=None):
-    src, dest = Path(src), Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(src) as incoming, sqlite3.connect(dest) as db:
-        db.executescript(RECEIPTS_SCHEMA)
-        if batch_ids:
-            db.executemany("DELETE FROM receipts WHERE lead_id=?", [(i,) for i in batch_ids])
-        rows = incoming.execute(
-            "SELECT lead_id, run_id, receipt_path, receipt_sha256 FROM receipts"
-        ).fetchall()
-        db.executemany(
-            "INSERT OR REPLACE INTO receipts"
-            "(lead_id, run_id, receipt_path, receipt_sha256) VALUES (?,?,?,?)",
-            rows,
-        )
-        db.commit()
-    return dest, len(rows)
-
-
-def merge_ledger(src, dest, batch_ids=None):
-    merge_park(src, dest, batch_ids)
-    return merge_receipts(src, dest, batch_ids)
 
 
 def usable_curve(path, discovery, holdout):
@@ -293,21 +244,9 @@ def stage_persistence(curve, period, n_disc, n_hold):
     split_ok = split_window(
         curve["t"], curve["y"], curve["e"], curve["train"], period, results["coefficients"]
     )
-    amp = float(np.linalg.norm(results["coefficients"][:2]))
-    resid = results["full_rms_pp"]
-    snr = amp / max(resid, 1e-6) * np.sqrt(max(int(curve["train"].sum()) / 2, 1))
     payload = dict(
         discovery_exposures=n_disc,
         holdout_exposures=n_hold,
-        per_detector_fits=[dict(
-            detector="WFI09",
-            usable_exposures=int(np.isfinite(curve["y"]).sum()),
-            period_hr=dict(value=float(period), err=max(abs(period) * 0.05, 1e-4), unit="h"),
-            semiamplitude_pct=dict(value=amp, err=max(resid, 1e-6), unit="%"),
-            residual_scatter_pct=resid,
-            amplitude_snr=float(max(snr, 0)),
-        )],
-        cross_detector_period_sigma_diff=None,
         split_window_passed=bool(split_ok),
         block_null_tests=tests,
         null_test_draws=test["draws"],
@@ -326,8 +265,8 @@ def stage_persistence(curve, period, n_disc, n_hold):
         )
         return payload, results
     payload.update(
-        status="PASS",
-        reason="Holdout block-null and split-window tests passed on UTC light curves. Barycentric times were not used.",
+        status="UNAVAILABLE",
+        reason="UTC block-null and split-window checks passed. Independent period errors and BJD_TDB are unavailable.",
     )
     return payload, results
 
@@ -407,17 +346,16 @@ def stage_catalog(check):
             f"No local catalog coverage receipt. Protocol still requires {CATALOG_PROTOCOL}."
         )
     return dict(
-        status="FAIL" if check["fail"] else "WARN",
+        status="FAIL" if check["fail"] else "UNAVAILABLE",
         catalogs_queried_count=len(check["queried"]),
         association_cone_arcsec=2.0,
         context_cone_arcsec=5.0,
         known_variable_matches_within_association_cone=check["known"],
         nearest_catalog_source_arcsec=check["nearest_arcsec"],
-        period_or_2p_match_in_context_cone=False,
         reason=(
             f"Local on-disk screen of {len(check['queried'])} catalog tables found "
             f"{check['known']} known variable(s) inside 2 arcsec. "
-            f"This is not a complete {CATALOG_PROTOCOL} novelty audit."
+            f"Context periods at P and 2P were not tested. Full {CATALOG_PROTOCOL} audit pending."
         ),
     )
 
@@ -467,7 +405,7 @@ def classify(_lead, cluster, blocks, persist_status, pixel, catalog):
     return "parked", "need_more_photos"
 
 
-def screen_one(lead, candidate, clusters, vetting_sha256, dest):
+def screen_one(lead, candidate, clusters, vetting_sha256, dest, archive):
     discovery, holdout = set(lead["discovery_visit_ids"]), set(lead["holdout_visit_ids"])
     curve_path = DISCOVERY / "candidate_light_curves" / f"{lead['patch']}_{lead['source']}.csv"
     stamp_path = DISCOVERY / "candidate_native_stamps" / f"{lead['patch']}_{lead['source']}.npz"
@@ -481,18 +419,21 @@ def screen_one(lead, candidate, clusters, vetting_sha256, dest):
     visits_available = blocks
     curve = normalize_curve(raw) if raw else None
     clustered = len(cluster_ids) >= 2
+    results = None
     if clustered or blocks < HOLD_BLOCKS_NEEDED or curve is None:
         persist = unavailable(
             "Holdout does not span seven independent 0.5 h blocks, so the powered "
             "repeatability test was not run."
         )
     else:
-        persist, _ = stage_persistence(curve, period, len(lead["discovery_visit_ids"]), len(lead["holdout_visit_ids"]))
+        persist, results = stage_persistence(curve, period, len(lead["discovery_visit_ids"]), len(lead["holdout_visit_ids"]))
+    # A local waveform repeat is distinct from a complete protocol fit.
+    local_status = "PASS" if results is not None and persist["status"] == "UNAVAILABLE" else persist["status"]
     bucket, why = classify(
         lead,
         cluster_ids if len(cluster_ids) >= 2 else None,
         blocks,
-        persist.get("status"),
+        local_status,
         pixel,
         catalog,
     )
@@ -504,7 +445,7 @@ def screen_one(lead, candidate, clusters, vetting_sha256, dest):
         memory_limit_gib=2,
         peak_memory_mib=peak_mib(),
         sqlite_integrity_ok=True,
-        archived_files_verified=int(curve_path.is_file()) + int(stamp_path.is_file()) + 1,
+        archived_files_verified=len(lead["input_sha256"]),
         discovery_visit_ids=lead["discovery_visit_ids"],
         holdout_visit_ids=lead["holdout_visit_ids"],
         reason=(
@@ -516,13 +457,10 @@ def screen_one(lead, candidate, clusters, vetting_sha256, dest):
     if bucket == "rejected" and why == "shared_patch_period":
         hygiene = dict(
             status="FAIL",
-            comparison_stars_shared_power_count=len(cluster_ids) - 1,
-            window_function_alias_flagged=True,
             reason=(
                 f"{len(cluster_ids)} stars on {lead['patch']} share the {format_period(period)} "
-                f"trial period ({', '.join(cluster_ids)})."
+                f"trial period ({', '.join(cluster_ids)}). Local screening veto only."
             ),
-            shared_ids=cluster_ids,
         )
     else:
         hygiene = unavailable(
@@ -546,7 +484,11 @@ def screen_one(lead, candidate, clusters, vetting_sha256, dest):
     )
     novel = stage_catalog(catalog)
     plan = dict(
-        schema_version="2026.2",
+        schema_version="2026.4",
+        run_id=lead["run_id"],
+        input_sha256=lead["input_sha256"],
+        producer_sha256=digest(__file__),
+        schema_dependency_image=os.environ.get("ROMAN_SCHEMA_DEPENDENCY_IMAGE"),
         policy_revision=POLICY_REVISION,
         candidate_id=lead["candidate_id"],
         icrs_coords=dict(
@@ -571,14 +513,16 @@ def screen_one(lead, candidate, clusters, vetting_sha256, dest):
         if status == "FAIL" and (i == 0 or i in {1, 2, 3, 6}):
             stop = name
     stages = {k: stages[k] for k in ordered}
-    run_id = lead.get("run_id") or lead["candidate_id"]
-    receipt_path = receipt_sha256 = None
-    if dest is not None:
-        receipt_path, receipt_sha256 = seal_input(dest, plan, stages)
-        run_id = lead.get("run_id") or Path(dest).parent.name
+    from roman_verification import SCHEMA as gate_schema, verify
+
+    seal_input(dest, plan, stages)
+    verify(dest, dest.parent / "verification")
+    receipt_sha256, tier = validate_final(dest.parent, lead, digest(gate_schema))
+    receipt_path = str((archive / lead["candidate_id"] / "verification/gate_receipt.json").resolve())
     return dict(
         candidate_id=lead["candidate_id"],
-        run_id=run_id,
+        run_id=lead["run_id"],
+        tier=tier,
         receipt_path=receipt_path,
         receipt_sha256=receipt_sha256,
         ra_deg=lead["ra_deg"],
@@ -591,12 +535,9 @@ def screen_one(lead, candidate, clusters, vetting_sha256, dest):
         visits_needed=HOLD_BLOCKS_NEEDED,
         pixel=pixel,
         catalog=catalog,
-        persist_status=persist.get("status"),
+        persist_status="SKIPPED" if stop == STAGES[1] else persist["status"],
         cluster_ids=cluster_ids,
-        amplitude_pct=(
-            None if not persist.get("per_detector_fits")
-            else persist["per_detector_fits"][0]["semiamplitude_pct"]["value"]
-        ),
+        amplitude_pct=None if results is None else float(np.linalg.norm(results["coefficients"][:2])),
         blocked=blocked_for(lead, curve_path, stamp_path, pixel, catalog),
         stop=stop,
     )
@@ -694,17 +635,51 @@ def render_screening(doc):
     return "\n".join(lines)
 
 
-def screen_leads(leads, by_id, vetting_sha256, work, park_sqlite):
+def preflight(catalog):
+    hashes = parse_sha256sums((DISCOVERY / "SHA256SUMS").read_text())
+    vetting = "candidate_vetting.json"
+    require(hashes[vetting] == catalog["vetting_sha256"], "Vetting snapshot mismatch")
+    sealed_files(DISCOVERY, {vetting: hashes[vetting]}, single_name=False)
+    candidates = load(DISCOVERY / vetting)["candidates"]
+    by_id = {f"{c['patch']}-{c['source']}": c for c in candidates}
+    require(len(by_id) == len(candidates), "Duplicate vetted IDs")
+    for lead in catalog["leads"]:
+        key = lead["candidate_id"]
+        c = by_id[key]
+        require(all(c[k] == lead[k] for k in ("patch", "source", "period_hours", "ra_deg", "dec_deg")),
+                f"Roster mismatch for {key}")
+        name = f"{c['patch']}_{c['source']}"
+        curve, stamp = f"candidate_light_curves/{name}.csv", f"candidate_native_stamps/{name}.npz"
+        require((c["evidence"], c["native_stamps"]) == (curve, stamp), f"Wrong input paths for {key}")
+        sealed_files(DISCOVERY, {p: hashes[p] for p in (curve, stamp)}, single_name=False)
+        with (DISCOVERY / curve).open() as handle:
+            visits = [r["visit"] for r in csv.DictReader(handle)]
+        require(sorted(visits) == sorted(lead["discovery_visit_ids"] + lead["holdout_visit_ids"]),
+                f"Unexpected visits for {key}")
+        lead["input_sha256"] = {p: hashes[p] for p in (vetting, curve, stamp)}
+    return by_id
+
+
+def screen_leads(roster, work, archive, ledger):
+    require(network_disabled(), "Offline execution required")
+    catalog = identify(load(roster), archive.name)
+    require(catalog["policy_revision"] == POLICY_REVISION, "Unexpected policy revision")
+    catalog["roster_sha256"] = digest(roster)
+    catalog["vetting_path"] = "outputs/roman-lmc-discovery/candidate_vetting.json"
+    by_id = preflight(catalog)
+    leads = catalog["leads"]
     clusters = shared_period_clusters(leads)
     work = Path(work)
-    work.mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=False)
+    dump(work / "leads.json", catalog)
+    (work / "roster.json").write_bytes(roster.read_bytes())
     rows = []
     parked = []
     now = utc_now()
     for lead in leads:
         candidate = by_id[lead["candidate_id"]]
         dest = work / lead["candidate_id"] / "input"
-        row = screen_one(lead, candidate, clusters, vetting_sha256, dest)
+        row = screen_one(lead, candidate, clusters, catalog["vetting_sha256"], dest, archive)
         rows.append(row)
         print(row["candidate_id"], row["bucket"], row["why"], flush=True)
         if row["bucket"] == "parked":
@@ -725,29 +700,27 @@ def screen_leads(leads, by_id, vetting_sha256, work, park_sqlite):
             receipt_path=row["receipt_path"],
             receipt_sha256=row["receipt_sha256"],
         )
-        for row in rows if row.get("receipt_sha256")
+        for row in rows
     ])
-    durable = Path(park_sqlite) if park_sqlite else local_sqlite
-    batch_ids = [lead["candidate_id"] for lead in leads]
-    try:
-        merge_ledger(local_sqlite, durable, batch_ids)
-        sqlite_path = durable
-    except sqlite3.OperationalError:
-        sqlite_path = local_sqlite
-    doc = screening_document(leads, rows, sqlite_path)
+    doc = screening_document(leads, rows, ledger)
     dump(work / "screening.json", doc)
     dump(work / "producer_summary.json", rows)
+    report = [render_screening(doc), "## Final verification", "",
+              "| Candidate | Run ID | Schema and ID | Decision | Holdout blocks |",
+              "| --- | --- | --- | --- | --- |"]
+    for row in rows:
+        key = row["candidate_id"]
+        report.append(f"| [{key}]({key}/verification/gate_receipt.json) | {row['run_id']} | PASS "
+                      f"| {row['tier']} | {row['visits_available']}/{HOLD_BLOCKS_NEEDED} |")
+    report.extend(["", "PASS covers receipt validation and identity only. All reviews are retrospective.",
+                   "A shared trial period triggers the local screening veto. Its physical cause remains unknown.",
+                   "Holdout counts refer to occupied 30-minute blocks."])
+    (work / "report.md").write_text("\n".join(report) + "\n")
+    files = sorted(p for p in work.rglob("*") if p.is_file())
+    (work / "SHA256SUMS").write_text("".join(f"{digest(p)}  {p.relative_to(work)}\n" for p in files))
     return doc, rows
 
 
-def main():
-    catalog = load(os.environ["LEADS_JSON"])
-    vetting = load(DISCOVERY / "candidate_vetting.json")
-    by_id = {f"{r['patch']}-{r['source']}": r for r in vetting["candidates"]}
-    os.environ.setdefault("ROMAN_NETWORK_DISABLED", "1")
-    park = os.environ.get("ROMAN_PARK_SQLITE", str(DISCOVERY / "progress.sqlite3"))
-    screen_leads(catalog["leads"], by_id, catalog["vetting_sha256"], WORK, park)
-
-
 if __name__ == "__main__":
-    main()
+    screen_leads(Path(os.environ["LEADS_JSON"]), WORK, Path(os.environ["ROMAN_ARCHIVE"]),
+                 Path(os.environ["ROMAN_LEDGER"]))

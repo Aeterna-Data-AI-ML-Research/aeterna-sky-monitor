@@ -1,5 +1,10 @@
 """Local screening: shared periods, parking, and the tiny human report."""
 import csv
+import os
+from unittest.mock import patch
+from contextlib import closing
+from roman_lmc_receipts import identify, register
+from roman_verification import SCHEMA
 import json
 import sqlite3
 import tempfile
@@ -86,8 +91,8 @@ class SharedPeriodAndParking(unittest.TestCase):
         self.work = self.root / "work"
         (self.disc / "candidate_light_curves").mkdir(parents=True)
         (self.disc / "candidate_native_stamps").mkdir(parents=True)
-        screen.DISCOVERY = self.disc
-        screen.WORK = self.work
+        self.enterContext(patch.object(screen, "DISCOVERY", self.disc))
+        self.enterContext(patch.dict(os.environ, ROMAN_NETWORK_DISABLED="1"))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -106,7 +111,30 @@ class SharedPeriodAndParking(unittest.TestCase):
         for row in leads:
             write_curve(self.disc / "candidate_light_curves" / f"{row['patch']}_{row['source']}.csv")
             write_stamp(self.disc / "candidate_native_stamps" / f"{row['patch']}_{row['source']}.npz")
-        doc, rows = screen.screen_leads(leads, by_id, "abc", self.work, self.work / "park.sqlite3")
+            row["run_id"] = "stale"
+            name = f"{row['patch']}_{row['source']}"
+            by_id[row["candidate_id"]].update(row, evidence=f"candidate_light_curves/{name}.csv",
+                                               native_stamps=f"candidate_native_stamps/{name}.npz")
+        vetting = self.disc / "candidate_vetting.json"
+        screen.dump(vetting, dict(candidates=list(by_id.values())))
+        (self.disc / "SHA256SUMS").write_text("".join(
+            f"{screen.digest(p)}  {p.relative_to(self.disc)}\n" for p in self.disc.rglob("*") if p.is_file()))
+        roster = self.root / "roster.json"
+        screen.dump(roster, dict(leads=leads, vetting_sha256=screen.digest(vetting),
+                                 policy_revision=screen.POLICY_REVISION))
+        ledger = self.root / "park.sqlite3"
+        key = leads[0]["candidate_id"]
+        screen.write_receipts(ledger, [dict(lead_id=key, run_id="stale", receipt_path="/old/input/SHA256SUMS",
+                                            receipt_sha256="a"*64)])
+        doc, rows = screen.screen_leads(roster, self.work, self.work, ledger)
+        self.assertEqual([r["tier"] for r in rows], ["TIER_4_REJECTED"]*2 + ["UNVERIFIED"])
+        (self.work / "._report.md").write_bytes(b"AppleDouble")
+        register(self.work, ledger, SCHEMA)
+        with self.assertRaises(sqlite3.IntegrityError):
+            register(self.work, ledger, SCHEMA)
+        with closing(sqlite3.connect(ledger)) as db:
+            self.assertEqual(db.execute("SELECT run_id FROM legacy_receipt_manifests").fetchall(), [("stale",)])
+            self.assertEqual(db.execute("SELECT count(*) FROM receipts").fetchone(), (3,))
         buckets = {r["candidate_id"]: r["bucket"] for r in rows}
         self.assertEqual(buckets["wfi09-development-1"], "rejected")
         self.assertEqual(buckets["wfi09-development-2"], "rejected")
@@ -120,7 +148,7 @@ class SharedPeriodAndParking(unittest.TestCase):
         self.assertNotIn("UNDERPOWERED", text)
         self.assertNotIn("Good lead", text)
         self.assertIn("Parked in SQLite (not enough photos): 1", text)
-        with sqlite3.connect(self.work / "park.sqlite3") as db:
+        with closing(sqlite3.connect(ledger)) as db:
             parked = db.execute("SELECT lead_id, visits_needed FROM possible_leads_needs_data").fetchall()
             receipts = db.execute(
                 "SELECT lead_id, run_id, receipt_path, receipt_sha256 FROM receipts ORDER BY lead_id"
@@ -128,12 +156,34 @@ class SharedPeriodAndParking(unittest.TestCase):
         self.assertEqual(parked, [("wfi09-holdout-3", 7)])
         self.assertEqual(len(receipts), 3)
         for lead_id, run_id, path, sha in receipts:
-            self.assertEqual(run_id, lead_id)
+            self.assertEqual(run_id, "work-" + lead_id)
+            self.assertEqual(Path(path).name, "gate_receipt.json")
+            self.assertEqual(screen.load(path)["run_id"], run_id)
+            self.assertEqual(screen.digest(path), sha)
             self.assertTrue(Path(path).is_file())
             self.assertRegex(sha, r"^[a-f0-9]{64}$")
             self.assertNotIn(sha, text)
         self.assertNotIn("Receipt files", text)
         self.assertNotIn("Integrity", text)
+
+        other = self.root / "other.sqlite3"
+        with self.assertRaisesRegex(ValueError, "Identity mismatch"):
+            screen.validate_final(self.work / key, leads[0], screen.digest(SCHEMA))
+        Path(path).write_text("{}")
+        with self.assertRaisesRegex(ValueError, "changed evidence"):
+            register(self.work, other, SCHEMA)
+        self.assertFalse(other.exists())
+        vetting.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "changed evidence"):
+            screen.preflight(screen.load(roster))
+
+    def test_duplicate_or_overlapping_ids_rejected(self):
+        row = lead("patch-1", "patch", 1, 1.5)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            identify(dict(leads=[row, row]), "batch")
+        row["holdout_visit_ids"].append("d0000")
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            identify(dict(leads=[row]), "batch")
 
     def test_report_scoreboard_and_none_leads(self):
         doc = dict(

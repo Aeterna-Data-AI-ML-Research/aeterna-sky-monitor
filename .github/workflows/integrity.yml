@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "src/roman_verification.py"
+      - "src/roman_lmc_open_leads_verify.py"
+      - "src/roman_lmc_receipts.py"
+      - "scripts/run_roman_lmc_open_leads_verify.sh"
       - "src/roman_block_null.py"
       - "src/progress.py"
       - "src/m13_sample.py"
@@ -26,6 +29,9 @@ on:
   pull_request:
     paths:
       - "src/roman_verification.py"
+      - "src/roman_lmc_open_leads_verify.py"
+      - "src/roman_lmc_receipts.py"
+      - "scripts/run_roman_lmc_open_leads_verify.sh"
       - "src/roman_block_null.py"
       - "src/progress.py"
       - "src/m13_sample.py"
@@ -62,6 +68,6 @@ jobs:
       - name: Run verification and integrity unit tests
         env:
           PYTHONPATH: src:web/discovery-browser
-        run: python -m unittest tests.test_roman_verification tests.test_integrity tests.test_science_gates tests.test_discovery_browser -v
+        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_integrity tests.test_science_gates tests.test_discovery_browser -v
       - name: Document the Docker verification test entrypoint
         run: grep -F "unittest discover -s /app/tests" scripts/run_roman_verification.sh

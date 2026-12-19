@@ -201,11 +201,48 @@ class Verification(unittest.TestCase):
                        dict(neighbor_id="east", period_hr=p, transfer_coeff=.1, neighbor_95pct_ul_pp=.9)
                        for p in (1., 1.02)])
 
-    def current_input(self):
+    def current_input(self, policy="2026.2.3"):
         self.revised_input()
-        self.plan["policy_revision"] = gate.POLICY_REVISION
+        self.plan["policy_revision"] = policy
+        if policy == gate.POLICY_REVISION:
+            self.plan["schema_version"] = "2026.4"
         check = self.stages[1]["persistence_history"]["clean_history_checks"][0]
         check.update(clean_amplitude_pp=.97, alias_weights=[dict(period_hr=1., full_weight=1., clean_weight=1.)])
+
+    def v20264_input(self, *, freeze=False, coverage=95, blocks=8, offset=-0.05,
+                     leakage_ul=0.4, independent=False, locked=False, joint=False,
+                     classes=None, primary_weight=0.96):
+        self.current_input(gate.POLICY_REVISION)
+        null = block_sign_test(list(range(blocks)), [1.] * blocks)
+        self.stages[2].update(block_null_tests=[null], null_test_draws=null["draws"],
+                              null_test_exceedances=null["exceedances"],
+                              reference_stars_passing=0, independent_epoch_or_detector=independent)
+        hist = self.stages[1]["persistence_history"]
+        hist["verified_checks"] = coverage
+        hist["clean_history_checks"][0].update(
+            block_test=null, clean_amplitude_pp=.97, full_amplitude_pp=1.)
+        self.stages[0]["precommitted_freeze_verified"] = freeze
+        loc = self.stages[3]
+        loc["per_detector_dia"][0].update(dx_px=offset, sigma_x_px=.02, dy_px=0., sigma_y_px=.02)
+        loc["neighbor_constraints"] = [
+            dict(neighbor_id="east", period_hr=p, transfer_coeff=.1, neighbor_95pct_ul_pp=leakage_ul)
+            for p in (1., 1.02)]
+        if independent:
+            row = dict(loc["per_detector_dia"][0], detector="WFI02")
+            loc["per_detector_dia"].append(row)
+            loc["cross_detector_dia_to_dia"] = dict(
+                direction(offset, 0, .02), from_detector="WFI01", to_detector="WFI02",
+                reference_stars=12)
+        self.stages[4].update(
+            multi_epoch_phase_locked=locked,
+            alias_hypotheses=[dict(period_hr=1., primary_weight=primary_weight, strict_mask_weight=primary_weight),
+                              dict(period_hr=1.02, primary_weight=round(1 - primary_weight, 12),
+                                   strict_mask_weight=round(1 - primary_weight, 12))])
+        self.stages[5]["joint_multidither_forced_astrometry"] = joint
+        self.stages[5]["stellar_photometric_consistency"] = True
+        self.stages[5]["detector_only_chromatic_artifact"] = False
+        if classes is not None:
+            self.stages[5]["viable_physical_classes"] = classes
 
     def morphology_input(self, n):
         self.current_input()
@@ -574,6 +611,61 @@ class Verification(unittest.TestCase):
         self.stages[0].update(status="WARN", reason="No candidate-specific freeze.")
         receipt = self.execute()
         self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_3_EXPLORATORY")
+
+    def test_v20264_tier1_confirmed(self):
+        self.v20264_input(freeze=True, independent=True, locked=True, joint=True, classes=["pulsator"])
+        receipt = self.execute()
+        decision = receipt["stage_7_decision"]
+        self.assertEqual(decision["tier"], "TIER_1_CONFIRMED")
+        self.assertTrue(decision["publication_ready"])
+        self.assertEqual(decision["publication_scope"], "MULTI_EPOCH_CONFIRMED")
+        self.assertEqual(decision["classification_status"], "CLASSIFIED")
+        self.assertEqual([receipt[k]["status"] for k in gate.STAGES], ["PASS"] * 7)
+
+    def test_v20264_tier2_verified_open_class_does_not_downgrade(self):
+        self.v20264_input(classes=["binary", "pulsator"])
+        receipt = self.execute()
+        decision = receipt["stage_7_decision"]
+        self.assertEqual(decision["tier"], "TIER_2_VERIFIED")
+        self.assertTrue(decision["publication_ready"])
+        self.assertEqual(decision["publication_scope"], "SINGLE_EPOCH_VERIFIED")
+        self.assertEqual(decision["classification_status"], "OPEN_DEGENERATE")
+        self.assertEqual(receipt[gate.STAGES[0]]["status"], "PASS_SINGLE_EPOCH")
+        self.assertEqual(receipt[gate.STAGES[5]]["status"], "PASS_SINGLE_EPOCH")
+        self.assertEqual(receipt[gate.STAGES[6]]["status"], "PASS")
+
+    def test_v20264_tier3_exploratory(self):
+        self.v20264_input(primary_weight=0.80, classes=["pulsator"])
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[4]]["status"], "WARN")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_3_EXPLORATORY")
+        self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
+
+    def test_v20264_tier4_rejected(self):
+        self.v20264_input()
+        self.stages[6]["known_variable_matches_within_association_cone"] = 1
+        receipt = self.execute()
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_4_REJECTED")
+        self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
+
+    def test_v20264_unverified_core_underpowered(self):
+        self.v20264_input()
+        weak = block_sign_test(list(range(4)), [1.] * 4)
+        self.stages[2].update(block_null_tests=[weak], null_test_draws=weak["draws"],
+                              null_test_exceedances=weak["exceedances"])
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[2]]["status"], "UNDERPOWERED")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "UNVERIFIED")
+        self.assertFalse(receipt["stage_7_decision"]["publication_ready"])
+
+    def test_v20264_unverified_core_skipped(self):
+        self.v20264_input()
+        self.stages = self.stages[:1]
+        self.stages[0].update(status="WARN", reason="No candidate-specific freeze.")
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[0]]["status"], "PASS_SINGLE_EPOCH")
+        self.assertEqual(receipt[gate.STAGES[1]]["status"], "SKIPPED")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "UNVERIFIED")
 
 
 if __name__ == "__main__":
