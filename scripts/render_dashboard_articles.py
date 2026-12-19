@@ -200,7 +200,6 @@ def render_article(markdown, slug, name, card):
     <nav class="site-links" aria-label="Main navigation">
       <a href="../../#framework">Framework</a>
       <a href="../../#discoveries">Candidates</a>
-      <a href="../../#research-notes">Notes</a>
       <a href="../../#dashboard">Dashboard</a>
       <a class="repo" href="{GITHUB_ORG}" data-github="">GitHub <span aria-hidden="true">↗</span></a>
     </nav>

@@ -115,7 +115,7 @@
 .sky-map-dialog-download { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-inline: 16px; }
 :root:has(.sky-map-dialog[open]) { overflow: hidden; }
 
-#discoveries, #framework, #research-notes, #dashboard, .roman-home [data-view] { scroll-margin-top: 18px; }
+#discoveries, #framework, #dashboard, .roman-home [data-view] { scroll-margin-top: 18px; }
 #framework {
   border-block: 1px solid var(--hairline);
   padding: 20px 0 24px;
@@ -188,27 +188,6 @@
 .discovery-summary { margin: 0 0 8px; color: var(--color-fg-muted); font-size: 14px; line-height: 1.55; }
 .discovery-report { min-height: 44px; margin-top: auto; font-size: 14px; }
 
-#research-notes { margin-top: clamp(36px, 6vw, 76px); padding-top: clamp(24px, 4vw, 45px); border-top: 1px solid var(--hairline); scroll-margin-top: 18px; }
-#notes-title { margin: 8px 0 14px; color: var(--ink); font: 400 clamp(26px, 3vw, 36px)/1.14 var(--display); letter-spacing: -.025em; }
-.note-list { list-style: none; padding: 0; margin: 0; }
-.note-list li + li { border-top: 1px solid var(--hairline); }
-.note-list a {
-  display: grid;
-  grid-template-columns: 15em 1fr 1.6fr auto;
-  align-items: center;
-  gap: 18px;
-  padding: 17px 4px;
-  color: var(--color-fg-muted);
-  font-size: 14px;
-  line-height: 1.55;
-  text-decoration: none;
-}
-.note-list strong { color: var(--ink); }
-.note-list a::after { content: "→"; color: var(--sea); font-size: 20px; }
-.note-list a:is(:hover, :focus-visible) strong { color: var(--sea); text-decoration: underline; }
-.note-status { color: var(--sea); font: 600 12px/1.4 var(--mono); }
-.note-status.rejected { color: var(--series-2); }
-
 #dashboard { margin-top: clamp(36px, 6vw, 76px); padding-top: clamp(24px, 4vw, 45px); border-top: 1px solid var(--hairline); }
 .dashboard-heading { margin-bottom: 15px; }
 .roman-home .views { gap: clamp(12px, 3vw, 30px); justify-content: flex-start; margin-bottom: 18px; }
@@ -221,9 +200,6 @@
 
 @media (max-width: 1100px) {
   .discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .note-list a { grid-template-columns: 1fr auto; gap: 4px 14px; }
-  .note-list a > * { grid-column: 1; }
-  .note-list a::after { grid-column: 2; grid-row: 1 / 4; }
 }
 @media (max-width: 900px) {
   .framework-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
