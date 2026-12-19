@@ -4,6 +4,7 @@ const view = $('#viewport');
 const layer = $('#markers');
 const editor = $('#editor');
 const key = 'aeterna.campaign1.marks.v1';
+const BADGES = {'WFI09-2986': ' · Tier 2'};
 let fields, field, selected, draft, atlas;
 let pins = [];
 let width = 0, height = 0, minZoom = 1, maxZoom = 1;
@@ -169,7 +170,7 @@ function populate() {
     const active = selected === p;
     const row = element('div', undefined, 'entry'+(active?' active':''));
     const locate = element('button', undefined, 'locate');
-    locate.append(element('span','','dot'), document.createTextNode(name));
+    locate.append(element('span','','dot'), document.createTextNode(name + (BADGES[p.id] || '')));
     locate.setAttribute('aria-expanded', active);
     locate.onclick = event => {
       if (active) { selected = null; populate(); }
@@ -205,9 +206,9 @@ function populate() {
     if (pin && fields[p.field]?.objects.some(o=>o.x===p.x && o.y===p.y)) continue;
     const marker = element('button', undefined, 'marker'+(pin?' pin':'')+(active?' active':''));
     marker.source = p;
-    marker.title = name;
+    marker.title = name + (BADGES[p.id] || '');
     marker.tabIndex = -1; // The object list is the keyboard equivalent.
-    marker.append(element('span',name));
+    marker.append(element('span', name + (BADGES[p.id] || '')));
     marker.setAttribute('aria-label','Locate '+name);
     marker.onclick = event => { event.stopPropagation(); select(p); };
     layer.append(marker);

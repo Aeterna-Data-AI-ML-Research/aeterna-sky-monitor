@@ -667,6 +667,50 @@ class Verification(unittest.TestCase):
         self.assertEqual(receipt[gate.STAGES[1]]["status"], "SKIPPED")
         self.assertEqual(receipt["stage_7_decision"]["tier"], "UNVERIFIED")
 
+    def test_v20264_free_phase_scatter_does_not_block_tier2(self):
+        self.v20264_input(classes=["binary", "pulsator"])
+        self.stages[3]["per_detector_dia"][0]["jackknife_stable"] = False
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[3]]["status"], "PASS_SINGLE_EPOCH")
+        self.assertIn("logged diagnostic", receipt[gate.STAGES[3]]["reason"])
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_2_VERIFIED")
+
+    def test_v20264_second_detector_requires_frozen_waveform_tie(self):
+        self.v20264_input(classes=["pulsator"])
+        loc = self.stages[3]
+        loc["per_detector_dia"].append(dict(loc["per_detector_dia"][0], detector="WFI02"))
+        loc["cross_detector_dia_to_dia"] = None
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[3]]["status"], "WARN")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_3_EXPLORATORY")
+
+    def test_v20264_faint_band_sky_mask_does_not_block_tier2(self):
+        self.v20264_input(classes=["binary", "pulsator"])
+        self.stages[5].update(status="WARN", reason="F213 sky-mask spread.",
+                              faint_band_sky_mask_spread=True)
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[5]]["status"], "PASS_SINGLE_EPOCH")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_2_VERIFIED")
+        self.assertEqual(receipt["stage_7_decision"]["classification_status"], "OPEN_DEGENERATE")
+
+    def test_v20264_supplemental_holdout_clears_single_epoch(self):
+        self.v20264_input(classes=["pulsator"])
+        self.stages[2]["split_window_passed"] = False
+        self.stages[2]["supplemental_holdout"] = True
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[2]]["status"], "PASS_SINGLE_EPOCH")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_2_VERIFIED")
+
+    def test_v20264_seven_block_off_epoch_is_multi_epoch_pass(self):
+        self.v20264_input(freeze=True, independent=True, locked=True, joint=True, classes=["pulsator"])
+        off = block_sign_test(list(range(7)), [1.] * 7, modes=1)
+        self.stages[2]["preregistered_off_epoch"] = dict(
+            active_blocks=off["active_blocks"], occupied_blocks=off["occupied_blocks"],
+            adjusted_p=off["adjusted_p"], independent_dates=7)
+        receipt = self.execute()
+        self.assertEqual(receipt[gate.STAGES[2]]["status"], "PASS")
+        self.assertEqual(receipt["stage_7_decision"]["tier"], "TIER_1_CONFIRMED")
+
 
 if __name__ == "__main__":
     unittest.main()

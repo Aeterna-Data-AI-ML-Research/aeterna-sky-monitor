@@ -68,6 +68,6 @@ jobs:
       - name: Run verification and integrity unit tests
         env:
           PYTHONPATH: src:web/discovery-browser
-        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_integrity tests.test_science_gates tests.test_discovery_browser -v
+        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_roman_bjd_tdb tests.test_integrity tests.test_science_gates tests.test_discovery_browser -v
       - name: Document the Docker verification test entrypoint
         run: grep -F "unittest discover -s /app/tests" scripts/run_roman_verification.sh

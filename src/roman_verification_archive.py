@@ -133,9 +133,12 @@ def spacecraft(v, digest):
     assert h == digest, v
     match = re.search(rb'\bephemeris: \{([^}]+)\}',data)
     e = dict([tuple(x.strip().split(': ',1)) for x in match[1].decode().split(',')])
-    assert e['ephemeris_reference_frame']=='ICRS/BCRS'
-    return (e['time'], [float(e['spatial_'+k]) for k in 'xyz'],
-            [float(e['velocity_'+k]) for k in 'xyz'], str(p), h)
+    from roman_bjd_tdb import icrs_barycentric_state
+    pos, vel = icrs_barycentric_state(
+        [float(e['spatial_'+k]) for k in 'xyz'],
+        [float(e['velocity_'+k]) for k in 'xyz'],
+        e['ephemeris_reference_frame'])
+    return (e['time'], list(pos), list(vel), str(p), h)
 
 @lru_cache(maxsize=1)
 def staged_states():

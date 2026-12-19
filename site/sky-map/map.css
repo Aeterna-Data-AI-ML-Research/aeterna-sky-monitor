@@ -38,7 +38,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .marker::before, .dot { content: ""; display: block; margin: auto; width: 17px; height: 17px; border: 2px solid currentColor; border-radius: 50%; box-shadow: 0 0 0 1px #021015, 0 0 0 5px #80ebd322; }
 .marker:hover, .marker:focus-visible, .marker.active { z-index: 2; background: #8ae9dd22; }
 .marker.active::before { outline: 1px solid currentColor; outline-offset: 5px; }
-.marker span { position: absolute; top: 50%; transform: translateY(-50%); left: 40px; max-width: min(165px, 40vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #071522eb; border: 1px solid currentColor; border-radius: 4px; padding: 5px 7px; font: 600 12px var(--mono); }
+.marker span { position: absolute; top: 50%; transform: translateY(-50%); left: 40px; max-width: min(220px, 48vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #071522eb; border: 1px solid currentColor; border-radius: 4px; padding: 5px 7px; font: 600 12px var(--mono); }
 .marker.left span { left: auto; right: 40px; }
 .marker.active span, .marker:hover span { background: var(--mint); color: #04151b; }
 .marker.pin { color: var(--gold); }

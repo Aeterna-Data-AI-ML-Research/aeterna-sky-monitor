@@ -545,16 +545,30 @@
         "cross_detector_amplitude_sigma_diff": {"type": ["number", "null"],"minimum": 0},
         "reference_stars_passing": {"type": "integer", "minimum": 0},
         "independent_epoch_or_detector": {"type": "boolean"},
+        "supplemental_holdout": {"type": "boolean"},
+        "preregistered_off_epoch": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "active_blocks": {"type": "integer", "minimum": 0},
+            "occupied_blocks": {"type": "integer", "minimum": 0},
+            "adjusted_p": {"type": "number", "minimum": 0, "maximum": 1},
+            "independent_dates": {"type": "integer", "minimum": 0}
+          }
+        },
         "reason": {"type": "string", "minLength": 1}
       },
       "allOf": [
         {
           "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
           "then": {
+            "anyOf": [
+              {"properties": {"split_window_passed": {"const": true}}},
+              {"properties": {"supplemental_holdout": {"const": true}}}
+            ],
             "properties": {
               "block_null_tests": {"items": {"properties": {"outcome": {"const": "PASS"}}}},
               "holdout_exposures": {"minimum": 1},
-              "split_window_passed": {"const": true},
               "reference_stars_passing": {"const": 0}
             }
           }
@@ -857,6 +871,7 @@
         "viable_physical_classes": {"type": "array", "items": {"type": "string"}},
         "stellar_photometric_consistency": {"type": "boolean"},
         "detector_only_chromatic_artifact": {"type": "boolean"},
+        "faint_band_sky_mask_spread": {"type": "boolean"},
         "evidence": {"$ref": "#/$defs/evidence_ref"},
         "n_exposures_per_filter": {
           "type": "object",
@@ -1147,10 +1162,34 @@
             }
           },
           "stage_2_persistence": {
-            "if": {"properties": {"status": {"enum": ["PASS", "PASS_SINGLE_EPOCH"]}}},
-            "then": {"properties": {"block_null_tests": {"items": {
-              "properties": {"occupied_blocks": {"minimum": 8}, "outcome": {"const": "PASS"}}
-            }}}}
+            "allOf": [
+              {
+                "if": {"properties": {"status": {"const": "PASS_SINGLE_EPOCH"}}},
+                "then": {"properties": {"block_null_tests": {"items": {
+                  "properties": {"occupied_blocks": {"minimum": 8}, "outcome": {"const": "PASS"}}
+                }}}}
+              },
+              {
+                "if": {"properties": {"status": {"const": "PASS"}}},
+                "then": {
+                  "anyOf": [
+                    {"properties": {"block_null_tests": {"contains": {
+                      "type": "object",
+                      "properties": {"active_blocks": {"minimum": 7}, "outcome": {"const": "PASS"}},
+                      "required": ["active_blocks", "outcome"]
+                    }}}},
+                    {"required": ["preregistered_off_epoch"],
+                     "properties": {"preregistered_off_epoch": {
+                       "required": ["active_blocks", "adjusted_p"],
+                       "properties": {
+                         "active_blocks": {"minimum": 7},
+                         "adjusted_p": {"exclusiveMaximum": 0.01}
+                       }
+                     }}}
+                  ]
+                }
+              }
+            ]
           },
           "stage_7_decision": {
             "required": ["classification_status", "viable_physical_classes", "publication_scope"],

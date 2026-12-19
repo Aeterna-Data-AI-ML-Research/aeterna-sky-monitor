@@ -14,7 +14,7 @@ from roman_verification import POLICY_REVISION, STAGES, verify
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = {"run.json", "progress.sqlite3", *(key + ".json" for key in STAGES)}
 OLD = {
-    "WFI09-2986": ("TIER_3_EXPLORATORY", ROOT / "outputs/roman-verification/20261219T092152Z-2986-regrade/input"),
+    "WFI09-2986": ("TIER_3_EXPLORATORY", ROOT / "outputs/roman-verification/20261219T100943Z-sprint15/input"),
     "WFI09-180283": ("TIER_3_EXPLORATORY", ROOT / "outputs/roman-verification-pair/20261213T230833Z/180283/input"),
     "WFI09-184508": ("TIER_3_EXPLORATORY", ROOT / "outputs/roman-verification-pair/20261213T230833Z/184508/input"),
     "B1-81101": ("TIER_4_REJECTED", ROOT / "outputs/roman-b181101/20261214T134640Z/verified-run/input"),

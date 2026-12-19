@@ -1,6 +1,6 @@
 # WFI09-184508
 
-**Tier 3 · Exploratory** Candidate multiperiodic pulsator. Its subtype and LMC membership remain open.
+**Unverified · v2026.4** · Parked in SQLite. Core Stages 1–4 remain UNAVAILABLE (full target-pixel persistence history missing). Not a public catalog discovery. Candidate multiperiodic pulsator. Its subtype and LMC membership remain open.
 
 | Measurement | Result |
 | --- | --- |

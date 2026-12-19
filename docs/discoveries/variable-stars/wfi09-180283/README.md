@@ -1,6 +1,6 @@
 # WFI09-180283
 
-**Tier 3 · Exploratory** · Roman saw a brightness cycle of about 1 hour 41 minutes on two detectors. The observations leave several possible periods and do not yet establish the type of star.
+**Unverified · v2026.4** · Parked in SQLite. Core Stages 1–4 remain UNAVAILABLE (archived predecessor checks lack 30-minute clean history). Not a public catalog discovery. Roman saw a brightness cycle of about 1 hour 41 minutes on two detectors. The observations leave several possible periods and do not yet establish the type of star.
 
 | Measurement | Result |
 | --- | --- |
@@ -8,7 +8,7 @@
 | Usable F146 visits | 129 on WFI08 and 569 on WFI09 |
 | WFI09 localization | 0.033 ± 0.034 px from the target |
 | Catalog checks | 0 known variable matches within 2″ across 25 checks |
-| Verification | v2026.2.2 · 14 December 2026 |
+| Verification | v2026.4 · UNVERIFIED · parked in SQLite |
 
 Only four usable WFI08 visits had a complete, clean detector history. The signal merits follow-up, but the earlier epoch cannot yet confirm the timing independently.
 

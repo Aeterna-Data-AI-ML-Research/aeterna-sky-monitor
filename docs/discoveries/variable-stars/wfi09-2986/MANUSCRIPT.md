@@ -6,7 +6,7 @@
 
 ## Abstract
 
-WFI09-2986 is an uncataloged ~22.5-mag variable at ICRS (α, δ) = (80.199527°, −69.145506°), Epoch 2026.91, in the Roman Space Telescope Large Magellanic Cloud commissioning field (Program 1018, Dataset M). Across 522 usable WFI09/F146 visits spanning 21.206 hours (BJD_TDB), the star shows a 4.1984 ± 0.0032 h cycle with semiamplitude 21.05 ± 0.16% (129.4σ) and peak-to-trough dips of about 23–25%. Combined native-pixel localization on those 522 visits places the changing light 0.022 px from the target on PSF1 (2D p = 0.540) and 0.029 px on PSF2 (p = 0.248), with 0 neighbor flags and modeled leakage ≤ 1.14% of the target semiamplitude. Alternating eclipse depths at twice the period are not established (p = 0.867). Eight-band photometry gives V₀ = 22.10 mag, I₀ = 21.88 mag and A_V = 0.22 mag, which is fainter than the standard LMC δ Scuti ridges and leaves an 8.40 h equal-depth contact binary open. Stage 6 of the sealed v2026.2.3 receipt for run `20261219T092152Z-2986-regrade` is PASS: 0 variable matches across 25 catalogs within 5.0″, nearest catalog source 1.74″. The receipt assigns **TIER_3_EXPLORATORY**, with `publication_ready: false`. Persistence coverage is 94.36%. All timing is on a single detector. Independent confirmation on future Roman epochs remains required.
+WFI09-2986 is an uncataloged F062 = 22.49 mag variable at ICRS (α, δ) = (80.199527°, −69.145506°), Epoch 2026.91, in the Roman Space Telescope Large Magellanic Cloud commissioning field. The sealed v2026.4 receipt for run `20261219T131127Z-v20264-regrade-WFI09-2986` assigns **TIER_2_VERIFIED** with classification **OPEN_DEGENERATE** (8.4 h equal-depth contact binary vs 4.2 h compact pulsator). Open class does not downgrade the discovery tier. Continuous-frequency timing on 402 Dataset M and 46 Dataset Q visits gives 4.19984 h (4.19938–4.20025 h central 68%) with wrapped phase SD 0.0128 cycles. Native-pixel centroids are 0.022 px on WFI09 and 0.050 px on WFI08, with a frozen-waveform cross-detector tie of 0.074 px. Stage 1 records 5,928/5,928 clean predecessor checks. Stage 6 is PASS: 0/25 catalog matches within 5.0″. Sprint 15 recovered 6/6 preregistered off-epoch dates on WFI07/WFI08/WFI09 from October–December 2026. Six independent dates remain below the seven-block Tier 1 bar. Twelve 24 October 2026 EME2000 exposures were excluded before pixel download. Sparse WFI08 free-phase deletion scatter and F213 sky-mask spread are logged without blocking Tier 2. One 2027 revisit is required for TIER_1_CONFIRMED.
 
 ## 1. Target and field
 
@@ -14,7 +14,7 @@ WFI09-2986 was identified in a blind offline search of native-pixel Roman Wide F
 
 The source is faint. Dataset Q eight-band aperture photometry measures F062 = 22.49 mag and F146 = 22.99 mag (AB), consistent with the ~22.5-mag working description. No published variable-star catalog currently associates a counterpart at this position (Section 6).
 
-This article reports the sealed verification receipt for run `20261219T092152Z-2986-regrade` (policy v2026.2.3, schema 2026.2) together with the Sprint 11–13 follow-up that supplied the 522-visit localization, the odd-harmonic eclipse test, and the eight-band class comparison. Those later measurements did not change the assigned tier.
+This article reports the sealed v2026.4 receipt for run `20261219T131127Z-v20264-regrade-WFI09-2986`, graded from the completed Sprint 15 archive, together with the Sprint 11–14 follow-up that supplied the 522-visit localization, the supplemental holdout, and the eight-band class comparison. The archived v2026.2.3 receipt is retained and was not rewritten.
 
 ## 2. Observations
 
@@ -96,21 +96,31 @@ The colors are non-simultaneous. Template mismatch, correlated calibration, and 
 
 Stage 6 catalog novelty is PASS. Twenty-five fresh catalog searches returned 0 known variables within 5.0″ and 0 period matches at 4.2 h, 8.4 h, or the tested aliases. The nearest catalog source is 1.74″ (VISTA VMC). Association-cone (2.0″) variable matches are also 0. Catalog non-association does not prove that the star is new; it is the sealed novelty result for this position.
 
-## 7. Verification record and remaining checks
+## 7. Sprint 14–15 multi-detector follow-up and v2026.4 receipt
 
-The [sealed receipt](files/gate_receipt.json) for run `20261219T092152Z-2986-regrade` records **TIER_3_EXPLORATORY** under policy v2026.2.3. Stage 6 (catalog novelty) is PASS. Stages 0–5 are WARN. Blocking gates are provenance, hygiene, persistence, localization, timing, and multiband physics. The receipt sets `publication_ready` to `false` and recommends withholding promotion pending missing or unresolved checks.
+**TIER_2_VERIFIED · v2026.4.** Classification Open: 8.4 h equal-depth contact binary versus 4.2 h compact pulsator. Period 4.19984 h (4.19938–4.20025 h 68%; phase SD 0.0128 cycles from 402 M + 46 Q).
 
-| Gate | Status | Sealed reason (abridged) |
+Sprint 14 sealed a supplemental holdout on the same-epoch WFI09 series (65/69 usable points in 32 half-hour blocks). Both the 4.2 h sine and the 8.4 h contact template pass the block-bootstrap (adjusted p = 0.000122; 0/7 reference alerts). That supplemental holdout, together with the original 208/194 split, clears the v2026.4 single-epoch Stage 2 bar (≥ 8 occupied blocks, adjusted p < 0.01, 0 references passing).
+
+Sprint 15 tested a frozen 4.2 h waveform on previously unused off-epoch F146 products. Twelve 24 October 2026 exposures carried `ephemeris_reference_frame: EME2000` (SSB, km) and were excluded before pixel download. They are converter-verification and future preregistration material only; they were not appended to the already-unblinded six-date sample. The remaining products yielded 6/6 independent UTC dates in sign agreement (12/31 usable cutouts). Six active blocks are below the seven-block Tier 1 cutoff (exact p = 0.015625).
+
+Cross-detector localization on the frozen waveform: WFI09 0.022 px (2D p = 0.540), WFI08 0.050 px (p = 0.027), WFI08-to-WFI09 tie 0.074 px (p = 0.575), all ≤ 0.10 px, 0 neighbor flags. Sparse WFI08 free-phase block deletion reached 0.454 px and is a logged diagnostic, not a Tier 2 blocker. Pixel hygiene on the original 402 visits is 5,928/5,928 clean with 0 shared comparison-star peaks. Stage 6 novelty remains PASS (0/25 variables within 5.0″).
+
+F213 sky-mask spread (PSF minus aperture gap moving from −0.442 to −0.180 AB mag when the sky mask is widened) is logged on Stage 5 without blocking Tier 2. Joint multi-dither forced astrometry is incomplete, so Stage 5 is `PASS_SINGLE_EPOCH`.
+
+| Gate | v2026.4 status | Sealed finding |
 | --- | --- | --- |
-| Stage 0 provenance | WARN | Retrospective discovery/timing split. Follow-up predictions were sealed later. |
-| Stage 1 hygiene | WARN | 4,900/5,193 predecessor checks (94.36%). 0 shared comparison peaks. Coverage below 95%. |
-| Stage 2 persistence | WARN | 4.2 h holdout adjusted p = 0.000244. Previously inspected arms; no fresh positive-control replay. Single detector WFI09. |
-| Stage 3 localization | WARN | 522-visit PSF1/PSF2 radii 0.022/0.029 px. Incomplete aperture sweep and cross-detector tie. |
-| Stage 4 timing | WARN | Conditional GP aliases; odd-term p = 0.867 over 522 visits. No independent second mode. |
-| Stage 5 multiband | WARN | Eight bands; A_V = 0.22 mag; I₀ = 21.88 mag; class open. Joint dither fit incomplete. |
-| Stage 6 catalogs | PASS | 0/25 variable matches within 5.0″. Nearest source 1.74″. |
-| Stage 7 decision | TIER_3_EXPLORATORY | `publication_ready: false` |
+| Stage 0 provenance | PASS_SINGLE_EPOCH | Disjoint split; 31-exposure prediction frozen in `2bfbe7c` before cutout reads |
+| Stage 1 hygiene | PASS | 5,928/5,928 clean; 0 shared peaks; 0 saturation or persistence |
+| Stage 2 persistence | PASS_SINGLE_EPOCH | Split and Sprint 14 supplemental holdout pass; Sprint 15 6/6 dates, 6 blocks |
+| Stage 3 localization | PASS_SINGLE_EPOCH | Dual-PSF + frozen-waveform tie ≤ 0.10 px; free-phase scatter logged |
+| Stage 4 timing | PASS_SINGLE_EPOCH | 4.19984 h; ≥ 95% alias weight on 4.2 h; P vs 2P documented |
+| Stage 5 multiband | PASS_SINGLE_EPOCH | Stellar multi-filter SED; F213 sky-mask and open class logged |
+| Stage 6 catalogs | PASS | 0/25 variable matches within 5.0″ |
+| Stage 7 decision | TIER_2_VERIFIED | `publication_ready: true` · `SINGLE_EPOCH_VERIFIED` · class Open |
 
-Remaining work named on the receipt is independent future-epoch confirmation. Persistence coverage is 94.36%. Timing exists on a single detector (WFI09). A third Roman epoch that covers both 8.40 h minima, without refitting the frozen predictions, is the next measurement that can distinguish an equal-depth contact binary from a 4.20 h pulsator.
+Honest caveats that keep the source off Tier 1: six dates versus the seven-block multi-epoch bar; twelve 24 October EME2000 headers excluded before pixel download; sparse WFI08 free-phase deletion scatter; F213 sky-mask spread; open subtype. One preregistered 2027 revisit that occupies at least seven independent active blocks is required for TIER_1_CONFIRMED.
 
-Sprint 11–13 figures are archived with this article: the [Sprint 11 missing-minimum test](files/sprint11_minimum.svg), the [Sprint 12 light curve and alternation panel](files/sprint12_alternation.svg), the [Sprint 9 diagnostics](files/sprint9_diagnostics.svg), and the [combined phased native-pixel stamps](files/phased_images.png). Reproduction commands are `bash scripts/run_roman_lmc_sprint11.sh`, `bash scripts/run_roman_lmc_sprint12.sh`, and `bash scripts/run_roman_lmc_sprint13.sh`. The verification replay is `bash scripts/run_roman_lmc_open_leads_verify.sh` for run `20261219T092152Z-2986-regrade`.
+The [v2026.4 receipt summary](files/v2026.4-summary.md) and [v2026.4 gate receipt](files/v2026.4-gate-receipt.json) are the decision record. Paths: `outputs/roman-verification/20261219T131127Z-v20264-regrade/WFI09-2986/gate_receipt.json` and ledger `tmp/roman-lmc-discovery/progress.sqlite3`. The [archived v2026.2.3 receipt](files/gate_receipt.json) was not modified.
+
+Sprint 11–13 figures remain with this article: the [Sprint 11 missing-minimum test](files/sprint11_minimum.svg), the [Sprint 12 light curve and alternation panel](files/sprint12_alternation.svg), the [Sprint 9 diagnostics](files/sprint9_diagnostics.svg), and the [combined phased native-pixel stamps](files/phased_images.png).

@@ -117,8 +117,11 @@ def barycentric(row, ra, dec, fallback, target):
     assert abs((mid-arc).sec)<2.0
     if 'ephemeris' in row:
         ep=row['ephemeris']
-        assert ep['ephemeris_reference_frame']=='ICRS/BCRS'
-        state, position, velocity = ep['time'], [ep[f'spatial_{k}'] for k in 'xyz'], [ep[f'velocity_{k}'] for k in 'xyz']
+        from roman_bjd_tdb import icrs_barycentric_state
+        position, velocity = icrs_barycentric_state(
+            [ep[f'spatial_{k}'] for k in 'xyz'], [ep[f'velocity_{k}'] for k in 'xyz'],
+            ep['ephemeris_reference_frame'])
+        state, position, velocity = ep['time'], list(position), list(velocity)
     else:
         state,position,velocity,path,sha=archive.spacecraft(target,fallback['sha256'])
         row.update(state_receipt=dict(path=path,sha256=sha))

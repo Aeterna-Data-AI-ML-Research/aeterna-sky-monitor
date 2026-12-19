@@ -72,8 +72,8 @@
   </dialog>
   <section id="framework" aria-labelledby="framework-title">
     <header class="framework-heading">
-      <h2 id="framework-title">How the framework works</h2>
-      <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/protocols/VERIFICATION_PROTOCOL.md">Verification protocol <span aria-hidden="true">↗</span></a>
+      <h2 id="framework-title">Aeterna Verification Scale</h2>
+      <a href="https://github.com/Aeterna-Data-AI-ML-Research" data-github="docs/protocols/VERIFICATION_PROTOCOL.md">Protocol v2026.4 <span aria-hidden="true">↗</span></a>
     </header>
     <ol class="framework-steps">
       <li><h3>Fetch</h3><p>Native cutouts from public archives, checksum-verified before photometry.</p></li>
@@ -82,10 +82,12 @@
       <li><h3>Confirm</h3><p>Preregistered Tier 1–4 verification, sealed in a receipt.</p></li>
     </ol>
     <dl class="tier-guide">
-      <div><dt>Tier 1 · Confirmed</dt><dd>Variability passes the core tests.</dd></div>
+      <div><dt>Tier 1 · Confirmed</dt><dd>Multi-epoch. Core stages PASS.</dd></div>
+      <div><dt>Tier 2 · Verified</dt><dd>Single-epoch discovery. Open class does not downgrade.</dd></div>
       <div><dt>Tier 3 · Exploratory</dt><dd>Evidence is still incomplete.</dd></div>
       <div><dt>Tier 4 · Rejected</dt><dd>A required test ruled out promotion.</dd></div>
     </dl>
+    <p class="tier-note">Astrophysical classification is orthogonal to discovery tier. Unverified stars stay parked in SQLite and are not listed in the public catalog.</p>
   </section>
   <section id="discoveries" aria-labelledby="campaign-name discoveries-title">
     <p class="campaign-label" id="campaign-name"><strong>Campaign 1</strong> Roman Space Telescope · Large Magellanic Cloud <span>Commissioning · Dataset M, PID 1018</span></p>
@@ -101,9 +103,9 @@
         </a>
         <div class="discovery-card-copy">
           <h3>WFI09-2986</h3>
-          <p class="discovery-tier"><a href="discoveries/wfi09-2986/#files" aria-label="Tier 3 exploratory. Verification receipt for run 20261219T092152Z-2986-regrade">Tier 3 · Exploratory</a></p>
-          <p class="discovery-measurement">4.20 / 8.40&nbsp;<span>h</span></p>
-          <p class="discovery-summary">Uncataloged ~22.5-mag variable (0/25 catalog matches within 5″; nearest source 1.74″) showing ~23–25% dips across 522 WFI09 visits, localized to 0.022 px with 0 neighbor flags. Eight-band photometry disfavors standard LMC pulsators, leaving an 8.4 h equal-depth contact binary open pending future Roman epochs.</p>
+          <p class="discovery-tier verified"><a href="discoveries/wfi09-2986/#files" aria-label="Tier 2 verified discovery. v2026.4 receipt for run 20261219T131127Z-v20264-regrade-WFI09-2986">Tier 2 · Verified Discovery</a></p>
+          <p class="discovery-measurement">4.20&nbsp;<span>h</span></p>
+          <p class="discovery-summary">Uncataloged F062 = 22.49 mag variable (0/25 catalog matches within 5″; nearest source 1.74″). Sealed period 4.19984 h (possible 8.40 h binary). Class: Open. Multi-detector 6/6 Sprint 15 dates. TIER_2_VERIFIED · v2026.4.</p>
           <a class="discovery-report" href="discoveries/wfi09-2986/" aria-label="Read the article for WFI09-2986">Read article <span aria-hidden="true">→</span></a>
         </div>
       </article>
@@ -125,9 +127,9 @@
         </a>
         <div class="discovery-card-copy">
           <h3>WFI09-184508</h3>
-          <p class="discovery-tier">Tier 3 · Exploratory</p>
+          <p class="discovery-tier">Unverified</p>
           <p class="discovery-measurement">2.641 / 2.310&nbsp;<span>h</span></p>
-          <p class="discovery-summary">Two signals support a multiperiodic pulsator candidate. The second repeated at its predicted phase in 133 additional visits.</p>
+          <p class="discovery-summary">Two signals support a multiperiodic pulsator candidate. Parked in SQLite under v2026.4: full target-pixel persistence history is missing. Not a public catalog discovery.</p>
           <a class="discovery-report" href="discoveries/wfi09-184508/" aria-label="Read the article for WFI09-184508">Read article <span aria-hidden="true">→</span></a>
         </div>
       </article>
@@ -161,9 +163,9 @@
         </a>
         <div class="discovery-card-copy">
           <h3>WFI09-180283</h3>
-          <p class="discovery-tier"><a href="discoveries/wfi09-180283/#files" aria-label="Tier 3 exploratory. Verification receipt for WFI09-180283">Tier 3 · Exploratory</a></p>
+          <p class="discovery-tier"><a href="discoveries/wfi09-180283/#files" aria-label="Unverified. v2026.4 receipt parked in SQLite">Unverified</a></p>
           <p class="discovery-measurement">≈1.68 <span>h</span></p>
-          <p class="discovery-summary">Two-detector detection (WFI08 and WFI09), 0.033 px localization on WFI09, 0/25 catalog matches, held at Tier 3 by WFI08 ramp-jump/predecessor checks.</p>
+          <p class="discovery-summary">Two-detector detection (WFI08 and WFI09). Parked in SQLite under v2026.4: predecessor history was not rebuilt to the 30-minute clean-coverage bar. Not a public catalog discovery.</p>
           <a class="discovery-report" href="discoveries/wfi09-180283/" aria-label="Read the article for WFI09-180283">Read article <span aria-hidden="true">→</span></a>
         </div>
       </article>

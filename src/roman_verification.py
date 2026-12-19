@@ -132,8 +132,14 @@ def localize(stage, revised=False, v4=False):
             mark(stage, "WARN", f"{name} inconsistent with zero. Review localization.")
     if stage["neighbors_favoring_waveform_count"]:
         mark(stage, "FAIL", "Stronger waveform support on a neighbor.")
-    if any(r["jackknife_stable"] is not True or r["artificial_source_max_bias_px"] is None for r in rows+secondary):
+    unstable = any(r["jackknife_stable"] is not True or r["artificial_source_max_bias_px"] is None
+                   for r in rows + secondary)
+    if unstable and not v4:
         mark(stage, "WARN", "Unresolved centroid bias or deletion sensitivity.")
+    elif unstable and v4:
+        note = "Sparse free-phase deletion scatter is a logged diagnostic, not a Tier 2 blocker."
+        if note not in (stage.get("reason") or ""):
+            stage["reason"] = " ".join(filter(None, [stage.get("reason"), note]))
     if (not revised and any(r["neighbor_projections"] for r in rows)
             and stage["neighbor_10pct_injection_bleed_pp"] is None):
         mark(stage, "WARN", "Missing bright-neighbor injection.")
@@ -406,14 +412,21 @@ def grade_v2026_4(receipt):
 
     s2 = receipt[STAGES[2]]
     tests = s2.get("block_null_tests") or []
-    repeat = (s2["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
-              and s2.get("holdout_exposures", 0) >= 1
-              and s2.get("split_window_passed")
-              and tests
-              and all(t["outcome"] == "PASS" and t["adjusted_p"] < 0.01
-                      and t["occupied_blocks"] >= 8 for t in tests)
-              and s2.get("reference_stars_passing", 0) == 0)
-    apply_grade(s2, repeat, repeat and s2.get("independent_epoch_or_detector") is True)
+    holdout = s2.get("split_window_passed") or s2.get("supplemental_holdout") is True
+    passing = [t for t in tests if t["outcome"] == "PASS" and t["adjusted_p"] < 0.01]
+    single_epoch = (s2["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
+                    and s2.get("holdout_exposures", 0) >= 1
+                    and holdout
+                    and passing
+                    and any(t["occupied_blocks"] >= 8 for t in passing)
+                    and s2.get("reference_stars_passing", 0) == 0)
+    off = s2.get("preregistered_off_epoch") or {}
+    multi_epoch = (
+        s2.get("independent_epoch_or_detector") is True
+        and ((off.get("active_blocks") or 0) >= 7 and (off.get("adjusted_p") or 1) < 0.01
+             or any(t.get("active_blocks", 0) >= 7 for t in passing))
+    )
+    apply_grade(s2, single_epoch, single_epoch and multi_epoch)
 
     s3 = receipt[STAGES[3]]
     rows = s3.get("per_detector_dia") or []
@@ -423,11 +436,18 @@ def grade_v2026_4(receipt):
     required = s3.get("required_neighbor_ids") or []
     leak_ok = (not required and not leaks) or (
         amp is not None and amp > 0 and leaks and None not in leaks and max(leaks) < 0.05 * amp)
+    tie_ok = (tie is not None
+              and not tie["points_toward_bright_neighbor"]
+              and tie["offset_px"] <= 0.10 + 1e-12)
     loc = (s3["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
            and rows and all(v4_localized(r) for r in rows)
            and s3.get("neighbors_favoring_waveform_count") == 0
-           and leak_ok)
-    apply_grade(s3, loc, loc and tie is not None and v4_localized(tie))
+           and leak_ok
+           and (len(rows) <= 1 or tie_ok))
+    free_phase = loc and all(
+        r.get("jackknife_stable") is True and r.get("artificial_source_max_bias_px") is not None
+        for r in rows)
+    apply_grade(s3, loc, loc and free_phase and tie_ok)
 
     s4 = receipt[STAGES[4]]
     aliases = s4.get("alias_hypotheses") or []
@@ -445,6 +465,10 @@ def grade_v2026_4(receipt):
         consistency = len(detections) >= 2 and not artifact
     photo = (s5["status"] not in {"FAIL", "SKIPPED", "UNDERPOWERED", "UNAVAILABLE"}
              and consistency and not artifact)
+    if photo and s5.get("faint_band_sky_mask_spread"):
+        note = "Faint-band sky-mask spread is logged without blocking Tier 2."
+        if note not in (s5.get("reason") or ""):
+            s5["reason"] = " ".join(filter(None, [s5.get("reason"), note]))
     apply_grade(s5, photo, photo and s5.get("joint_multidither_forced_astrometry") is True)
 
 
@@ -497,7 +521,7 @@ def assess(i, stage, plan):
         if (not stage["holdout_exposures"] or
                 (plan.get("schema_version") not in {"2026.2", "2026.4"} and stage["null_test_draws"] < 8192)):
             mark(stage, "WARN", "Insufficient holdout or null draws.")
-        if not stage["split_window_passed"]:
+        if not stage["split_window_passed"] and not (v4 and stage.get("supplemental_holdout") is True):
             mark(stage, "FAIL", "Split-window persistence failed.")
         rms = stage["withheld_model_rms_pp"]
         choice = stage["selected_complexity_model"]

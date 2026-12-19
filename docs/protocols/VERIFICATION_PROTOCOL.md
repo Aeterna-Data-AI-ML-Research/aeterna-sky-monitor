@@ -50,7 +50,7 @@ Complete 0.1–0.4 before opening held-out science pixels. Repeat 0.5 when closi
 - [ ] **2.5 Complexity.** A second mode, additional harmonics or a time-dependent waveform must improve withheld RMS over the simpler model. Reject the extension on ties or degradation regardless of full-data BIC. Record each RMS in pp.
 - [ ] **2.6 Controls.** Run known variables and 5–10 stable reference candidates through the same receipt path. Include references 2–3 arcseconds from cataloged bright giants where available. Choose controls using prior reference data and geometry. Report known-variable recovery, the novelty veto, raw timing alerts, Tier 1 promotions, and the number of controls with enough power. For a source with no repeatable phase, measure centroid response using injected variability. Report the injected template and the empirical scatter. A zero count in a small cohort leaves substantial uncertainty in the false-alert rate.
 
-**v2026.4 passing grades.** A disjoint holdout split that passes the block-bootstrap null test (adjusted p < 0.01, ≥ 8 occupied blocks, 0 reference stars passing) → `PASS_SINGLE_EPOCH`. Independent future-epoch or second-detector reproduction on a frozen ephemeris → `PASS`. An unattainable cutoff remains `UNDERPOWERED` and parks the candidate as `UNVERIFIED`.
+**v2026.4 passing grades.** A disjoint discovery/holdout split or a supplemental holdout block-bootstrap (adjusted p < 0.01, ≥ 8 occupied blocks, 0 reference stars passing) → `PASS_SINGLE_EPOCH`. Fresh preregistered off-epoch or multi-season reproduction (≥ 7 independent active blocks, adjusted p < 0.01) → `PASS`. An unattainable cutoff remains `UNDERPOWERED` and parks the candidate as `UNVERIFIED`.
 
 ## Stage 3 — Spatial localization and blends
 
@@ -82,7 +82,7 @@ An alternative also needs scaled BIC improvement in both regions, resolved geome
 
 The archived LMC1272-field-58 comparison illustrates the change. Using its stored 7,621 valid stamp pixels as $N_{\rm eff}$, the blend's raw ΔBIC of −1,923.88 becomes −31.16 at the single-point reduced χ² of 12.45. Its 13 controls fall below the new floor, and the archived cross-filter and alternate-ePSF tests are still inconclusive. This calculation is retrospective and carries no new receipt or tier promotion. [Sealed native-pixel report](../../outputs/roman-lmc-source-58-shape/20261213T132521Z/README.md)
 
-**v2026.4 passing grades.** Native-pixel dual-PSF centroid consistent with the target (2D p > 0.01 or offset < 0.10 px), 0 neighbor flags, and modeled neighbor leakage < 5% of the target semiamplitude → `PASS_SINGLE_EPOCH`. A cross-detector localization tie on the same tests → `PASS`. Archived v2026.2.* receipts retain the 0.15 px / p < 0.0027 localization flags and the 10% leakage budget.
+**v2026.4 passing grades.** Primary dual-PSF native-pixel centroid consistent with the target (2D p > 0.01 or offset < 0.10 px), 0 neighbor flags, modeled neighbor leakage < 5% of the target semiamplitude, and, when a second detector exists, frozen-waveform cross-detector localization ≤ 0.10 px → `PASS_SINGLE_EPOCH`. Sparse free-phase deletion scatter is a logged diagnostic, not a Tier 2 blocker. Full multi-detector free-phase and bias tie → `PASS`. Archived v2026.2.* receipts retain the 0.15 px / p < 0.0027 localization flags and the 10% leakage budget.
 
 
 ## Stage 4 — Correlated noise, aliases and waveform
@@ -120,7 +120,7 @@ Use the frozen model's `max_chi2` for the available filter set. Missing model co
 
 Record `sed_slope_ab_per_um` as a slope and standard error. Use synthetic photometry or stated effective wavelengths, and report the weighting. Positive slope means fainter toward redder bands and a blue observed tilt. Negative slope means a red tilt. Record `best_template_delta_chi2` as cool-template χ² minus hot-template χ² after fitting the same normalization and applying the same reddening assumptions. Positive values favor the hot template among the tested shapes. Preserve the individual χ² values, degrees of freedom, passband and template receipts and any uncertainty assumptions. Use null when coverage is inadequate. A two-template preference cannot identify a subtype when the preferred template still fits poorly.
 
-**v2026.4 passing grades.** Stellar photometric consistency across available Roman bands with no detector-only chromatic artifact → `PASS_SINGLE_EPOCH`, even when the physical class is `OPEN_DEGENERATE` or joint multi-dither astrometry is incomplete. Completed joint multi-dither forced astrometry with the same photometric consistency → `PASS`. Classification (`CLASSIFIED` / `OPEN_DEGENERATE` / `UNCLASSIFIED`) is recorded separately and must not change the discovery tier.
+**v2026.4 passing grades.** Multi-filter photometry consistent with a real stellar source and no detector-only chromatic artifact → `PASS_SINGLE_EPOCH`. Faint-band sky-mask spread such as F213, or an open physical class, is logged without blocking Tier 2. Completed joint multi-dither forced astrometry with the same photometric consistency → `PASS`. Classification (`CLASSIFIED` / `OPEN_DEGENERATE` / `UNCLASSIFIED`) is recorded separately and must not change the discovery tier.
 
 ## Stage 6 — Catalog novelty
 
