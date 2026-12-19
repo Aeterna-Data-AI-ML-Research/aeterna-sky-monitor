@@ -10,9 +10,9 @@
 | Pixel hygiene | 5,928/5,928 predecessor checks clean (100%); 0 shared comparison-star peaks |
 | Catalog checks | Stage 6 PASS: 0/25 variable matches within 5.0″; nearest catalog source 1.74″ |
 | Classification | OPEN_DEGENERATE · binary, pulsator |
-| Verification | TIER_2_VERIFIED · v2026.4 · run `20261219T130355Z-sprint16` · 0 WARN / 0 FAIL |
+| Verification | TIER_2_VERIFIED · v2026.4 · run `20261219T151058Z-sprint17` · 0 WARN / 0 FAIL |
 
-Uncataloged ~22.5-mag variable (F062 = 22.49). Dual-detector loc PASS. 6/6 off-epoch Oct–Dec 2026. Archive closure: 1,456 MAST detector products, 0 new IDs, 12 unused off-epoch F146 images spanning 15.63 minutes (1 block). Ready for external human review. One 2027 revisit is required for TIER_1_CONFIRMED.
+Uncataloged ~22.5-mag variable (F062 = 22.49). Dual-detector loc PASS. 6/6 off-epoch Oct–Dec 2026. Sprint 17: mirror-symmetric across 587 visits with flat blue-to-IR amplitude, favoring an 8.4 h equal-depth binary over standard thermal pulsators; class formally open. Archive closure: 1,456 Roman MAST records, 0 new IDs, 15.63 min unused F146, 0 HST, 0 JWST, 328 ESO (VMC 26 MJD, nearest 1.740″). Ready for external human review. One 2027 revisit is required for TIER_1_CONFIRMED.
 
 ## Files
 
@@ -21,8 +21,9 @@ Uncataloged ~22.5-mag variable (F062 = 22.49). Dual-detector loc PASS. 6/6 off-e
 - [Sprint 9 phased diagnostics](files/sprint9_diagnostics.svg)
 - [Combined 522-visit phased native pixels](files/phased_images.png)
 - [WFI09 finder crop](files/finder.png)
-- [Sprint 16 receipt summary](files/sprint16-summary.md) · [Sprint 16 gate receipt](files/sprint16-gate-receipt.json)
+- [Sprint 17 receipt summary](files/sprint17-summary.md) · [Sprint 17 gate receipt](files/sprint17-gate-receipt.json)
+- [Sprint 16 receipt summary](files/sprint16-summary.md) · [Sprint 16 gate receipt](files/sprint16-gate-receipt.json) (unchanged)
 - [v2026.4 regrade receipt](files/v2026.4-gate-receipt.json) (unchanged)
 - [Archived v2026.2.3 gate receipt](files/gate_receipt.json) (unchanged)
-- Replay: `outputs/roman-verification/20261219T130355Z-sprint16/` · `bash scripts/run_roman_lmc_sprint16.sh replay`
+- Replay: `outputs/roman-verification/20261219T151058Z-sprint17/` · `bash scripts/run_roman_lmc_sprint17.sh replay`
 - [Manuscript](MANUSCRIPT.md)

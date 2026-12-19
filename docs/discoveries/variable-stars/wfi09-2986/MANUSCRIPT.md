@@ -6,7 +6,7 @@
 
 ## Abstract
 
-WFI09-2986 is an uncataloged ~22.5-mag variable (F062 = 22.49) at ICRS (α, δ) = (80.199527°, −69.145506°), Epoch 2026.91, in the Roman Space Telescope Large Magellanic Cloud commissioning field. The sealed v2026.4 receipt for run `20261219T130355Z-sprint16` assigns **TIER_2_VERIFIED** with classification **OPEN_DEGENERATE** (binary / pulsator) and publication scope **SINGLE_EPOCH_VERIFIED**. Open class does not downgrade the discovery tier. Zero WARN and zero FAIL across seven gates: Stages 1, 3 and 6 are PASS; Stages 0, 2, 4 and 5 are PASS_SINGLE_EPOCH. Continuous-frequency timing on 402 Dataset M and 46 Dataset Q visits gives 4.19984 h (4.19938–4.20025 h central 68%) with wrapped phase SD 0.0128 cycles. Native-pixel centroids are 0.022 px on WFI09 and 0.051 px on WFI08, with a frozen-waveform cross-detector tie of 0.074 px. Stage 1 records 5,928/5,928 clean predecessor checks (100%). Stage 6 is PASS: 0/25 catalog matches within 5.0″. Sprint 15 recovered 6/6 off-epoch dates from October–December 2026; those six dates remain below the seven-block Tier 1 bar. Sprint 16 closed the archive on 1,456 MAST detector products, 0 new IDs, and 12 unused off-epoch F146 images spanning 15.63 minutes (1 block). The source is ready for external human review. One 2027 revisit is required for TIER_1_CONFIRMED.
+WFI09-2986 is an uncataloged ~22.5-mag variable (F062 = 22.49) at ICRS (α, δ) = (80.199527°, −69.145506°), Epoch 2026.91, in the Roman Space Telescope Large Magellanic Cloud commissioning field. The sealed v2026.4 receipt for run `20261219T151058Z-sprint17` assigns **TIER_2_VERIFIED** with classification **OPEN_DEGENERATE** (binary / pulsator) and publication scope **SINGLE_EPOCH_VERIFIED**. Open class does not downgrade the discovery tier. Zero WARN and zero FAIL across seven gates: Stages 1, 3 and 6 are PASS; Stages 0, 2, 4 and 5 are PASS_SINGLE_EPOCH. Continuous-frequency timing on 402 Dataset M and 46 Dataset Q visits gives 4.19984 h (4.19938–4.20025 h central 68%) with wrapped phase SD 0.0128 cycles. Native-pixel centroids are 0.022 px on WFI09 and 0.051 px on WFI08, with a frozen-waveform cross-detector tie of 0.074 px. Stage 1 records 5,928/5,928 clean predecessor checks (100%). Stage 6 is PASS: 0/25 catalog matches within 5.0″. Sprint 15 recovered 6/6 off-epoch dates from October–December 2026. Sprint 17 finds the 587-visit F146 waveform mirror-symmetric with a flat blue-to-IR amplitude, favoring an 8.4 h equal-depth binary over standard thermal pulsators while class remains open. Archive closure: 1,456 Roman MAST records, 0 new IDs, 15.63 min unused F146, 0 HST, 0 JWST, 328 ESO (VMC 26 MJD, nearest 1.740″). The source is ready for external human review. One 2027 revisit is required for TIER_1_CONFIRMED.
 
 ## 1. Target and field
 
@@ -14,7 +14,7 @@ WFI09-2986 was identified in a blind offline search of native-pixel Roman Wide F
 
 The source is faint. Dataset Q eight-band aperture photometry measures F062 = 22.49 mag and F146 = 22.99 mag (AB), consistent with the ~22.5-mag working description. No published variable-star catalog currently associates a counterpart at this position (Section 6).
 
-This article reports the sealed v2026.4 receipt for run `20261219T130355Z-sprint16`, together with the Sprint 11–15 follow-up that supplied the 522-visit localization, the supplemental holdout, the eight-band class comparison, and the 6/6 off-epoch dates. The archived v2026.2.3 receipt and the earlier v2026.4 regrade copy are retained and were not rewritten.
+This article reports the sealed v2026.4 receipt for run `20261219T151058Z-sprint17`, together with the Sprint 11–16 proof of discovery, localization, hygiene, novelty, and the 6/6 off-epoch dates. The archived v2026.2.3 receipt, the v2026.4 regrade copy, and the Sprint 16 receipt are retained and were not rewritten.
 
 ## 2. Observations
 
@@ -123,6 +123,38 @@ F213 sky-mask spread (PSF minus aperture gap moving from −0.442 to −0.180 AB
 
 Honest caveats that keep the source off Tier 1: six dates versus the seven-block multi-epoch bar; no independent season phase lock; F213 sky-mask spread; open subtype. One preregistered 2027 revisit that occupies at least seven independent active blocks is required for TIER_1_CONFIRMED.
 
-The [Sprint 16 receipt summary](files/sprint16-summary.md) and [Sprint 16 gate receipt](files/sprint16-gate-receipt.json) are the decision record. Replay: `outputs/roman-verification/20261219T130355Z-sprint16/` and `bash scripts/run_roman_lmc_sprint16.sh replay`. The [archived v2026.2.3 receipt](files/gate_receipt.json) and the [v2026.4 regrade copy](files/v2026.4-gate-receipt.json) were not modified.
+Sprint 11–16 remain the sealed proof of discovery, localization, hygiene, novelty, and the 6/6 off-epoch dates. The [Sprint 16 receipt summary](files/sprint16-summary.md) and [Sprint 16 gate receipt](files/sprint16-gate-receipt.json) were not rewritten. The [archived v2026.2.3 receipt](files/gate_receipt.json) and the [v2026.4 regrade copy](files/v2026.4-gate-receipt.json) were not modified.
 
 Sprint 11–13 figures remain with this article: the [Sprint 11 missing-minimum test](files/sprint11_minimum.svg), the [Sprint 12 light curve and alternation panel](files/sprint12_alternation.svg), the [Sprint 9 diagnostics](files/sprint9_diagnostics.svg), and the [combined phased native-pixel stamps](files/phased_images.png).
+
+## 8. Eclipses vs. Pulsation: Symmetry & Color Amplitude
+
+Sprint 17 (`20261219T151058Z-sprint17`) is a descriptive shape and color comparison on the prior disjoint split. It does not retune the period, does not pool a new holdout, and does not change the tier. The sealed receipt remains **TIER_2_VERIFIED** with classification **OPEN_DEGENERATE** (binary, pulsator) and publication scope **SINGLE_EPOCH_VERIFIED**.
+
+On 587 unique F146 visits at the archived 4.19984 h period, consecutive troughs differ by −1.115 ± 1.008 pp. Odd harmonics give p = 0.8489 and ΔBIC(2P minus P) = +35.58. Rise occupies 49.83% of the cycle. Departure from mirror symmetry has p = 0.949. Power to detect a 1 pp sinusoidal orbital contrast is 4.6% at 1% size, and 80% only at 3.04 pp. The waveform is consistent with equal consecutive eclipses repeating at half an 8.40 h orbit. A simpler 4.2 h Fourier series still fits; that BIC preference does not exclude the binary geometry.
+
+Dataset Q supplies 348 visits. Short minus long wavelength amplitude scale is −0.026 ± 0.278 (flat blue-to-IR). Equal-eclipse versus 8000 K radial-proxy F062 RMS is 2.93 versus 9.37 pp. A constant-temperature, varying-area model reaches 2.92 pp. Large temperature swings in the tested blackbody pulsation proxies overpredict the blue band. Equal-depth eclipses, or area change at nearly constant temperature, remain plausible. No unique orbital signature was found. Class stays **OPEN_DEGENERATE**.
+
+RMS in percentage points. Each model uses the same archived period. Only its shape is trained on the 208-visit M0 window. Each M comparison removes one mean. The two Q columns remove offsets for each detector and observing sequence. Smaller is better. The sealed Sprint 17 report publishes five numeric columns, not four.
+
+| Model | M1 raw | M1 gain | S14 raw | Q F062 | Q F087 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Equal disks + tidal modulation | 2.200 | 2.460 | 2.328 | 2.932 | 2.810 |
+| Roche contact geometry | 2.831 | 3.018 | 2.473 | 3.156 | 2.894 |
+| Radial proxy 6500 K | 2.211 | 2.466 | 2.430 | 11.971 | 5.389 |
+| Radial proxy 8000 K | 2.221 | 2.473 | 2.459 | 9.370 | 4.750 |
+| Radial proxy 9500 K | 2.235 | 2.483 | 2.491 | 7.636 | 4.117 |
+| Two radius harmonics | 2.265 | 2.515 | 2.537 | 5.009 | 4.498 |
+| Constant temperature, varying area | 2.349 | 2.595 | 2.653 | 2.916 | 2.906 |
+| Small thermal coefficients | 2.392 | 2.632 | 2.733 | 3.518 | 3.052 |
+| Symmetric Fourier reference | 2.194 | 2.459 | 2.330 | 2.911 | 2.846 |
+
+On F146 the equal-disk and 8000 K radial models are statistically tied (M1 RMS 2.200 versus 2.221 pp; paired 95% interval for eclipse minus radial [−0.127, +0.076] pp). The blue band is the discriminator: thermal pulsation proxies fail F062, while equal eclipses and constant-temperature area change do not. That favors an 8.4 h equal-depth binary over standard thermal pulsators. It does not classify the source. Physical origin remains unresolved.
+
+### Archive closure and next decisive test
+
+MAST returned 1,456 Roman records, 0 new IDs. Remaining unused off-epoch F146 coverage spans 15.63 minutes (1 block). HST overlap 0. JWST overlap 0. ESO returned 328 products, including VMC measurements on 26 MJD dates. The nearest VMC entry is 1.740″ away. No new science downloads. A field footprint does not establish a distinct source measurement; resolve the target from nearby VMC sources before using older photometry.
+
+The next decisive tests are phase-resolved spectroscopy for two sets of lines moving in opposite directions on the proposed orbit, simultaneous blue and near-infrared monitoring of both minima, and a 2027 Roman revisit occupying at least seven independent active blocks for TIER_1_CONFIRMED.
+
+The [Sprint 17 receipt summary](files/sprint17-summary.md) and [Sprint 17 gate receipt](files/sprint17-gate-receipt.json) are the current decision record. Replay: `outputs/roman-verification/20261219T151058Z-sprint17/` and `bash scripts/run_roman_lmc_sprint17.sh replay`.

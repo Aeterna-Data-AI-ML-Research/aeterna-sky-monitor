@@ -1,0 +1,1126 @@
+{
+  "candidate_id": "WFI09-2986",
+  "icrs_coords": {
+    "dec_deg": -69.1455055942107,
+    "epoch_year": 2026.91,
+    "ra_deg": 80.19952655394724
+  },
+  "policy_revision": "2026.4",
+  "requires_morphology": false,
+  "run_id": "20261219T151058Z-sprint17",
+  "schema_version": "2026.4",
+  "stage_0_provenance": {
+    "archived_files_verified": 881,
+    "cpu_limit": 1.5,
+    "docker_image_digest": "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c",
+    "duplicate_exposures_count": 0,
+    "evidence": {
+      "artifact_path": "stage_0_provenance.json",
+      "sha256": "858b8fffa52bc4a1b72846f22ae9e97cd4e7119e707fa21c29dee1e83d3e00c3",
+      "sqlite_run_id": 1
+    },
+    "exposure_disjointness_verified": true,
+    "memory_limit_gib": 2,
+    "network_disabled": true,
+    "peak_memory_mib": 224.67578125,
+    "precommitted_freeze_verified": false,
+    "reason": "Retrospective shape comparison on the prior disjoint split. MAST returned 1456 records, 0 new IDs. Remaining off-epoch F146 coverage spans 15.63 min. HST and JWST overlap counts 0 and 0. ESO returned 328 products including VMC measurements on 26 MJD dates. Nearest VMC entry 1.740 arcsec away. No new science downloads.",
+    "sqlite_integrity_ok": true,
+    "status": "PASS_SINGLE_EPOCH"
+  },
+  "stage_1_hygiene": {
+    "bjd_converted_count": 402,
+    "comparison_stars_shared_power_count": 0,
+    "detrending_scatter_check": {
+      "baseline_scatter_pct": 2.2639682898865625,
+      "corrected_scatter_pct": 2.2639682898865625,
+      "improved_or_equal": true
+    },
+    "evidence": {
+      "artifact_path": "stage_1_hygiene.json",
+      "sha256": "2f977e3440815788120537742147b6ba821802661bf55c2ff14bfb6eef361262",
+      "sqlite_run_id": 2
+    },
+    "min_edge_margin_px": 744.2650620053091,
+    "persistence_history": {
+      "clean_history_checks": [
+        {
+          "alias_weights": [
+            {
+              "clean_weight": 2.3135199835865114e-26,
+              "full_weight": 2.3135199835865114e-26,
+              "period_hr": 4.388158239851077
+            },
+            {
+              "clean_weight": 6.431707981080383e-22,
+              "full_weight": 6.431707981080383e-22,
+              "period_hr": 4.3491898632110795
+            },
+            {
+              "clean_weight": 1.8843766890397573e-16,
+              "full_weight": 1.8843766890397573e-16,
+              "period_hr": 4.310907500100625
+            },
+            {
+              "clean_weight": 8.496272799735528e-12,
+              "full_weight": 8.496272799735528e-12,
+              "period_hr": 4.273293193333197
+            },
+            {
+              "clean_weight": 8.376774229044805e-06,
+              "full_weight": 8.376774229044805e-06,
+              "period_hr": 4.236329607034208
+            },
+            {
+              "clean_weight": 0.9999915285548583,
+              "full_weight": 0.9999915285548583,
+              "period_hr": 4.2
+            },
+            {
+              "clean_weight": 9.466241536131351e-08,
+              "full_weight": 9.466241536131351e-08,
+              "period_hr": 4.164288200415969
+            },
+            {
+              "clean_weight": 9.492699324897741e-16,
+              "full_weight": 9.492699324897741e-16,
+              "period_hr": 4.129178581853629
+            },
+            {
+              "clean_weight": 8.637487189855367e-21,
+              "full_weight": 8.637487189855367e-21,
+              "period_hr": 4.0946560404717465
+            },
+            {
+              "clean_weight": 4.209452638810457e-27,
+              "full_weight": 4.209452638810457e-27,
+              "period_hr": 4.060705973351675
+            },
+            {
+              "clean_weight": 1.057417943845619e-40,
+              "full_weight": 1.057417943845619e-40,
+              "period_hr": 4.027314257901597
+            }
+          ],
+          "block_test": {
+            "active_blocks": 16,
+            "adjusted_p": 0.00024412572474824534,
+            "alpha": 0.01,
+            "block_width_h": 0.5,
+            "draws": 16384,
+            "exceedances": 1,
+            "method": "MONTE_CARLO",
+            "minimum_adjusted_p": 3.0517578125e-05,
+            "minimum_blocks": 8,
+            "modes": 2,
+            "occupied_blocks": 16,
+            "outcome": "PASS",
+            "p": 0.00012206286237412267
+          },
+          "clean_amplitude_pp": 21.135353513832616,
+          "cohort": 1,
+          "full_amplitude_pp": 21.135353513832616,
+          "holdout_visits": 194,
+          "training_visits": 208
+        }
+      ],
+      "clean_history_passed": true,
+      "coverage_fraction": 1.0,
+      "current_persistence_hits": 0,
+      "current_saturation_hits": 0,
+      "expected_checks": 5928,
+      "lookback_minutes": 30,
+      "prior_persistence_hits": 0,
+      "prior_saturation_hits": 0,
+      "verified_checks": 5928
+    },
+    "reason": "5928/5928 fixed-pixel checks clean for the original 402. All 194 held-out visits retained. Unchanged amplitude and alias weights. Raw aperture retained. No shared comparison peaks. Separately 950/950 clean in the supplemental test. Applies to prior samples only. Sparse follow-up assessed separately.",
+    "saturation_or_persistence_flagged": false,
+    "status": "PASS",
+    "subpixel_correlation_p": 0.0038629524507260917,
+    "time_scale": "BJD_TDB_MIDPOINT",
+    "total_exposures_count": 402,
+    "window_function_alias_flagged": false
+  },
+  "stage_2_persistence": {
+    "block_null_tests": [
+      {
+        "active_blocks": 16,
+        "adjusted_p": 0.00024412572474824534,
+        "alpha": 0.01,
+        "block_width_h": 0.5,
+        "draws": 16384,
+        "exceedances": 1,
+        "method": "MONTE_CARLO",
+        "minimum_adjusted_p": 3.0517578125e-05,
+        "minimum_blocks": 8,
+        "modes": 2,
+        "occupied_blocks": 16,
+        "outcome": "PASS",
+        "p": 0.00012206286237412267
+      }
+    ],
+    "cross_detector_period_sigma_diff": null,
+    "discovery_exposures": 208,
+    "evidence": {
+      "artifact_path": "stage_2_persistence.json",
+      "sha256": "ecc977143a4771d398c3cc49b13660c7ae828e9440198d927ee168c67a9d444e",
+      "sqlite_run_id": 3
+    },
+    "holdout_exposures": 194,
+    "independent_epoch_or_detector": false,
+    "null_test_draws": 16384,
+    "null_test_exceedances": 1,
+    "per_detector_fits": [
+      {
+        "amplitude_snr": 129.36637221944935,
+        "detector": "WFI09",
+        "period_hr": {
+          "err": 0.003185283429994719,
+          "unit": "h",
+          "value": 4.198410229259085
+        },
+        "residual_scatter_pct": 2.263263389836808,
+        "semiamplitude_pct": {
+          "err": 0.1626883973742821,
+          "unit": "%",
+          "value": 21.046407770507063
+        },
+        "usable_exposures": 402
+      }
+    ],
+    "reason": "Original 194-visit holdout has 16 blocks, adjusted p=0.0002441, 0/7 reference alerts. The separate Sprint 15 prediction remains UNDERPOWERED with 6 active dates and exact p=0.015625. No pooling or new timing test.",
+    "reference_stars_passing": 0,
+    "selected_complexity_model": "two_frequency",
+    "split_window_passed": true,
+    "status": "PASS_SINGLE_EPOCH",
+    "trials_factor_n": 2,
+    "withheld_model_rms_pp": {
+      "single_frequency": 3.989516323554885,
+      "two_frequency": 2.3045921283241935
+    }
+  },
+  "stage_3_localization": {
+    "aperture_sweep_amplitude_range_pct": [
+      20.774919916176174,
+      21.43262966703592
+    ],
+    "cross_detector_dia_to_dia": {
+      "chi2_2d": 1.2509713213260405,
+      "cov_xy_px2": -0.0018081021045307146,
+      "dx_px": 0.07311194172574499,
+      "dy_px": 0.007628544641467408,
+      "from_detector": "WFI08",
+      "inconsistent_with_zero": false,
+      "neighbor_projections": [
+        {
+          "dx_px": 8.492834904178608,
+          "dy_px": 2.427443490245878,
+          "flagged": false,
+          "neighbor_id": "3009",
+          "parallel_px": 0.07239332899392624,
+          "sigma_parallel_px": 0.05686930406184338,
+          "z": 1.2729772271382296
+        },
+        {
+          "dx_px": 8.025591576431678,
+          "dy_px": -3.373173043123643,
+          "flagged": false,
+          "neighbor_id": "2954",
+          "parallel_px": 0.06444480381816449,
+          "sigma_parallel_px": 0.07265702179879009,
+          "z": 0.8869728241357347
+        },
+        {
+          "dx_px": 5.013596297131244,
+          "dy_px": -4.471598613893548,
+          "flagged": false,
+          "neighbor_id": "2945",
+          "parallel_px": 0.04948535888695399,
+          "sigma_parallel_px": 0.0706353843030831,
+          "z": 0.7005746393991665
+        },
+        {
+          "dx_px": -2.0,
+          "dy_px": -7.0,
+          "flagged": false,
+          "neighbor_id": "extra_peak",
+          "parallel_px": -0.02742042345208203,
+          "sigma_parallel_px": 0.030530875269449555,
+          "z": -0.8981211056048574
+        }
+      ],
+      "offset_err_px": 0.06318223405270337,
+      "offset_px": 0.07350884787735142,
+      "p_2d": 0.5350015362135695,
+      "passed": true,
+      "points_toward_bright_neighbor": false,
+      "radial_clear": true,
+      "reference_stars": 9,
+      "sigma_x_px": 0.06629066970931088,
+      "sigma_y_px": 0.041020693542061504,
+      "to_detector": "WFI09"
+    },
+    "evidence": {
+      "artifact_path": "stage_3_localization.json",
+      "sha256": "4947563e15ec348e3902c5d2e7f246c4119fb6a4112dde700bcc93d1d3aca6b7",
+      "sqlite_run_id": 4
+    },
+    "neighbor_10pct_injection_bleed_pp": 0.36460964984417765,
+    "neighbor_constraints": [
+      {
+        "actual_induced_leakage_pp": 0.010121746167685486,
+        "neighbor_95pct_ul_pp": 0.4687426020510764,
+        "neighbor_id": "3009",
+        "period_hr": 4.388158239851077,
+        "transfer_coeff": 0.021593399284374357
+      },
+      {
+        "actual_induced_leakage_pp": 0.011260284839249462,
+        "neighbor_95pct_ul_pp": 0.8110095664778745,
+        "neighbor_id": "2954",
+        "period_hr": 4.388158239851077,
+        "transfer_coeff": 0.01388428115361406
+      },
+      {
+        "actual_induced_leakage_pp": 0.005181928686216959,
+        "neighbor_95pct_ul_pp": 0.5468754804963968,
+        "neighbor_id": "2945",
+        "period_hr": 4.388158239851077,
+        "transfer_coeff": 0.009475518415112233
+      },
+      {
+        "actual_induced_leakage_pp": 0.16650521695139606,
+        "neighbor_95pct_ul_pp": 4.576499851479039,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.388158239851077,
+        "transfer_coeff": 0.036382655381838304
+      },
+      {
+        "actual_induced_leakage_pp": 0.0099709641897425,
+        "neighbor_95pct_ul_pp": 0.46218001346848536,
+        "neighbor_id": "3009",
+        "period_hr": 4.3491898632110795,
+        "transfer_coeff": 0.021573767577949127
+      },
+      {
+        "actual_induced_leakage_pp": 0.011001314230323727,
+        "neighbor_95pct_ul_pp": 0.7930787933899534,
+        "neighbor_id": "2954",
+        "period_hr": 4.3491898632110795,
+        "transfer_coeff": 0.013871653512886745
+      },
+      {
+        "actual_induced_leakage_pp": 0.00512152104651561,
+        "neighbor_95pct_ul_pp": 0.5410093020389081,
+        "neighbor_id": "2945",
+        "period_hr": 4.3491898632110795,
+        "transfer_coeff": 0.009466604413665484
+      },
+      {
+        "actual_induced_leakage_pp": 0.1636499691923287,
+        "neighbor_95pct_ul_pp": 4.5028757804692265,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.3491898632110795,
+        "transfer_coeff": 0.03634343410096811
+      },
+      {
+        "actual_induced_leakage_pp": 0.009772451464860698,
+        "neighbor_95pct_ul_pp": 0.45318516763811445,
+        "neighbor_id": "3009",
+        "period_hr": 4.310907500100625,
+        "transfer_coeff": 0.021563926100653788
+      },
+      {
+        "actual_induced_leakage_pp": 0.010719261861464541,
+        "neighbor_95pct_ul_pp": 0.7730935524968127,
+        "neighbor_id": "2954",
+        "period_hr": 4.310907500100625,
+        "transfer_coeff": 0.0138654136059539
+      },
+      {
+        "actual_induced_leakage_pp": 0.005137061633562129,
+        "neighbor_95pct_ul_pp": 0.5429032142878464,
+        "neighbor_id": "2945",
+        "period_hr": 4.310907500100625,
+        "transfer_coeff": 0.00946220522989659
+      },
+      {
+        "actual_induced_leakage_pp": 0.16029087977892947,
+        "neighbor_95pct_ul_pp": 4.412855362927447,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.310907500100625,
+        "transfer_coeff": 0.036323619651244136
+      },
+      {
+        "actual_induced_leakage_pp": 0.009519979054116452,
+        "neighbor_95pct_ul_pp": 0.44151130889414364,
+        "neighbor_id": "3009",
+        "period_hr": 4.273293193333197,
+        "transfer_coeff": 0.021562254153718527
+      },
+      {
+        "actual_induced_leakage_pp": 0.010396546938130106,
+        "neighbor_95pct_ul_pp": 0.7498690863855749,
+        "neighbor_id": "2954",
+        "period_hr": 4.273293193333197,
+        "transfer_coeff": 0.013864482650221308
+      },
+      {
+        "actual_induced_leakage_pp": 0.005247734680288618,
+        "neighbor_95pct_ul_pp": 0.554635280854842,
+        "neighbor_id": "2945",
+        "period_hr": 4.273293193333197,
+        "transfer_coeff": 0.009461595505068572
+      },
+      {
+        "actual_induced_leakage_pp": 0.15571451582221146,
+        "neighbor_95pct_ul_pp": 4.287221663199408,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.273293193333197,
+        "transfer_coeff": 0.03632061228810059
+      },
+      {
+        "actual_induced_leakage_pp": 0.009216105291642707,
+        "neighbor_95pct_ul_pp": 0.4273470528000841,
+        "neighbor_id": "3009",
+        "period_hr": 4.236329607034208,
+        "transfer_coeff": 0.021565856676105506
+      },
+      {
+        "actual_induced_leakage_pp": 0.01002536671741567,
+        "neighbor_95pct_ul_pp": 0.722968336563777,
+        "neighbor_id": "2954",
+        "period_hr": 4.236329607034208,
+        "transfer_coeff": 0.013866951303933455
+      },
+      {
+        "actual_induced_leakage_pp": 0.005388047765483065,
+        "neighbor_95pct_ul_pp": 0.5693546073655912,
+        "neighbor_id": "2945",
+        "period_hr": 4.236329607034208,
+        "transfer_coeff": 0.009463430515498259
+      },
+      {
+        "actual_induced_leakage_pp": 0.14926855996618035,
+        "neighbor_95pct_ul_pp": 4.108757518811033,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.236329607034208,
+        "transfer_coeff": 0.03632936703682012
+      },
+      {
+        "actual_induced_leakage_pp": 0.008879776071998993,
+        "neighbor_95pct_ul_pp": 0.411637373401112,
+        "neighbor_id": "3009",
+        "period_hr": 4.2,
+        "transfer_coeff": 0.021571841251028165
+      },
+      {
+        "actual_induced_leakage_pp": 0.009633212540302378,
+        "neighbor_95pct_ul_pp": 0.6944897506069287,
+        "neighbor_id": "2954",
+        "period_hr": 4.2,
+        "transfer_coeff": 0.013870921107019532
+      },
+      {
+        "actual_induced_leakage_pp": 0.005570249666856477,
+        "neighbor_95pct_ul_pp": 0.5884270295714846,
+        "neighbor_id": "2945",
+        "period_hr": 4.2,
+        "transfer_coeff": 0.009466338877928413
+      },
+      {
+        "actual_induced_leakage_pp": 0.14142050621707544,
+        "neighbor_95pct_ul_pp": 3.891077241728306,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.2,
+        "transfer_coeff": 0.036344821094905964
+      },
+      {
+        "actual_induced_leakage_pp": 0.00855532551449762,
+        "neighbor_95pct_ul_pp": 0.3964780483274873,
+        "neighbor_id": "3009",
+        "period_hr": 4.164288200415969,
+        "transfer_coeff": 0.02157830818272945
+      },
+      {
+        "actual_induced_leakage_pp": 0.009301788086506257,
+        "neighbor_95pct_ul_pp": 0.670391661557172,
+        "neighbor_id": "2954",
+        "period_hr": 4.164288200415969,
+        "transfer_coeff": 0.013875154808608828
+      },
+      {
+        "actual_induced_leakage_pp": 0.005809056609653965,
+        "neighbor_95pct_ul_pp": 0.6134561594634318,
+        "neighbor_id": "2945",
+        "period_hr": 4.164288200415969,
+        "transfer_coeff": 0.009469391610208853
+      },
+      {
+        "actual_induced_leakage_pp": 0.13526764398226065,
+        "neighbor_95pct_ul_pp": 3.719857636659095,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.164288200415969,
+        "transfer_coeff": 0.036363661514677806
+      },
+      {
+        "actual_induced_leakage_pp": 0.008423041027382503,
+        "neighbor_95pct_ul_pp": 0.3902314029330482,
+        "neighbor_id": "3009",
+        "period_hr": 4.129178581853629,
+        "transfer_coeff": 0.021584733991353435
+      },
+      {
+        "actual_induced_leakage_pp": 0.009130568181270017,
+        "neighbor_95pct_ul_pp": 0.6578540860254954,
+        "neighbor_id": "2954",
+        "period_hr": 4.129178581853629,
+        "transfer_coeff": 0.013879321228258142
+      },
+      {
+        "actual_induced_leakage_pp": 0.006092316828609677,
+        "neighbor_95pct_ul_pp": 0.6431722821480608,
+        "neighbor_id": "2945",
+        "period_hr": 4.129178581853629,
+        "transfer_coeff": 0.009472293812573225
+      },
+      {
+        "actual_induced_leakage_pp": 0.13260981495875038,
+        "neighbor_95pct_ul_pp": 3.6446513947014765,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.129178581853629,
+        "transfer_coeff": 0.036384773356249095
+      },
+      {
+        "actual_induced_leakage_pp": 0.008572839511420901,
+        "neighbor_95pct_ul_pp": 0.3970443366230196,
+        "neighbor_id": "3009",
+        "period_hr": 4.0946560404717465,
+        "transfer_coeff": 0.021591642848593325
+      },
+      {
+        "actual_induced_leakage_pp": 0.009132059616185524,
+        "neighbor_95pct_ul_pp": 0.6577507737589386,
+        "neighbor_id": "2954",
+        "period_hr": 4.0946560404717465,
+        "transfer_coeff": 0.013883768716830676
+      },
+      {
+        "actual_induced_leakage_pp": 0.0063845979346900126,
+        "neighbor_95pct_ul_pp": 0.6738185098188809,
+        "neighbor_id": "2945",
+        "period_hr": 4.0946560404717465,
+        "transfer_coeff": 0.009475248663629263
+      },
+      {
+        "actual_induced_leakage_pp": 0.13228473636625543,
+        "neighbor_95pct_ul_pp": 3.6333629853093012,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.0946560404717465,
+        "transfer_coeff": 0.03640834590463971
+      },
+      {
+        "actual_induced_leakage_pp": 0.008750751207333762,
+        "neighbor_95pct_ul_pp": 0.40513189293759544,
+        "neighbor_id": "3009",
+        "period_hr": 4.060705973351675,
+        "transfer_coeff": 0.02159975889304199
+      },
+      {
+        "actual_induced_leakage_pp": 0.00923587711242196,
+        "neighbor_95pct_ul_pp": 0.6649795502786626,
+        "neighbor_id": "2954",
+        "period_hr": 4.060705973351675,
+        "transfer_coeff": 0.013888964117094466
+      },
+      {
+        "actual_induced_leakage_pp": 0.0066518307130314135,
+        "neighbor_95pct_ul_pp": 0.7017748933333696,
+        "neighbor_id": "2945",
+        "period_hr": 4.060705973351675,
+        "transfer_coeff": 0.009478581773474107
+      },
+      {
+        "actual_induced_leakage_pp": 0.133745408743273,
+        "neighbor_95pct_ul_pp": 3.670867508991237,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.060705973351675,
+        "transfer_coeff": 0.03643427838669845
+      },
+      {
+        "actual_induced_leakage_pp": 0.008907105510282426,
+        "neighbor_95pct_ul_pp": 0.4121911406862428,
+        "neighbor_id": "3009",
+        "period_hr": 4.027314257901597,
+        "transfer_coeff": 0.02160916291275279
+      },
+      {
+        "actual_induced_leakage_pp": 0.009384451174666495,
+        "neighbor_95pct_ul_pp": 0.675385858877657,
+        "neighbor_id": "2954",
+        "period_hr": 4.027314257901597,
+        "transfer_coeff": 0.013894947682590501
+      },
+      {
+        "actual_induced_leakage_pp": 0.006872336612077872,
+        "neighbor_95pct_ul_pp": 0.7247493541184018,
+        "neighbor_id": "2945",
+        "period_hr": 4.027314257901597,
+        "transfer_coeff": 0.009482363210157677
+      },
+      {
+        "actual_induced_leakage_pp": 0.1364318684773682,
+        "neighbor_95pct_ul_pp": 3.741861153035164,
+        "neighbor_id": "extra_peak",
+        "period_hr": 4.027314257901597,
+        "transfer_coeff": 0.03646096498441777
+      }
+    ],
+    "neighbors_favoring_waveform_count": 0,
+    "per_detector_dia": [
+      {
+        "artificial_source_max_bias_px": 0.010495351329885752,
+        "chi2_2d": 1.2318540426425961,
+        "cov_xy_px2": -4.056358492702478e-05,
+        "detector": "WFI09",
+        "dx_px": 0.019057372646507836,
+        "dy_px": 0.011777318161507802,
+        "inconsistent_with_zero": false,
+        "jackknife_stable": true,
+        "neighbor_projections": [
+          {
+            "dx_px": 8.492834904178608,
+            "dy_px": 2.427443490245878,
+            "flagged": false,
+            "neighbor_id": "3009",
+            "parallel_px": 0.021560207463748135,
+            "sigma_parallel_px": 0.020235565671955714,
+            "z": 1.0654610705362306
+          },
+          {
+            "dx_px": 8.025591576431678,
+            "dy_px": -3.373173043123643,
+            "flagged": false,
+            "neighbor_id": "2954",
+            "parallel_px": 0.013005312815220504,
+            "sigma_parallel_px": 0.021281923173572977,
+            "z": 0.6110966903296583
+          },
+          {
+            "dx_px": 5.013596297131244,
+            "dy_px": -4.471598613893548,
+            "flagged": false,
+            "neighbor_id": "2945",
+            "parallel_px": 0.006383242011822792,
+            "sigma_parallel_px": 0.020901286410197718,
+            "z": 0.30539948051754434
+          },
+          {
+            "dx_px": -2.0,
+            "dy_px": -7.0,
+            "flagged": false,
+            "neighbor_id": "extra_peak",
+            "parallel_px": -0.01655963635948422,
+            "sigma_parallel_px": 0.01816953634745052,
+            "z": -0.911395648343432
+          }
+        ],
+        "offset_err_px": 0.01938718263898239,
+        "offset_px": 0.022402872031622344,
+        "p_2d": 0.5401399419053177,
+        "passed": true,
+        "points_toward_bright_neighbor": false,
+        "radial_clear": true,
+        "sigma_x_px": 0.020927823731477054,
+        "sigma_y_px": 0.018560922226342192
+      },
+      {
+        "artificial_source_max_bias_px": 0.09353099531185796,
+        "chi2_2d": 9.210180019098294,
+        "cov_xy_px2": -3.5436328265760846e-06,
+        "detector": "WFI08",
+        "dx_px": -0.005253407738429448,
+        "dy_px": 0.05113741970308601,
+        "inconsistent_with_zero": false,
+        "jackknife_stable": true,
+        "neighbor_projections": [
+          {
+            "dx_px": 6.569856581534147,
+            "dy_px": 5.773309693377521,
+            "flagged": false,
+            "neighbor_id": "3009",
+            "parallel_px": 0.029809660578040326,
+            "sigma_parallel_px": 0.047946964113796196,
+            "z": 0.6217215443983227
+          },
+          {
+            "dx_px": 8.43945276985075,
+            "dy_px": 0.3228377093393899,
+            "flagged": false,
+            "neighbor_id": "2954",
+            "parallel_px": -0.003294818081354278,
+            "sigma_parallel_px": 0.06209243598346498,
+            "z": -0.05306311516320084
+          },
+          {
+            "dx_px": 6.20295633330421,
+            "dy_px": -1.9398124411539288,
+            "flagged": false,
+            "neighbor_id": "2945",
+            "parallel_px": -0.020276919775107854,
+            "sigma_parallel_px": 0.05953443460502656,
+            "z": -0.3405914561821647
+          },
+          {
+            "dx_px": 0.9835997892806121,
+            "dy_px": -7.181940731082663,
+            "flagged": false,
+            "neighbor_id": "extra_peak",
+            "parallel_px": -0.051377305673051724,
+            "sigma_parallel_px": 0.018733813084007744,
+            "z": -2.742490567331983
+          }
+        ],
+        "offset_err_px": 0.017950606447744735,
+        "offset_px": 0.05140655587331016,
+        "p_2d": 0.01000080179653161,
+        "passed": true,
+        "points_toward_bright_neighbor": false,
+        "radial_clear": true,
+        "sigma_x_px": 0.0621366857156559,
+        "sigma_y_px": 0.016856730544018577
+      }
+    ],
+    "reason": "522 WFI09 visits. PSF1 and PSF2 radii 0.0224, 0.0288 px. Combined leakage up to 1.140% of the target amplitude. Alias bounds and strict mask from original 402 visits. Relative amplitude ranges 3.13% and 2.43% over 2.5\u20133.5 px. On 28 WFI08 images, the old free-phase shift of 0.454 px falls to 0.060 px using the sampled waveform. Fitting four neighbors per frame yields 0.051 px displacement and 0.074 px cross-detector separation. Across three PSFs maximum deletion shift 0.059 px, injected central bias 0.094 px. Combined WFI08 leakage bound 0.382% with free neighbors versus up to 5.572% with a shared scene. Worst individual bound across both fits 3.062%. Displaced injections reversed direction in 0/144 full and 6/24336 deletion trials. These sensitivity tests reuse the frames.",
+    "required_neighbor_ids": [
+      "3009",
+      "2954",
+      "2945",
+      "extra_peak"
+    ],
+    "status": "PASS",
+    "strict_mask_check": {
+      "alias_cycle_offset": null,
+      "min_snr": 111.06573744827341,
+      "performed": true,
+      "shifted_period_hr": 4.1973322468678065
+    },
+    "target_semiamplitude_pp": 21.040059872088232
+  },
+  "stage_4_timing_gp": {
+    "alias_hypotheses": [
+      {
+        "alias_index_k": -5,
+        "clean_history_weight": 2.3135199835865114e-26,
+        "period_hr": 4.388158239851077,
+        "primary_weight": 2.3135199835865114e-26,
+        "sensitivity_weight": 1.440333505627138e-26,
+        "strict_mask_weight": 9.172202555806828e-26,
+        "subpixel_corrected_weight": 2.1412670363689065e-26
+      },
+      {
+        "alias_index_k": -4,
+        "clean_history_weight": 6.431707981080383e-22,
+        "period_hr": 4.3491898632110795,
+        "primary_weight": 6.431707981080383e-22,
+        "sensitivity_weight": 1.7700667417839387e-21,
+        "strict_mask_weight": 2.433170296561308e-21,
+        "subpixel_corrected_weight": 7.813766135671765e-22
+      },
+      {
+        "alias_index_k": -3,
+        "clean_history_weight": 1.8843766890397573e-16,
+        "period_hr": 4.310907500100625,
+        "primary_weight": 1.8843766890397573e-16,
+        "sensitivity_weight": 2.7328981388601163e-16,
+        "strict_mask_weight": 7.963812716057452e-16,
+        "subpixel_corrected_weight": 1.9422030918987564e-16
+      },
+      {
+        "alias_index_k": -2,
+        "clean_history_weight": 8.496272799735528e-12,
+        "period_hr": 4.273293193333197,
+        "primary_weight": 8.496272799735528e-12,
+        "sensitivity_weight": 1.77975923423083e-11,
+        "strict_mask_weight": 4.585569036106793e-12,
+        "subpixel_corrected_weight": 3.4863728089891315e-12
+      },
+      {
+        "alias_index_k": -1,
+        "clean_history_weight": 8.376774229044805e-06,
+        "period_hr": 4.236329607034208,
+        "primary_weight": 8.376774229044805e-06,
+        "sensitivity_weight": 9.602527165442423e-06,
+        "strict_mask_weight": 6.323830647262804e-06,
+        "subpixel_corrected_weight": 6.952785203857139e-06
+      },
+      {
+        "alias_index_k": 0,
+        "clean_history_weight": 0.9999915285548583,
+        "period_hr": 4.2,
+        "primary_weight": 0.9999915285548583,
+        "sensitivity_weight": 0.9999901903645083,
+        "strict_mask_weight": 0.999993569946099,
+        "subpixel_corrected_weight": 0.9999929840796032
+      },
+      {
+        "alias_index_k": 1,
+        "clean_history_weight": 9.466241536131351e-08,
+        "period_hr": 4.164288200415969,
+        "primary_weight": 9.466241536131351e-08,
+        "sensitivity_weight": 2.0709052616112813e-07,
+        "strict_mask_weight": 1.0621866366299966e-07,
+        "subpixel_corrected_weight": 6.313170391150296e-08
+      },
+      {
+        "alias_index_k": 2,
+        "clean_history_weight": 9.492699324897741e-16,
+        "period_hr": 4.129178581853629,
+        "primary_weight": 9.492699324897741e-16,
+        "sensitivity_weight": 8.275023042827253e-16,
+        "strict_mask_weight": 2.0592353189374284e-15,
+        "subpixel_corrected_weight": 5.807875641671246e-16
+      },
+      {
+        "alias_index_k": 3,
+        "clean_history_weight": 8.637487189855367e-21,
+        "period_hr": 4.0946560404717465,
+        "primary_weight": 8.637487189855367e-21,
+        "sensitivity_weight": 9.802285447315965e-21,
+        "strict_mask_weight": 1.4416022953732462e-20,
+        "subpixel_corrected_weight": 5.330978582593402e-21
+      },
+      {
+        "alias_index_k": 4,
+        "clean_history_weight": 4.209452638810457e-27,
+        "period_hr": 4.060705973351675,
+        "primary_weight": 4.209452638810457e-27,
+        "sensitivity_weight": 1.648298885118681e-27,
+        "strict_mask_weight": 1.8555638212610509e-26,
+        "subpixel_corrected_weight": 3.68701990268491e-27
+      },
+      {
+        "alias_index_k": 5,
+        "clean_history_weight": 1.057417943845619e-40,
+        "period_hr": 4.027314257901597,
+        "primary_weight": 1.057417943845619e-40,
+        "sensitivity_weight": 2.2472314160710898e-34,
+        "strict_mask_weight": 2.759525073343051e-37,
+        "subpixel_corrected_weight": 9.181344918621062e-41
+      }
+    ],
+    "alias_periods_to_report_hr": [
+      4.2
+    ],
+    "binary_2p_odd_even_diff_pp": {
+      "err": 1.0149708365884564,
+      "unit": "pp",
+      "value": -1.0737654131627663
+    },
+    "evidence": {
+      "artifact_path": "stage_4_timing_gp.json",
+      "sha256": "8bf6a393ff7b49548d6e31cbf6ee59178ad63945215f18c4ac097c7c283124e8",
+      "sqlite_run_id": 5
+    },
+    "gp_hyperparameters_by_detector": [
+      {
+        "detector": "WFI01",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 1.0,
+        "sigma_white": 2.5
+      },
+      {
+        "detector": "WFI02",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 1.0,
+        "sigma_white": 1.6
+      },
+      {
+        "detector": "WFI03",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 1.0,
+        "sigma_white": 1.6
+      },
+      {
+        "detector": "WFI04",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 1.0,
+        "sigma_white": 1.6
+      },
+      {
+        "detector": "WFI05",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 1.0,
+        "sigma_white": 1.6
+      },
+      {
+        "detector": "WFI06",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 1.0,
+        "sigma_white": 1.6
+      },
+      {
+        "detector": "WFI07",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 1.0,
+        "sigma_white": 1.6
+      },
+      {
+        "detector": "WFI08",
+        "rho_gp_hr": 0.5,
+        "sigma_gp": 4.0,
+        "sigma_white": 4.0
+      },
+      {
+        "detector": "WFI09",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 0.25,
+        "sigma_white": 2.5
+      },
+      {
+        "detector": "WFI12",
+        "rho_gp_hr": 1.5,
+        "sigma_gp": 1.0,
+        "sigma_white": 1.6
+      }
+    ],
+    "gp_timescale_degenerate_with_period": false,
+    "kernel_name": "Matern-3/2",
+    "multi_epoch_phase_locked": false,
+    "phase_consistency_cycles": {
+      "err": 0.004629500333704229,
+      "unit": "cycles",
+      "value": -0.0022566240180488806
+    },
+    "reason": "402 M and 46 Q visits. Continuous frequency and per-detector Mat\u00e9rn noise give 4.19984 h (4.19938\u20134.20025 h central 68%). Earliest wrapped phase SD 0.0128 cycles conditional on a common waveform. Only the 4.2 h bin reaches 10% in any solution. Sparse noise scales depend on priors. S12 odd-term p=0.8669. Equal-depth binary remains possible. Primary conditional GP weight 0.9999915. No independent season phase lock. Sprint 17 descriptive extension to 587 unique F146 visits at fixed period. Alternating trough difference -1.115 \u00b1 1.008 pp. Odd harmonics p=0.8489, \u0394BIC(2P minus P) +35.58. Power for 1 pp sinusoidal orbital contrast 4.6% at 1% size, 80% at 3.04 pp. Rise 49.83% of cycle, departure from mirror symmetry p=0.949.",
+    "status": "PASS_SINGLE_EPOCH",
+    "weights_are_conditional_only": true
+  },
+  "stage_5_multiband_physics": {
+    "best_template_delta_chi2": null,
+    "evaluation_mode": "STANDARD",
+    "evidence": {
+      "artifact_path": "stage_5_multiband_physics.json",
+      "sha256": "233eede487a007b33a09593d4c4a4b75faf2cc8fe633c949b1e5c4573279a8cb",
+      "sqlite_run_id": 6
+    },
+    "excluded_neighbor_catalog_photometry": [
+      {
+        "catalog": "vista_vmc",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 1.7397727427531462
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 1.8731951167611716
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 2.051501676452083
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 2.370035191724517
+      },
+      {
+        "catalog": "vista_vmc",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 2.479647341570902
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 2.879524397861115
+      },
+      {
+        "catalog": "vista_vmc",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 2.9997731636965885
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 3.8116296279955986
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 3.8399592416892854
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 3.846887021152741
+      },
+      {
+        "catalog": "vista_vmc",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 3.855883576480299
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 4.03082558924006
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 4.096710263996146
+      },
+      {
+        "catalog": "gaia_dr3",
+        "reason": "Unresolved counterpart association",
+        "separation_arcsec": 4.824706219213292
+      }
+    ],
+    "excluded_physical_classes": [],
+    "exposure_count_ceiling": false,
+    "filter_measurements": [
+      {
+        "ab_mag": 22.490103088505307,
+        "detected": true,
+        "filter": "F062",
+        "neighbor_cov_err_mag": 0.00031811382505067906,
+        "phase_offset_err_mag": 0.16,
+        "photon_sky_err_mag": 0.0054873644983502706,
+        "psf_sys_err_mag": 0.07600153433306907,
+        "total_err_mag": 0.19356493712417483
+      },
+      {
+        "ab_mag": 22.361931467315614,
+        "detected": true,
+        "filter": "F087",
+        "neighbor_cov_err_mag": 0.0004068893088394876,
+        "phase_offset_err_mag": 0.16,
+        "photon_sky_err_mag": 0.005436498394943202,
+        "psf_sys_err_mag": 0.07600153433306907,
+        "total_err_mag": 0.19485969245670418
+      },
+      {
+        "ab_mag": 22.355418590606813,
+        "detected": true,
+        "filter": "F106",
+        "neighbor_cov_err_mag": 0.0004989620576102517,
+        "phase_offset_err_mag": 0.16,
+        "photon_sky_err_mag": 0.005693101059248509,
+        "psf_sys_err_mag": 0.07600153433306907,
+        "total_err_mag": 0.19364108553999787
+      },
+      {
+        "ab_mag": 22.93674249356567,
+        "detected": true,
+        "filter": "F129",
+        "neighbor_cov_err_mag": 0.0009438245146017246,
+        "phase_offset_err_mag": 0.16,
+        "photon_sky_err_mag": 0.008639908393314433,
+        "psf_sys_err_mag": 0.07600153433306907,
+        "total_err_mag": 0.19448680572082253
+      },
+      {
+        "ab_mag": 22.98773631135588,
+        "detected": true,
+        "filter": "F146",
+        "neighbor_cov_err_mag": 0.0005921127625929825,
+        "phase_offset_err_mag": 0.1671669839137628,
+        "photon_sky_err_mag": 0.004669254794463854,
+        "psf_sys_err_mag": 0.07600153433306907,
+        "total_err_mag": 0.20050488278754944
+      },
+      {
+        "ab_mag": 22.77463299633481,
+        "detected": true,
+        "filter": "F158",
+        "neighbor_cov_err_mag": 0.001144711153604898,
+        "phase_offset_err_mag": 0.16,
+        "photon_sky_err_mag": 0.008235455235663628,
+        "psf_sys_err_mag": 0.07600153433306907,
+        "total_err_mag": 0.1940678581341685
+      },
+      {
+        "ab_mag": 23.178531095129628,
+        "detected": true,
+        "filter": "F184",
+        "neighbor_cov_err_mag": 0.0032468492171275304,
+        "phase_offset_err_mag": 0.19207402292001516,
+        "photon_sky_err_mag": 0.015181332237507162,
+        "psf_sys_err_mag": 0.07600153433306907,
+        "total_err_mag": 0.22205738904160136
+      },
+      {
+        "ab_mag": 23.937857712024517,
+        "detected": true,
+        "filter": "F213",
+        "neighbor_cov_err_mag": 0.00880963356787064,
+        "phase_offset_err_mag": 0.26188074155780594,
+        "photon_sky_err_mag": 0.04109791378741957,
+        "psf_sys_err_mag": 0.07600153433306907,
+        "total_err_mag": 0.2957904575877724
+      }
+    ],
+    "hst_jwst_archive_overlap": false,
+    "joint_multidither_forced_astrometry": false,
+    "key_color_filters": [
+      "F062",
+      "F106",
+      "F158",
+      "F213"
+    ],
+    "n_exposures_per_filter": {
+      "F062": 42,
+      "F087": 46,
+      "F106": 46,
+      "F129": 43,
+      "F146": 46,
+      "F158": 38,
+      "F184": 41,
+      "F213": 46
+    },
+    "oversampled_psf_used": true,
+    "reason": "Eight original aperture bands retained. In 45 paired F213 frames, widening the sky mask changes the PSF minus aperture gap from -0.442 to -0.180 AB mag. Median absolute leave-one-out residual for 10 comparison stars worsens from 0.120 to 0.131 mag. No reliable recalibration or secure subtype. The stellar colors remain compatible with both pulsation and binarity. Shape training 208 visits, comparison 194 visits. Equal eclipses versus 8000 K radial proxy RMS 2.200 versus 2.221 pp. Paired 95% interval for eclipse minus radial RMS [-0.127, +0.076] pp. Dataset Q 348 visits, short minus long wavelength amplitude scale -0.026 \u00b1 0.278. F062 RMS 2.93 versus 9.37 pp. Constant-temperature area model 2.92 pp. Equal-depth eclipses remain plausible. Physical origin unresolved.",
+    "scene_components_count": 4,
+    "sed_fit": null,
+    "sed_slope_ab_per_um": {
+      "err": 0.16864903193448771,
+      "unit": "mag/um",
+      "value": 0.8196194366227836
+    },
+    "status": "PASS_SINGLE_EPOCH",
+    "viable_physical_classes": [
+      "binary",
+      "pulsator"
+    ]
+  },
+  "stage_6_catalog_novelty": {
+    "association_cone_arcsec": 2.0,
+    "catalogs_queried_count": 25,
+    "context_cone_arcsec": 5.0,
+    "evidence": {
+      "artifact_path": "stage_6_catalog_novelty.json",
+      "sha256": "278fb796b9c7f597c02487a3ee26d413c5d2c808335ff7c43ec8023dcb1b073b",
+      "sqlite_run_id": 7
+    },
+    "known_variable_matches_within_association_cone": 0,
+    "nearest_catalog_source_arcsec": 1.7397727427531462,
+    "period_or_2p_match_in_context_cone": false,
+    "reason": "25 sealed searches from 20261219T092152Z-2986-regrade. 0 variables within 5 arcsec. 0 matches at 4.2 h, 8.4 h or tested aliases.",
+    "status": "PASS"
+  },
+  "stage_7_decision": {
+    "blocking_gates": [],
+    "classification_status": "OPEN_DEGENERATE",
+    "preregistration_commit_sha": null,
+    "preregistration_file_sha256": null,
+    "publication_ready": true,
+    "publication_scope": "SINGLE_EPOCH_VERIFIED",
+    "recommended_next_action": "Refer the single-epoch verified discovery for human review before external release.",
+    "tier": "TIER_2_VERIFIED",
+    "viable_physical_classes": [
+      "binary",
+      "pulsator"
+    ]
+  }
+}

@@ -58,6 +58,8 @@ for asset in "$@" docs/discoveries/variable-stars/files/fig1_lmc_sky_and_detecto
   docs/discoveries/variable-stars/wfi09-2986/files/v2026.4-summary.md \
   docs/discoveries/variable-stars/wfi09-2986/files/sprint16-gate-receipt.json \
   docs/discoveries/variable-stars/wfi09-2986/files/sprint16-summary.md \
+  docs/discoveries/variable-stars/wfi09-2986/files/sprint17-gate-receipt.json \
+  docs/discoveries/variable-stars/wfi09-2986/files/sprint17-summary.md \
   docs/discoveries/variable-stars/wfi09-2986/files/SHA256SUMS \
   docs/discoveries/variable-stars/wfi09-2986/files/sprint9_diagnostics.svg \
   docs/discoveries/variable-stars/wfi09-2986/files/sprint11_minimum.svg \
