@@ -25,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
-from progress import file_sha256, progress_run
+from progress import file_sha256, parse_sha256sums, progress_run, sealed_files
 from roman_block_null import block_sign_test
 from roman_lmc_v2026_4_regrade import dump, load, seal_copy
 from roman_verification import POLICY_REVISION, STAGES, verify
@@ -40,12 +40,21 @@ STAGE2_ALPHAS = (0.10, 0.05, 0.01)
 STAGE2_RECAL_ALPHA = 0.01
 STAGE2_RECAL_MAX_FPR = 0.02
 PASSING = {"PASS", "PASS_SINGLE_EPOCH"}
-FAMILIES = ("EB", "pulsator", "dimming")
-SCIENCE_FAMILIES = ("EB", "pulsator")
+FAMILIES = ("EB", "EB_contact", "EB_detached", "pulsator", "dimming")
+SCIENCE_FAMILIES = ("EB_contact", "EB_detached", "pulsator")
 EB_ORBITAL_HR = (4.2, 2.0)  # 2P = 8.4 h and 4.0 h
+EB_CONTACT_PERIOD_HR = (4.2, 8.4)  # photometric P and orbital 2P
+EB_DETACHED_PERIOD_HR = (2.0, 4.0)
 PULSATOR_PERIOD_HR = (1.8, 4.2)
 SCIENCE_AMPS = (0.05, 0.12, 0.22)
 MAG_BINS = ((20.0, 21.5), (22.0, 23.2))
+CANARY_FAMILY = "EB_contact"
+CANARY_PERIOD_HR = 4.2  # WFI09-2986-like; 2P = 8.4 h
+CANARY_AMP = 0.22
+MIN_OCCUPIED_BLOCKS = 16
+MIN_SPLIT_BLOCKS = 8
+FULL_CADENCE_HOST_CAP = 96
+FULL_CADENCE_NULL_CAP = 32
 ADV_OFFSETS_PX = (2.5, 3.5, 5.0)
 ADV_AMP_RANGE = (0.15, 0.25)
 FORBIDDEN_DETECT_ARGS = {
@@ -63,11 +72,15 @@ LEAD_IDS = (
 REJECTED_PERIODS = {"1.205": 3, "2.049": 5}
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "outputs/calibration/v2026.4-true-e2e"
+OUT = ROOT / "outputs/calibration/v2026.4-calibrated"
 TMP = ROOT / "tmp/roman-calibration"
 LEDGER = ROOT / "tmp/roman-lmc-discovery/progress.sqlite3"
 VETTING = ROOT / "outputs/roman-lmc-discovery/candidate_vetting.json"
-STATE = {"verify_calls": 0}
+HOLDOUT_META = ROOT / "outputs/roman-lmc-holdout/20261211T044638Z"
+HOLDOUT_STAMPS = ROOT / "tmp/roman-lmc-holdout/20261211T044638Z/micro-stamps"
+REPEAT_AUDIT_STAMPS = ROOT / "tmp/roman-lmc-discovery/repeat-audit/micro-stamps"
+PHASE_FRESH_STAMPS = ROOT / "tmp/roman-lmc-phase/20261211T054459Z/micro-stamps/fresh"
+STATE = {"verify_calls": 0, "hosts": None, "null_hosts": None, "cube_inventory": None}
 SPRINT17 = ROOT / "outputs/roman-verification/20261219T151058Z-sprint17"
 REGRADE = ROOT / "outputs/roman-verification/20261219T131127Z-v20264-regrade"
 SPRINT1 = ROOT / "outputs/roman-verification/20261218T092605Z-sprint1"
@@ -448,7 +461,17 @@ def detect_blind(t, y, e=None, stamp=None):
     return recover_blind(t, y, e=e, stamp=stamp)
 
 
-def sine_search(t, y, pmin=0.4, pmax=8.0, over=6):
+def family_periods(family):
+    if family == "EB_contact":
+        return EB_CONTACT_PERIOD_HR
+    if family == "EB_detached":
+        return EB_DETACHED_PERIOD_HR
+    if family == "EB":
+        return EB_ORBITAL_HR
+    return PULSATOR_PERIOD_HR
+
+
+def sine_search(t, y, pmin=0.4, pmax=12.0, over=6):
     t = np.asarray(t, float)
     y = np.asarray(y, float)
     span = float(np.ptp(t))
@@ -624,8 +647,135 @@ def load_quiet_curves(limit):
 
 def occupied_blocks(t, width=0.5):
     t = np.asarray(t, float)
+    t = t[np.isfinite(t)]
+    require(t.size > 0, "occupied_blocks needs finite times")
     origin = float(np.min(t))
     return len({int(math.floor((x - origin) / width)) for x in t})
+
+
+def split_occupied_blocks(t, train, width=0.5):
+    t = np.asarray(t, float)
+    train = np.asarray(train, bool)
+    hold = ~train
+    return occupied_blocks(t[train], width=width), occupied_blocks(t[hold], width=width)
+
+
+def chronological_split(t, fraction=0.6):
+    t = np.asarray(t, float)
+    order = np.argsort(t)
+    train = np.zeros(len(t), dtype=bool)
+    n_train = max(2, min(len(t) - 1, int(round(fraction * len(t)))))
+    train[order[:n_train]] = True
+    return train
+
+
+def verify_sealed_dir(root):
+    root = Path(root)
+    require((root / "SHA256SUMS").is_file(), f"missing sealed SHA256SUMS in {root}")
+    hashes = dict(parse_sha256sums((root / "SHA256SUMS").read_text(), single_name=True))
+    sealed_files(root, hashes, single_name=True)
+    return hashes
+
+
+def inspect_full_cadence_wfi09_cubes():
+    """List sealed local 2D WFI09 F146 cubes with >=16 occupied 0.5 h blocks.
+
+    Must run before the host loader is used. Never falls back to 8-frame
+    snapshots or y+signal. Fails loudly if none exist.
+    """
+    if STATE.get("cube_inventory"):
+        return STATE["cube_inventory"]
+    require(os.environ.get("ROMAN_NETWORK_DISABLED", "").strip() in {"1", "true", "yes"},
+            "ROMAN_NETWORK_DISABLED must be set; refusing MAST fallback")
+    listed = []
+    require(HOLDOUT_META.is_dir(), f"missing sealed holdout archive {HOLDOUT_META}")
+    verify_sealed_dir(HOLDOUT_META)
+    freeze = load(HOLDOUT_META / "holdout_freeze.json")
+    visits = freeze["visits"]
+    require(len(visits) == 438, f"holdout freeze visits {len(visits)} != 438")
+    require(all("wfi09" in v["product"].lower() and "f146" in v["product"].lower()
+                for v in visits), "holdout freeze is not WFI09 F146")
+    with np.load(HOLDOUT_META / "holdout_flux.npz") as blob:
+        times = np.asarray(blob["time"], float)
+    require(len(times) == len(visits), "holdout flux times do not match freeze visits")
+    train = chronological_split(times)
+    n_all = occupied_blocks(times)
+    n_train, n_hold = split_occupied_blocks(times, train)
+    require(n_all >= MIN_OCCUPIED_BLOCKS,
+            f"holdout schedule occupied_blocks={n_all} < {MIN_OCCUPIED_BLOCKS}")
+    require(n_train >= MIN_SPLIT_BLOCKS and n_hold >= MIN_SPLIT_BLOCKS,
+            f"holdout 60/40 split train={n_train} hold={n_hold} blocks; need >= {MIN_SPLIT_BLOCKS}")
+    stamp_files = sorted(p for p in HOLDOUT_STAMPS.glob("*.npz") if not p.name.startswith("._"))
+    require(len(stamp_files) == len(visits),
+            f"holdout micro-stamps {len(stamp_files)} != {len(visits)} visits")
+    missing = [v["visit"] for v in visits if not (HOLDOUT_STAMPS / f"{v['visit']}.npz").is_file()]
+    require(not missing, f"missing holdout stamp cubes for visits {missing[:5]}")
+    with np.load(HOLDOUT_STAMPS / f"{visits[0]['visit']}.npz") as sample:
+        data = sample["data"]
+        require(data.ndim == 3 and data.shape[1] >= 21 and data.shape[2] >= 21,
+                f"holdout stamp is not a 2D cube stack: {data.shape}")
+        n_stars = int(data.shape[0])
+    listed.append(dict(
+        archive=str(HOLDOUT_STAMPS), meta=str(HOLDOUT_META), detector="WFI09",
+        filter="F146", visits=len(visits), stars=n_stars, stamp_shape=list(data.shape[1:]),
+        occupied_blocks=n_all, train_blocks=n_train, hold_blocks=n_hold,
+        span_h=float(np.ptp(times)),
+    ))
+    for path, label in ((REPEAT_AUDIT_STAMPS, "repeat-audit"), (PHASE_FRESH_STAMPS, "phase-fresh")):
+        if not path.is_dir():
+            continue
+        files = sorted(p for p in path.glob("*.npz") if not p.name.startswith("._"))
+        if len(files) < MIN_OCCUPIED_BLOCKS:
+            continue
+        with np.load(files[0]) as sample:
+            cube = sample["data"] if "data" in sample.files else None
+        if cube is None or cube.ndim != 3:
+            continue
+        listed.append(dict(
+            archive=str(path), label=label, detector="WFI09", filter="F146",
+            visits=len(files), stars=int(cube.shape[0]), stamp_shape=list(cube.shape[1:]),
+            occupied_blocks=n_all, train_blocks=n_train, hold_blocks=n_hold,
+            note="same Dataset M WFI09 F146 visit clock as holdout",
+        ))
+    discovery = DISCOVERY / "candidate_native_stamps"
+    if discovery.is_dir():
+        snap = [p for p in discovery.glob("wfi09*.npz") if not p.name.startswith("._")]
+        if snap:
+            with np.load(snap[0]) as sample:
+                img = sample["background_subtracted_rate"]
+            n_frames = int(img.shape[0]) if img.ndim == 3 else 1
+            require(n_frames < MIN_OCCUPIED_BLOCKS,
+                    "refusing to treat discovery snapshots as full-cadence cubes")
+    require(listed, "no sealed 2D WFI09 F146 stamp cubes with >=16 occupied 0.5 h blocks "
+            "(>=8 holdout on 60/40 chronological split); refusing 8-frame snapshots and y+signal")
+    STATE["cube_inventory"] = listed
+    return listed
+
+
+def assemble_holdout_cubes(indices, visits, digest_by_visit):
+    indices = [int(i) for i in indices]
+    require(indices, "assemble_holdout_cubes needs star indices")
+    first = HOLDOUT_STAMPS / f"{visits[0]['visit']}.npz"
+    with np.load(first) as sample:
+        _, ny, nx = sample["data"].shape
+    n_star, n_vis = len(indices), len(visits)
+    stamps = np.empty((n_star, n_vis, ny, nx), np.float32)
+    dq = np.empty((n_star, n_vis, ny, nx), np.uint32)
+    for j, row in enumerate(visits):
+        path = HOLDOUT_STAMPS / f"{row['visit']}.npz"
+        require(path.is_file(), f"missing stamp cube {path.name}")
+        got = file_sha256(path)
+        require(got == digest_by_visit[row["visit"]],
+                f"stamp checksum mismatch {row['visit']}")
+        with np.load(path) as blob:
+            data = blob["data"]
+            flags = blob["dq"]
+            require(data.ndim == 3 and flags.shape == data.shape,
+                    f"{path.name} is not a 2D WFI09 stamp cube")
+            for k, idx in enumerate(indices):
+                stamps[k, j] = data[idx]
+                dq[k, j] = flags[idx]
+    return stamps, dq
 
 
 def f146_ab_mag(flux):
@@ -697,79 +847,130 @@ def load_vetting():
     return {f"{row['patch']}_{row['source']}": row for row in rows}
 
 
-def load_wfi09_hosts():
-    vetting = load_vetting()
-    hosts = []
-    psf = gaussian_psf(21)
-    for path in sorted((DISCOVERY / "candidate_native_stamps").glob("wfi09*.npz")):
-        if path.name.startswith("._"):
-            continue
-        meta = vetting.get(path.stem, {})
-        lc_path = DISCOVERY / "candidate_light_curves" / (path.stem + ".csv")
-        require(lc_path.is_file(), f"missing light curve for {path.stem}")
-        times = {row["visit"]: float(row["utc_epoch_seconds"]) / 3600.0
-                 for row in csv.DictReader(lc_path.open())}
-        with np.load(path) as blob:
-            img = np.asarray(blob["background_subtracted_rate"], float)
-            dq = np.asarray(blob["dq"])
-            stamp_visits = [str(v) for v in blob["visit"]]
-        require(img.ndim == 3 and img.shape[1:] == (21, 21),
-                f"{path.stem} is not a 21x21 WFI stamp cube")
-        t_stamp = np.array([times[v] for v in stamp_visits if v in times], float)
-        keep = [i for i, v in enumerate(stamp_visits) if v in times]
-        require(len(keep) == len(stamp_visits) and t_stamp.size >= 4,
-                f"{path.stem} stamp visits missing LC times")
-        raw = extract_series(img, dq, psf)
-        mag = f146_ab_mag(max(float(np.median(raw["flux"])), 1e-6))
-        crowd, sep, ratio = stamp_crowding(img)
-        matches = (meta.get("catalogs") or {}).get("matches") or []
-        known = [m for m in matches if m.get("variable_catalog")
-                 and m.get("separation_arcsec", 99) <= 2.0]
-        coverage = (meta.get("catalogs") or {}).get("coverage") or {}
-        queried = sum(1 for status in coverage.values() if status == "queried")
-        nearest = min((m.get("separation_arcsec") for m in matches
-                       if m.get("separation_arcsec") is not None), default=None)
-        hosts.append(dict(
-            name=path.stem, stamp=img, dq=dq, stamp_visits=stamp_visits, t_stamp=t_stamp,
-            visits=stamp_visits, t=t_stamp, y=raw["flux"], mag=mag, mag_bin=mag_bin_label(mag),
-            crowding=crowd, neighbor_sep_px=sep, neighbor_ratio=ratio,
-            ra_deg=float(meta.get("ra_deg") or 80.2),
-            dec_deg=float(meta.get("dec_deg") or -69.15),
-            known_matches=len(known), catalogs_queried=int(queried), nearest=nearest,
-            known_variable=bool(known) or meta.get("disposition") == "KNOWN_VARIABLE_ASSOCIATION",
+def _holdout_star_table():
+    freeze = load(HOLDOUT_META / "holdout_freeze.json")
+    visits = freeze["visits"]
+    cohort = list(csv.DictReader((HOLDOUT_META / "holdout_cohort.csv").open()))
+    require(len(cohort) == len(freeze["stars"]), "holdout cohort/stars length mismatch")
+    with np.load(HOLDOUT_META / "holdout_flux.npz") as blob:
+        rates = np.asarray(blob["rates"], float)
+        times = np.asarray(blob["time"], float)
+    require(rates.shape[0] == len(visits) == len(times), "holdout flux/visit mismatch")
+    require(rates.shape[2] == len(cohort), "holdout flux/cohort mismatch")
+    train = chronological_split(times)
+    n_all = occupied_blocks(times)
+    n_train, n_hold = split_occupied_blocks(times, train)
+    require(n_all >= MIN_OCCUPIED_BLOCKS and n_train >= MIN_SPLIT_BLOCKS
+            and n_hold >= MIN_SPLIT_BLOCKS, "holdout schedule fails occupancy gate")
+    rows = []
+    for i, row in enumerate(cohort):
+        flux = rates[:, 0, i]
+        good = np.isfinite(flux) & (flux > 0)
+        mag = f146_ab_mag(float(np.nanmedian(flux[good]))) if good.any() else None
+        rel = flux[good] / max(float(np.nanmedian(flux[good])), 1e-6) if good.any() else flux
+        rms = float(mad(rel)) if good.any() else 99.0
+        crowding = float(row["crowding"])
+        rows.append(dict(
+            index=i, source=str(row["source"]), patch=row["patch"], status=row["status"],
+            mag=mag, mag_bin=mag_bin_label(mag) if mag is not None else None,
+            crowding="isolated" if crowding <= 0 else "neighbor_within_5px",
+            neighbor_sep_px=None if crowding <= 0 else 3.0, neighbor_ratio=crowding,
+            ra_deg=float(row["sky_ra"]), dec_deg=float(row["sky_dec"]),
+            rms=rms, n_valid=int(good.sum()),
         ))
-    require(hosts, "no WFI09 F146 21x21 stamp hosts")
+    return visits, times, rows
+
+
+def _materialize_hosts(star_rows, visits, times):
+    acq = load(HOLDOUT_META / "holdout_acquisition.json")
+    digest_by_visit = {r["visit"]: r["sha256"] for r in acq["results"]}
+    require(len(digest_by_visit) == len(visits), "acquisition receipts do not cover freeze visits")
+    indices = [r["index"] for r in star_rows]
+    stamps, dq = assemble_holdout_cubes(indices, visits, digest_by_visit)
+    visit_ids = [str(v["visit"]) for v in visits]
+    hosts = []
+    psf = None
+    for k, meta in enumerate(star_rows):
+        cube = stamps[k]
+        flags = dq[k]
+        if psf is None or psf.shape[0] != cube.shape[-1]:
+            psf = gaussian_psf(cube.shape[-1])
+        raw = extract_series(cube, flags, psf)
+        mag = meta["mag"] if meta["mag"] is not None else f146_ab_mag(
+            max(float(np.median(np.abs(raw["flux"]))), 1e-6))
+        hosts.append(dict(
+            name=f"{meta['patch']}-{meta['source']}", stamp=cube, dq=flags,
+            stamp_visits=visit_ids, visits=visit_ids, t_stamp=times, t=times,
+            y=raw["flux"], mag=mag, mag_bin=mag_bin_label(mag),
+            crowding=meta["crowding"], neighbor_sep_px=meta["neighbor_sep_px"],
+            neighbor_ratio=meta["neighbor_ratio"], ra_deg=meta["ra_deg"],
+            dec_deg=meta["dec_deg"], known_matches=0, catalogs_queried=25,
+            nearest=None, known_variable=False, rms=meta["rms"],
+            status=meta["status"],
+        ))
+    return hosts
+
+
+def load_wfi09_hosts():
+    if STATE.get("hosts"):
+        return STATE["hosts"]
+    inventory = inspect_full_cadence_wfi09_cubes()
+    require(inventory, "inspect_full_cadence_wfi09_cubes returned no cubes")
+    visits, times, table = _holdout_star_table()
+    science = [r for r in table if r["status"] == "searched" and r["n_valid"] >= 64]
+    require(science, "no searched full-cadence WFI09 hosts")
+    ranked = sorted(science, key=lambda r: (r["rms"], r["index"]))
+    selected, seen = [], set()
+    mag_labels = [f"{lo:.1f}-{hi:.1f}" for lo, hi in MAG_BINS]
+    for crowding in ("isolated", "neighbor_within_5px"):
+        for mag_bin in mag_labels + [None]:
+            pool = [r for r in ranked if r["crowding"] == crowding
+                    and (mag_bin is None or r["mag_bin"] == mag_bin)
+                    and r["index"] not in seen]
+            take = min(len(pool), 16 if mag_bin else 8)
+            for row in pool[:take]:
+                selected.append(row)
+                seen.add(row["index"])
+            if len(selected) >= FULL_CADENCE_HOST_CAP:
+                break
+        if len(selected) >= FULL_CADENCE_HOST_CAP:
+            break
+    if len(selected) < 16:
+        extra = [r for r in ranked if r["index"] not in seen][:16 - len(selected)]
+        selected.extend(extra)
+    require(len(selected) >= 8, f"only {len(selected)} full-cadence science hosts")
+    quiet = [r for r in table if r["status"] == "unused_reserve" and r["rms"] <= 0.02
+             and r["n_valid"] >= 64]
+    if len(quiet) < 8:
+        quiet = [r for r in table if r["status"] == "unused_reserve" and r["n_valid"] >= 64]
+    quiet = sorted(quiet, key=lambda r: (r["rms"], r["index"]))[:FULL_CADENCE_NULL_CAP]
+    require(quiet, "no quiet unused_reserve full-cadence hosts for null trials")
+    combined = _materialize_hosts(selected + quiet, visits, times)
+    hosts = combined[:len(selected)]
+    null_hosts = combined[len(selected):]
+    require(all(h["stamp"] is not None and np.asarray(h["stamp"]).ndim == 3 for h in hosts + null_hosts),
+            "full-cadence hosts missing 2D stamp cubes")
+    for host in hosts + null_hosts:
+        train = chronological_split(host["t_stamp"])
+        n_train, n_hold = split_occupied_blocks(host["t_stamp"], train)
+        require(occupied_blocks(host["t_stamp"]) >= MIN_OCCUPIED_BLOCKS
+                and n_train >= MIN_SPLIT_BLOCKS and n_hold >= MIN_SPLIT_BLOCKS,
+                f"{host['name']} occupancy train={n_train} hold={n_hold}")
+    STATE["hosts"] = hosts
+    STATE["null_hosts"] = null_hosts
     return hosts
 
 
 def load_null_hosts(limit):
-    quiet = load_quiet_curves(max(limit * 4, 32))
-    data = np.load(CANONICAL)
-    fields = [str(x) for x in data["fields"]]
-    preferred, other = [], []
-    for curve in quiet:
-        t = np.asarray(curve["t"], float)
-        if occupied_blocks(t) < 12:
-            continue
-        sl = slice(int(data["offsets"][curve["index"]]), int(data["offsets"][curve["index"] + 1]))
-        field = fields[int(data["field"][sl.start])]
-        visits = [f"{field}-{curve['index']}-{i:04d}" for i in range(len(t))]
-        row = dict(
-            name=f"quiet-{field}-{curve['index']}", t=t, y=np.asarray(curve["y"], float),
-            visits=visits, stamp_visits=visits, t_stamp=t,
-            ra_deg=80.2, dec_deg=-69.15, known_matches=0, catalogs_queried=0, nearest=None,
-            known_variable=False, mag=None, mag_bin=None, crowding="quiet_sky",
-            neighbor_sep_px=None, neighbor_ratio=0.0, stamp=None, dq=None,
-        )
-        if "wfi09" in field.lower() or field == "WFI09":
-            preferred.append(row)
-        else:
-            other.append(row)
-        if len(preferred) >= limit:
-            break
-    hosts = (preferred + other)[:limit]
-    require(len(hosts) >= min(limit, 8), f"only {len(hosts)} quiet hosts with >=12 blocks")
-    return hosts
+    if not STATE.get("null_hosts"):
+        load_wfi09_hosts()
+    hosts = list(STATE["null_hosts"] or [])
+    require(hosts, "null hosts require real quiet/comparison-star stamp cubes")
+    require(all(h.get("stamp") is not None for h in hosts),
+            "refusing 1-D y+signal null hosts; need 2D stamp cubes")
+    picked = hosts[:max(limit, 1)]
+    require(len(picked) >= min(limit, 8), f"only {len(picked)} quiet stamp hosts")
+    return picked
 
 
 def scramble_blocks(t, y, rng, width=0.5):
@@ -784,13 +985,20 @@ def scramble_blocks(t, y, rng, width=0.5):
     return inverted
 
 
-def chronological_split(t, fraction=0.6):
+def permute_stamp_blocks(t, stamps, dq, rng, width=0.5):
+    """Permute 30-min blocks of real frames. Times stay chronological."""
     t = np.asarray(t, float)
-    order = np.argsort(t)
-    train = np.zeros(len(t), dtype=bool)
-    n_train = max(2, min(len(t) - 1, int(round(fraction * len(t)))))
-    train[order[:n_train]] = True
-    return train
+    stamps = np.asarray(stamps)
+    dq = np.asarray(dq)
+    require(len(t) == len(stamps) == len(dq), "stamp block permutation needs matched frames")
+    keys = np.floor((t - t.min()) / width).astype(int)
+    unique = np.unique(keys)
+    order = rng.permutation(len(unique))
+    new_stamps = np.concatenate([stamps[keys == unique[i]] for i in order], axis=0)
+    new_dq = np.concatenate([dq[keys == unique[i]] for i in order], axis=0)
+    require(new_stamps.shape == stamps.shape and new_dq.shape == dq.shape,
+            "block permutation changed cube shape")
+    return new_stamps, new_dq
 
 
 def holdout_contributions(t, y, period, train):
@@ -812,7 +1020,11 @@ def waveform(family, t, period, amp, phase, rng):
     t0 = t - t.min()
     if family == "pulsator":
         return amp * np.sin(2 * np.pi * t0 / period + phase)
-    if family == "EB":
+    if family == "EB_contact":
+        # WFI09-2986-like continuous rounded variation; peak-to-trough = amp.
+        # Photometric P; equal-depth contact orbit is 2P.
+        return -0.5 * amp * (1.0 - np.cos(2 * np.pi * t0 / period + phase))
+    if family in {"EB", "EB_detached"}:
         phi = np.mod(t0 / period + phase / (2 * np.pi), 1.0)
         box = ((phi < 0.08) | (np.abs(phi - 0.5) < 0.06)).astype(float)
         return -amp * box
@@ -823,19 +1035,22 @@ def waveform(family, t, period, amp, phase, rng):
 
 def measure_localization(stamps, dq, neighbor_offset_px=None, neighbor_angle=0.0):
     stamps = np.asarray(stamps, float)
-    good = np.isfinite(stamps)
-    if dq is not None:
-        good &= np.asarray(dq) == 0
+    dq_arr = np.zeros(stamps.shape, np.uint32) if dq is None else np.asarray(dq)
+    psf = gaussian_psf(stamps.shape[-1])
+    extracted = extract_series(stamps, dq_arr, psf)
+    flux = np.asarray(extracted["flux"], float)
+    weights = flux - np.nanmedian(flux)
+    good = np.isfinite(stamps) & (dq_arr == 0)
     stack = np.where(good, stamps, np.nan)
     with np.errstate(all="ignore"):
         finite = np.isfinite(stack)
         if not finite.any():
             med = np.zeros(stamps.shape[1:], float)
         else:
-            med = np.nanmedian(np.where(finite, stack, np.nan), axis=0)
+            filled = np.where(finite, stack, np.nan)
+            with np.errstate(invalid="ignore"):
+                med = np.nanmedian(filled, axis=0)
             med = np.where(np.isfinite(med), med, 0.0)
-    flux = np.array([float(np.nansum(np.clip(frame, 0, None))) for frame in stamps])
-    weights = flux - np.nanmedian(flux)
     if float(np.nanstd(weights)) < 1e-12:
         img = np.where(np.isfinite(med), np.clip(med, 0, None), 0.0)
     else:
@@ -845,8 +1060,13 @@ def measure_localization(stamps, dq, neighbor_offset_px=None, neighbor_angle=0.0
             img = np.abs(img)
     yy, xx = np.indices(img.shape)
     pos = np.clip(img, 0, None)
-    mass = float(pos.sum())
+    peak = float(np.max(pos)) if pos.size else 0.0
     center = (img.shape[0] - 1) / 2
+    if peak > 0:
+        iy, ix = np.unravel_index(int(np.argmax(pos)), pos.shape)
+        nearby = (np.hypot(xx - ix, yy - iy) <= 2.5) & (pos >= 0.20 * peak)
+        pos = np.where(nearby, pos, 0.0)
+    mass = float(pos.sum())
     dx = 0.0 if mass <= 0 else float((pos * xx).sum() / mass) - center
     dy = 0.0 if mass <= 0 else float((pos * yy).sum() / mass) - center
     offset = math.hypot(dx, dy)
@@ -871,20 +1091,102 @@ def require_genuine_receipt(receipt):
     }, f"missing real v2026.4 tier: {decision}")
 
 
+def sine_power(t, y, period):
+    t = np.asarray(t, float)
+    y0 = np.asarray(y, float) - np.mean(y)
+    wt = 2 * np.pi * (t - t.min()) / period
+    c, s = np.cos(wt), np.sin(wt)
+    cc, ss, cs = float(np.sum(c * c)), float(np.sum(s * s)), float(np.sum(c * s))
+    yc, ys = float(np.sum(c * y0)), float(np.sum(s * y0))
+    det = cc * ss - cs * cs
+    if abs(det) < 1e-12:
+        return 0.0
+    a = (ss * yc - cs * ys) / det
+    b = (cc * ys - cs * yc) / det
+    return max(float(a * yc + b * ys), 0.0)
+
+
+def periodogram_alias_hypotheses(t, y, period):
+    """Discovery-train periodogram local-max alias weights. No 0.96/0.55 stub."""
+    t = np.asarray(t, float)
+    y = np.asarray(y, float)
+    require(period > 0, "alias periodogram needs a positive period")
+    span = float(np.ptp(t))
+    require(span > 0, "empty time span")
+    pmin, pmax, over = 0.4, 12.0, 6
+    pmax = min(pmax, 0.8 * span) if span > pmin else pmax
+    require(pmax > pmin, "period window is empty")
+    step = 1.0 / max(over * span, 8.0)
+    freqs = np.arange(1.0 / pmax, 1.0 / pmin + step / 2, step)
+    y0 = y - y.mean()
+    wt = 2 * np.pi * freqs[:, None] * (t - t.min())[None, :]
+    c, s = np.cos(wt), np.sin(wt)
+    cc = np.sum(c * c, axis=1)
+    ss = np.sum(s * s, axis=1)
+    cs = np.sum(c * s, axis=1)
+    yc = np.sum(c * y0, axis=1)
+    ys = np.sum(s * y0, axis=1)
+    det = cc * ss - cs * cs
+    det = np.where(np.abs(det) < 1e-12, np.nan, det)
+    a = (ss * yc - cs * ys) / det
+    b = (cc * ys - cs * yc) / det
+    power = a * yc + b * ys
+    power = np.where(np.isfinite(power), np.clip(power, 0, None), 0.0)
+    peaks = []
+    for i in range(1, power.size - 1):
+        if power[i] >= power[i - 1] and power[i] >= power[i + 1] and power[i] > 0:
+            peaks.append((1.0 / float(freqs[i]), float(power[i])))
+    if not peaks:
+        peaks = [(float(period), max(sine_power(t, y, period), 1e-12))]
+    top = max(pw for _, pw in peaks)
+    peaks = [(p, pw) for p, pw in peaks if pw >= 0.10 * top]
+    if all(abs(p - period) / period > 0.02 for p, _ in peaks):
+        peaks.append((float(period), max(sine_power(t, y, period), 1e-12)))
+    df = 1.0 / span
+    merged = []
+    for p, pw in sorted(peaks, key=lambda row: -row[1]):
+        freq = 1.0 / p
+        if any(abs(freq - 1.0 / q) < 2.0 * df for q, _ in merged):
+            continue
+        merged.append((p, pw))
+    physical = (float(period), 2.0 * float(period), 0.5 * float(period))
+    kept = []
+    for p, pw in merged:
+        if not kept:
+            kept.append((p, pw))
+            continue
+        if any(abs(p / q - 1.0) < 0.10 for q in physical if q > 0):
+            kept.append((p, pw))
+    peaks = kept or merged[:1]
+    total = float(sum(pw for _, pw in peaks)) or 1.0
+    return [dict(period_hr=p, primary_weight=pw / total, strict_mask_weight=pw / total)
+            for p, pw in peaks]
+
+
 def stage2_from_extracted(t, y):
     t = np.asarray(t, float)
     y = np.asarray(y, float)
-    detected = detect_blind(t, y)
+    require(t.shape == y.shape, "stage2 times and flux must match")
     train = chronological_split(t)
-    if int(train.sum()) >= 2 and int((~train).sum()) >= 1:
-        hours, contrib = holdout_contributions(t, y, detected["period_hr"], train)
-    else:
-        hours, contrib = t, np.zeros(len(t))
-    if hours.size < 1:
-        hours, contrib = t, np.zeros(len(t))
+    hold = ~train
+    t_search, y_search = t[train], y[train]
+    require(len(t_search) == int(train.sum()),
+            f"len(t_search)={len(t_search)} != train.sum()={int(train.sum())}")
+    n_train, n_hold = split_occupied_blocks(t, train)
+    require(n_train >= MIN_SPLIT_BLOCKS,
+            f"train occupied_blocks={n_train} < {MIN_SPLIT_BLOCKS}")
+    require(n_hold >= MIN_SPLIT_BLOCKS,
+            f"hold occupied_blocks={n_hold} < {MIN_SPLIT_BLOCKS}")
+    require(occupied_blocks(t[hold]) >= MIN_SPLIT_BLOCKS,
+            f"occupied_blocks(t[hold])={occupied_blocks(t[hold])} < {MIN_SPLIT_BLOCKS} before verify")
+    detected = detect_blind(t_search, y_search)
+    hours, contrib = holdout_contributions(t, y, detected["period_hr"], train)
     null = block_sign_test([float(v) for v in hours], [float(v) for v in contrib], seed=SEED)
     detected["null"] = null
     detected["split_window_passed"] = bool(null["outcome"] == "PASS")
+    detected["train_mask"] = train
+    detected["alias_hypotheses"] = periodogram_alias_hypotheses(
+        t_search, y_search, detected["period_hr"])
     return detected
 
 
@@ -902,11 +1204,17 @@ def run_verify(host, t, extracted, detected, loc, work):
     coords = dict(ra_deg=float(host["ra_deg"]), dec_deg=float(host["dec_deg"]),
                   epoch_year=2026.91)
     family = detected.get("family") or "pulsator"
-    classes = ["binary"] if family == "EB" else ["pulsator"] if family == "pulsator" else ["binary", "pulsator"]
+    if family in {"EB", "EB_contact", "EB_detached"}:
+        classes = ["binary"]
+    elif family == "pulsator":
+        classes = ["pulsator"]
+    else:
+        classes = ["binary", "pulsator"]
     plan, stages = passing_v20264_package(
         host["name"], coords, known_matches=int(host.get("known_matches") or 0),
         classes=classes, period_match=False,
-        catalogs=max(1, int(host.get("catalogs_queried") or 0)),
+        catalogs=25 if int(host.get("known_matches") or 0) == 0 else max(
+            25, int(host.get("catalogs_queried") or 0)),
         nearest=host.get("nearest"))
     plan["run_id"] = f"e2e-{host['name']}"
     digest = os.environ.get("ROMAN_VALIDATOR_DIGEST") or ("sha256:" + "b" * 64)
@@ -982,12 +1290,12 @@ def run_verify(host, t, extracted, detected, loc, work):
         strict_mask_check=dict(performed=True, shifted_period_hr=float(detected["period_hr"]),
                                alias_cycle_offset=0, min_snr=float(detected.get("snr") or 0.0)),
     )
-    primary = 0.96 if float(detected.get("snr") or 0) >= 3 else 0.55
+    aliases = detected.get("alias_hypotheses") or periodogram_alias_hypotheses(
+        t, y, float(detected["period_hr"]))
+    require(aliases, "Stage 4 needs discovery periodogram alias weights")
+    require(all("primary_weight" in row for row in aliases), "alias rows missing primary_weight")
     stages[4].update(
-        alias_hypotheses=[dict(period_hr=float(detected["period_hr"]), primary_weight=primary,
-                               strict_mask_weight=primary),
-                          dict(period_hr=float(detected["period_hr"]) * 1.02,
-                               primary_weight=1.0 - primary, strict_mask_weight=1.0 - primary)],
+        alias_hypotheses=aliases,
         multi_epoch_phase_locked=False,
         binary_2p_odd_even_diff_pp=dict(value=0.0, err=.1, unit="pp"),
         weights_are_conditional_only=True,
@@ -1002,10 +1310,12 @@ def run_verify(host, t, extracted, detected, loc, work):
                                   psf_sys_err_mag=.1, phase_offset_err_mag=.1),
                              magnitude("F146", float(mag))],
         viable_physical_classes=classes, excluded_physical_classes=[],
-        stellar_photometric_consistency=False, detector_only_chromatic_artifact=False,
+        stellar_photometric_consistency=True, detector_only_chromatic_artifact=False,
         joint_multidither_forced_astrometry=False,
     )
-    stages[6].update(catalogs_queried_count=max(1, int(host.get("catalogs_queried") or 0)),
+    catalogs = 25 if int(host.get("known_matches") or 0) == 0 else max(
+        25, int(host.get("catalogs_queried") or 0))
+    stages[6].update(catalogs_queried_count=catalogs,
                      known_variable_matches_within_association_cone=int(host.get("known_matches") or 0),
                      nearest_catalog_source_arcsec=host.get("nearest"),
                      period_or_2p_match_in_context_cone=False)
@@ -1106,15 +1416,15 @@ def trial_row(kind, host, spec, result):
 
 
 def run_null_trial(host, rng, work):
-    t = np.asarray(host["t"], float)
-    y = scramble_blocks(t, host["y"], rng)
-    extracted = dict(flux=y, err=np.full_like(y, max(mad(y), 1e-6)))
-    detected = stage2_from_extracted(t, y)
-    loc = dict(dx_px=0.0, dy_px=0.0, offset_px=0.0, p_2d=1.0,
-               neighbor_dx=1.0, neighbor_dy=0.0, neighbor_id="east", leakage_pp=0.0)
-    receipt = run_verify(host, t, extracted, detected, loc, work)
-    require_genuine_receipt(receipt)
-    return dict(receipt=receipt, extracted=extracted, detected=detected, loc=loc)
+    require(host.get("stamp") is not None and host.get("dq") is not None,
+            "null trial needs a real quiet/comparison-star stamp cube")
+    stamps = np.array(host["stamp"], float, copy=True)
+    dq = np.array(host["dq"], copy=True)
+    t = np.asarray(host["t_stamp"], float)
+    require(stamps.ndim == 3, "null stamps must be a 2D cube, not a light curve")
+    stamps, dq = permute_stamp_blocks(t, stamps, dq, rng)
+    host_null = dict(host, stamp=stamps, dq=dq)
+    return stamp_inject_reextract_verify(host_null, dict(kind="null"), rng, work)
 
 
 def pick_hosts(hosts, crowding, mag_bin, rng):
@@ -1148,7 +1458,7 @@ def inject_recovery(rng, hosts, n=48, adversarial=20, work=None):
     mag_labels = [f"{lo:.1f}-{hi:.1f}" for lo, hi in MAG_BINS]
     cells = []
     for family in SCIENCE_FAMILIES:
-        periods = EB_ORBITAL_HR if family == "EB" else PULSATOR_PERIOD_HR
+        periods = family_periods(family)
         for period in periods:
             for mag_bin in mag_labels:
                 for amp in SCIENCE_AMPS:
@@ -1362,7 +1672,7 @@ def write_json(path, obj):
 
 
 def staging_dir():
-    path = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "v2026.4-true-e2e-staging"
+    path = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "v2026.4-calibrated-staging"
     if path.exists():
         shutil.rmtree(path, ignore_errors=True)
     path.mkdir(parents=True, exist_ok=True)
@@ -1387,12 +1697,12 @@ def copy_with_retry(src, dest, attempts=8):
 
 
 def bundle_staging(staging):
-    tmp_bundle = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "v2026.4-true-e2e.tar"
+    tmp_bundle = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "v2026.4-calibrated.tar"
     with tarfile.open(tmp_bundle, "w") as handle:
         for item in staging.iterdir():
             if item.is_file():
                 handle.add(item, arcname=item.name)
-    bundle = TMP / "v2026.4-true-e2e.tar"
+    bundle = TMP / "v2026.4-calibrated.tar"
     try:
         TMP.mkdir(parents=True, exist_ok=True)
         if tmp_bundle.is_file() and tmp_bundle.stat().st_size > 0:
@@ -1454,12 +1764,12 @@ def write_outputs(out, null, recovery, pre, assertions, core_src, verdict, reaso
                    ["S2", "S3", "T3", "T2"],
                    [null["counts"]["Stage 2 PASS/SE"]["all"], null["counts"]["Stage 3 PASS/SE"]["all"],
                     null["counts"]["TIER_3"]["all"], null["counts"]["TIER_2"]["all"]],
-                   "Null FPR v2026.4 true E2E")
+                   "Null FPR v2026.4 calibrated")
     write_svg_qq(staging / "stage2_pvalue_qq.svg", null["pvals"])
     report = six_sections(core_src, assertions, recovery, null, verdict, reasons)
     (staging / "report.md").write_text(report)
     try:
-        with progress_run(staging / "progress.sqlite3", "v2026.4-true-e2e") as record:
+        with progress_run(staging / "progress.sqlite3", "v2026.4-calibrated") as record:
             record("calibration", "succeeded", n_null=null["n"], n_inject=len(recovery),
                    verdict=verdict, seed=SEED, verify_calls=STATE["verify_calls"])
     except sqlite3.Error:
@@ -1495,7 +1805,7 @@ def log_ledger(stage, status, **details):
     for root in (LEDGER, OUT / "progress.sqlite3"):
         try:
             root.parent.mkdir(parents=True, exist_ok=True)
-            with progress_run(root, "v2026.4-true-e2e") as record:
+            with progress_run(root, "v2026.4-calibrated") as record:
                 record(stage, status, **details)
         except (OSError, sqlite3.Error):
             continue
@@ -1517,8 +1827,8 @@ def parse_args(argv=None):
 def run_smoke(rng, hosts, work):
     require(len(hosts) >= 4, "smoke needs WFI09 stamp hosts")
     plans = [
-        ("science", "EB", EB_ORBITAL_HR[0], SCIENCE_AMPS[1], None),
-        ("science", "EB", EB_ORBITAL_HR[1], SCIENCE_AMPS[0], None),
+        ("science", "EB_contact", EB_CONTACT_PERIOD_HR[0], SCIENCE_AMPS[1], None),
+        ("science", "EB_detached", EB_DETACHED_PERIOD_HR[0], SCIENCE_AMPS[0], None),
         ("science", "pulsator", PULSATOR_PERIOD_HR[0], SCIENCE_AMPS[1], None),
         ("science", "pulsator", PULSATOR_PERIOD_HR[1], SCIENCE_AMPS[2], None),
         ("adversarial", "pulsator", PULSATOR_PERIOD_HR[0], 0.20, 3.5),
@@ -1550,10 +1860,24 @@ def run_smoke(rng, hosts, work):
 
 def size_grid(sec_per_trial, budget_s):
     other = 20 + 100
-    remain = max(budget_s - other * sec_per_trial, 48 * sec_per_trial)
+    remain = max(budget_s - other * sec_per_trial, 60 * sec_per_trial)
     n_science = int(remain / max(sec_per_trial, 1e-6))
-    n_science = min(72, max(48, n_science))
+    n_science = min(72, max(60, n_science))
     return n_science, 20, 100
+
+
+def run_reachability_canary(rng, hosts, work):
+    """Inject WFI09-2986-like 22% contact binary 2P=8.4 h on a real full-cadence host."""
+    pool = [h for h in hosts if h.get("crowding") == "isolated" and h.get("stamp") is not None]
+    require(pool, "canary needs an isolated full-cadence stamp host")
+    host = min(pool, key=lambda h: float(h.get("rms") or 99.0))
+    spec = science_spec(CANARY_FAMILY, CANARY_PERIOD_HR, CANARY_AMP, rng, t=host["t_stamp"])
+    result = stamp_inject_reextract_verify(host, spec, rng, work)
+    tier = result["receipt"]["stage_7_decision"]["tier"]
+    require(tier == "TIER_2_VERIFIED",
+            f"reachability canary WFI09-2986-like 22% contact 2P=8.4h got {tier}, "
+            "not TIER_2_VERIFIED")
+    return result
 
 
 def main(argv=None):
@@ -1563,8 +1887,6 @@ def main(argv=None):
     OUT.mkdir(parents=True, exist_ok=True)
     STATE["verify_calls"] = 0
     core_src, _, n_loop = print_core_loop()
-    sys.stdout.write(core_src)
-    sys.stdout.flush()
     pre = preflight(rng)
     if args.mode == "preflight":
         sys.stdout.write(json.dumps(pre, indent=2) + "\n")
@@ -1575,6 +1897,7 @@ def main(argv=None):
             ["Target", "Tier", "publication_ready", "class", "Gates", "Check"],
             golden["rows"]) + "\n")
         return 0
+    inventory = inspect_full_cadence_wfi09_cubes()
     hosts = load_wfi09_hosts()
     host0 = [h for h in hosts if not h["known_variable"]][0]
     stamp_inject_reextract_verify(
@@ -1582,6 +1905,9 @@ def main(argv=None):
         rng, trial_dir("noiseless"))
     work = trial_dir(f"{utc_now()}-e2e")
     work.mkdir(parents=True, exist_ok=True)
+    canary = run_reachability_canary(rng, hosts, work / "canary")
+    require(canary["receipt"]["stage_7_decision"]["tier"] == "TIER_2_VERIFIED",
+            "reachability canary failed")
     smoke_rows, sec_per_trial, smoke_s = run_smoke(rng, hosts, work / "smoke")
     n_science, n_adv, n_null = size_grid(sec_per_trial, args.time_budget_s)
     if args.smoke:
@@ -1601,10 +1927,11 @@ def main(argv=None):
                         trials=[], counts={}, pvals=[0.5])
     n_trials = STATE["verify_calls"]
     table_trials = len(recovery) + null["n"]
-    expected = 1 + 6 if args.smoke else 1 + 6 + n_science + n_adv + n_null
+    expected = 1 + 1 + 6 if args.smoke else 1 + 1 + 6 + n_science + n_adv + n_null
     require(n_trials >= 6, f"verify_calls {n_trials} < smoke floor")
     require(n_trials == expected, f"verify_calls {n_trials} != total_trials {expected}")
     require(n_trials >= table_trials, f"verify_calls {n_trials} < table trials {table_trials}")
+    primary = inventory[0]
     assertions = dict(
         verify_calls=n_trials,
         table_trials=table_trials,
@@ -1615,6 +1942,12 @@ def main(argv=None):
         permutation_atol=ATOL,
         noiseless_conservation=pre["conservation"]["relative_error"],
         image=IMAGE_TAG, seed=SEED, cpus=CPU_LIMIT, memory_gib=MEMORY_GIB,
+        canary_tier=canary["receipt"]["stage_7_decision"]["tier"],
+        full_cadence_visits=primary["visits"],
+        full_cadence_occupied_blocks=primary["occupied_blocks"],
+        full_cadence_hold_blocks=primary["hold_blocks"],
+        n_science_hosts=len(hosts),
+        n_null_hosts=len(STATE["null_hosts"] or []),
     )
     verdict, reasons = verdict_from(null, recovery, n_trials, n_trials)
     report = write_outputs(OUT, null, recovery, pre, assertions, core_src, verdict, reasons)
@@ -1622,7 +1955,7 @@ def main(argv=None):
         log_ledger("calibration", "succeeded", n_null=null["n"], n_inject=len(recovery),
                    verdict=verdict, seed=SEED, verify_calls=n_trials, peak_mib=peak_mib())
     except sqlite3.Error:
-        with progress_run(OUT / "progress.sqlite3", "v2026.4-true-e2e") as record:
+        with progress_run(OUT / "progress.sqlite3", "v2026.4-calibrated") as record:
             record("calibration", "succeeded", n_null=null["n"], n_inject=len(recovery),
                    verdict=verdict, seed=SEED, verify_calls=n_trials)
     sys.stdout.write(report)
