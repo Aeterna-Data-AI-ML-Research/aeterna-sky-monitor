@@ -73,6 +73,19 @@ def test_null_trial_rejects_missing_stamps():
         cal.run_null_trial(host, rng, cal.trial_dir("null-missing"))
 
 
+def test_detect_blind_window_is_point_four_to_min_16_or_0p9_span():
+    t = np.linspace(0.0, 20.0, 120)
+    pmin, pmax = cal.period_search_window(t)
+    assert pmin == 0.4
+    assert abs(pmax - min(16.0, 0.9 * 20.0)) < 1e-12
+    t_short = np.linspace(0.0, 10.0, 80)
+    _, pmax_short = cal.period_search_window(t_short)
+    assert abs(pmax_short - 9.0) < 1e-12
+    src = inspect.getsource(cal.sine_search) + inspect.getsource(cal.detect_blind)
+    assert "period_search_window" in src
+    assert "0.8 *" not in inspect.getsource(cal.sine_search)
+
+
 def test_waveforms_split_contact_and_detached():
     t = np.linspace(0, 16, 200)
     rng = np.random.default_rng(1)
