@@ -52,7 +52,7 @@ def row_groups(bounds,height):
     return [(int(a),int(b)) for a,b in zip(ix,ix[1:]) if mask[a]]
 
 
-def chunks_to_rows(reader, spec, groups, *, read_ahead=0):
+def chunks_to_rows(reader, spec, groups, *, read_ahead=0, full_block_threshold=4*1024**2):
     dtype,(height,width),base,stored,raw,codec = spec
     stride = width*dtype.itemsize
     wanted = [(a*stride,b*stride) for a,b in groups]
@@ -61,7 +61,7 @@ def chunks_to_rows(reader, spec, groups, *, read_ahead=0):
         for bucket,(a,b) in zip(output,wanted,strict=True):
             bucket[:] = reader(base+a,b-a)
     else:
-        if stored<=4*1024**2:
+        if full_block_threshold and stored<=full_block_threshold:
             full_block = reader(base,stored)
             block = io.BytesIO(full_block)
             def take(offset,n):
@@ -116,14 +116,16 @@ def chunks_to_rows(reader, spec, groups, *, read_ahead=0):
             for raw,(a,b) in zip(output,groups,strict=True)]
 
 
-def read_stamps(prefix,reader,extent,bounds,*,read_ahead=0):
+def read_stamps(prefix,reader,extent,bounds,*,read_ahead=0,full_block_threshold=4*1024**2,
+               layers=LAYER_NAMES):
     layout = asdf_layout(prefix,reader,extent)
     groups = row_groups(bounds,4088)
     if not groups:
         raise ValueError('No stamp rows requested')
     result = {}
-    for name in LAYER_NAMES:
-        rows = chunks_to_rows(reader,layout[name],groups,read_ahead=read_ahead)
+    for name in layers:
+        rows = chunks_to_rows(reader,layout[name],groups,read_ahead=read_ahead,
+                              full_block_threshold=full_block_threshold)
         result[name] = np.stack([next(rows[i][y0-a:y1-a,x0:x1] for i,(a,b) in enumerate(groups) if a<=y0<y1<=b)
                                  for x0,y0,x1,y1 in bounds])
     return result
