@@ -1,6 +1,6 @@
 # WFI09-184508
 
-**Unverified · v2026.4** · Parked in SQLite. Core Stages 1–4 remain UNAVAILABLE (full target-pixel persistence history missing). Not a public catalog discovery. Candidate multiperiodic pulsator. Its subtype and LMC membership remain open.
+**Unverified · v2026.4** · Parked in SQLite. Stage 1 is UNAVAILABLE: full target-pixel persistence history is missing. Stage 2 is also UNAVAILABLE (no independent detector or epoch). Stage 3 WARN, Stage 4 PASS_SINGLE_EPOCH. Not a public catalog discovery. Candidate multiperiodic pulsator. Its subtype and LMC membership remain open.
 
 | Measurement | Result |
 | --- | --- |

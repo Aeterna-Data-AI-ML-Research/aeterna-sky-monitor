@@ -6,7 +6,7 @@
 
 ## Abstract
 
-WFI09-180283 brightens and fades by about 2.2% on either side of its mean flux. Roman recorded similar cycles on WFI08 and WFI09 about twelve days apart. The later observations place the changing light close to the target. Gaps in the earlier detector history, uncertainty about light from neighboring stars and several possible cycle counts leave this source at Tier 3.
+WFI09-180283 brightens and fades by about 2.2% on either side of its mean flux. Roman recorded similar cycles on WFI08 and WFI09 about twelve days apart. The later observations place the changing light close to the target. Gaps in the earlier detector history, uncertainty about light from neighboring stars and several possible cycle counts leave this source Unverified under v2026.4, parked in SQLite.
 
 ## 1. What repeated?
 
@@ -58,4 +58,4 @@ The [alternating-cycle and color tests](../../../research/roman-lmc-classes/WFI0
 
 ## 6. Verification record
 
-The [sealed receipt](files/gate_receipt.json) for run `20261214T002824Z` records **Tier 3 · Exploratory**. Provenance and catalog checks passed. Detector hygiene, independent repetition, localization and timing carry warnings. Multiband classification is unavailable. The [wing-fit follow-up](../../../research/roman-lmc-classes/WFI09-180283/wing-followup/README.md) explains why aperture measurements were retained.
+The v2026.4 regrade (`20261219T131127Z-v20264-regrade-WFI09-180283`) records **UNVERIFIED**, parked in SQLite until core stages 1–4 have sufficient data. Stage 1 is UNAVAILABLE because archived predecessor checks do not establish 30-minute clean history, especially on WFI08. Stage 2 is PASS_SINGLE_EPOCH. Stages 3 and 4 WARN. Stage 6 PASS. Classification remains UNCLASSIFIED. The archived [v2026.2.2 receipt](files/gate_receipt.json) for run `20261214T002824Z` is retained and was not rewritten. The [wing-fit follow-up](../../../research/roman-lmc-classes/WFI09-180283/wing-followup/README.md) explains why aperture measurements were retained.

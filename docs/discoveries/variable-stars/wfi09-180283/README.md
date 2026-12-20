@@ -1,6 +1,6 @@
 # WFI09-180283
 
-**Unverified · v2026.4** · Parked in SQLite. Core Stages 1–4 remain UNAVAILABLE (archived predecessor checks lack 30-minute clean history). Not a public catalog discovery. Roman saw a brightness cycle of about 1 hour 41 minutes on two detectors. The observations leave several possible periods and do not yet establish the type of star.
+**Unverified · v2026.4** · Parked in SQLite. Stage 1 is UNAVAILABLE: archived predecessor checks do not establish 30-minute clean history, especially on WFI08. Stage 2 is PASS_SINGLE_EPOCH; Stages 3 and 4 WARN. Not a public catalog discovery. Roman saw a brightness cycle of about 1 hour 41 minutes on two detectors. The observations leave several possible periods and do not yet establish the type of star.
 
 | Measurement | Result |
 | --- | --- |
