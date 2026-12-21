@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import datetime
 from contextlib import closing
 import numpy as np
-from progress import file_sha256 as sha,progress_run,network_disabled
+from progress import file_sha256 as sha,progress_run,network_disabled,require_checkpointed_sqlite,write_sha256sums
 O=Path("recon")
 B=os.environ["BATCH"]
 V=O/"visits_L.csv"
@@ -51,6 +51,14 @@ def sample(log):
     cols.write(O/"columns.ecsv",format="ascii.ecsv")
 
 FIELDS="fileSetName visit_id dataset_category productLevel optical_element exposure_time effective_exposure_time program detector exposure_type ra dec orientation wcs_field_center_ra wcs_field_center_dec ra_reference dec_reference pa_v3 exposure_start_time exposure_end_time engineering_quality exposure_data_problem exposure_truncated guide_mode guide_star_id guide_window_id ephemeris_reference_frame ephemeris_time ephemeris_type spatial_x spatial_y spatial_z velocity_x velocity_y velocity_z pixel_scale calibration_software_version s_region ArchiveFileID".split()
+def accept_mast_batch(path,ids):
+    raw=path.read_bytes()
+    check(len(raw)>300,"missing results")
+    data=json.loads(raw)
+    check("error" not in data and "results" in data,"missing results")
+    for row in data["results"]:
+        check(row["visit_id"] in ids,"outside whitelist")
+    return data
 def mast(log):
     from astroquery.mast import MastMissions,conf
     conf.timeout=100
@@ -66,13 +74,17 @@ def mast(log):
     (O/"mast").mkdir(exist_ok=True)
     for i,(count,ids) in enumerate(groups):
         path=O/"mast"/f"{i:02d}.json"
-        if path.exists():continue
+        allowed=set(ids)
+        if path.exists():
+            accept_mast_batch(path,allowed)
+            continue
         for retry in range(3):
             try:
                 result=m.query_criteria_async(visit_id=ids,dataset_category="detector",limit=5000,select_cols=FIELDS)
                 data=result.json()
                 check("error" not in data and len(result.content)>300,"missing results")
                 path.write_bytes(result.content)
+                accept_mast_batch(path,allowed)
                 print(i,len(ids),count,len(result.content))
                 log("batch","succeeded",visits=ids,expected=count*18,sha256=sha(path))
                 break
@@ -295,7 +307,8 @@ if __name__=="__main__":
         log("runtime","succeeded",batch=B,image=os.environ["IMAGE"],cpu=1.5,memory_gib=2,offline=network_disabled(),code=sha(snap))
         globals()[job](log)
         log("end","succeeded",batch=B,peak_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024)
+    require_checkpointed_sqlite(db)
     with closing(sqlite3.connect(db.resolve().as_uri()+"?immutable=1",uri=True)) as c:
         check(c.execute("pragma integrity_check").fetchall()==[("ok",)] and not c.execute("pragma foreign_key_check").fetchall(),"ledger")
-    (O/"SHA256SUMS").write_text("".join(f"{sha(p)}  {p.relative_to(O)}\n" for p in sorted(O.rglob("*")) if p.is_file() and p!=O/"SHA256SUMS"))
+    write_sha256sums(O)
 

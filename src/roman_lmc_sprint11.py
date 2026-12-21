@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
 
-from progress import progress_run, network_disabled, file_sha256 as sha
+from progress import progress_run, network_disabled, file_sha256 as sha, require_checkpointed_sqlite, write_sha256sums
 from roman_lmc_sprint7 import rows, check, read, SEED, BATCH
 from roman_lmc_microstamps import header_tree, source_key, RemoteObject, filename
 from roman_lmc_sprint9 import surfaces, contact_curve, predict_contact, center
@@ -36,12 +36,11 @@ def save(p,x):
 
 
 def seal(folder):
-    manifest=folder/"SHA256SUMS"
-    manifest.write_text("".join(f"{sha(f)}  {f.relative_to(folder)}\n" for f in sorted(folder.rglob("*"))
-        if f.is_file() and f!=manifest))
+    write_sha256sums(folder)
 
 
 def integrity(db):
+    require_checkpointed_sqlite(db)
     with closing(sqlite3.connect(db.resolve().as_uri()+"?mode=ro&immutable=1",uri=True)) as c:
         check(c.execute("pragma integrity_check").fetchall()==[("ok",)] and
               not c.execute("pragma foreign_key_check").fetchall(),"sqlite integrity")

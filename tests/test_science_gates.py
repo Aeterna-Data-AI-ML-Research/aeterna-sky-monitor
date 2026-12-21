@@ -63,6 +63,40 @@ class DiscoveryCalibrate(unittest.TestCase):
                          [j for j in scored if j not in (0, 1, 2, 3)])
 
 
+class Campaign2MastBatches(unittest.TestCase):
+    def test_existing_batch_must_parse_and_stay_on_the_whitelist(self):
+        import json
+        import os
+        import tempfile
+        from pathlib import Path
+        os.environ.setdefault('BATCH', '20261221T000000Z')
+        from campaign2_m13 import accept_mast_batch
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / '00.json'
+            path.write_bytes(b'{"results":[{"visit_id":"0105502001001"}]}' + b' ' * 280)
+            accept_mast_batch(path, {'0105502001001'})
+            path.write_bytes(b'{"results":[{"visit_id":"999"}]}' + b' ' * 280)
+            with self.assertRaisesRegex(ValueError, 'outside whitelist'):
+                accept_mast_batch(path, {'0105502001001'})
+            path.write_bytes(json.dumps({'error': 'truncated'}).encode())
+            with self.assertRaisesRegex(ValueError, 'missing results'):
+                accept_mast_batch(path, {'0105502001001'})
+
+
+class Sprint3Entrypoint(unittest.TestCase):
+    def test_missing_step_fails_loudly(self):
+        import os
+        os.environ.setdefault('BATCH', '20261221T000000Z-sprint3')
+        os.environ.setdefault('IMAGE', 'sha256:' + '0' * 64)
+        os.environ.pop('STEP', None)
+        try:
+            import roman_lmc_sprint3 as sprint3
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        with self.assertRaisesRegex(ValueError, 'STEP=scan required'):
+            sprint3.main()
+
+
 class TessReservedCohort(unittest.TestCase):
     def test_candidates_skip_without_gate(self):
         try:

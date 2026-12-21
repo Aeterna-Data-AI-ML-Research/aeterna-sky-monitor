@@ -1,5 +1,7 @@
 """Stdlib integrity checks for manifests, checksums, and Docker launchers."""
 import hashlib
+import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,7 +9,7 @@ from pathlib import Path
 from heldout import development_stars
 from m13_freeze import (FROZEN_MANIFEST_SHA256, check_frozen_manifest, check_manifest,
                         verify_exposure_checksums)
-from progress import parse_sha256sums
+from progress import parse_sha256sums, write_sha256sums
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +63,47 @@ class Sha256Sums(unittest.TestCase):
         self.assertEqual(parsed['offline-refinement/queue.csv'], digest)
         with self.assertRaises(ValueError):
             parse_sha256sums(f'{digest}  offline-refinement/queue.csv\n', single_name=True)
+
+    def test_write_sha256sums_rejects_sqlite_sidecars_and_skips_itself(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'run.json').write_text('{}\n')
+            db = sqlite3.connect(root / 'progress.sqlite3')
+            db.execute('create table t(x int)')
+            db.commit()
+            db.close()
+            (root / 'progress.sqlite3-journal').write_text('hot')
+            with self.assertRaisesRegex(ValueError, 'sidecar'):
+                write_sha256sums(root)
+            (root / 'progress.sqlite3-journal').unlink()
+            text = write_sha256sums(root)
+            parsed = parse_sha256sums(text, single_name=False)
+            self.assertEqual(set(parsed), {'run.json', 'progress.sqlite3'})
+            self.assertNotIn('SHA256SUMS', parsed)
+            self.assertEqual(parse_sha256sums((root / 'SHA256SUMS').read_text(), single_name=False), parsed)
+
+
+class SixFramesTargets(unittest.TestCase):
+    def test_load_targets_pins_sprint1_and_rejects_a_swapped_summary(self):
+        from roman_lmc_six_frames import SPRINT1, load_targets
+        self.assertEqual(SPRINT1, Path('outputs/roman-verification/20261218T092605Z-sprint1'))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            summary = root / 'producer_summary.json'
+            rows = [dict(candidate_id=f'wfi09-x-{i}', tier='TIER_3_EXPLORATORY',
+                         ra_deg=0.0, dec_deg=0.0) for i in range(6)]
+            summary.write_text(json.dumps(rows))
+            digest = hashlib.sha256(summary.read_bytes()).hexdigest()
+            (root / 'SHA256SUMS').write_text(f'{digest}  producer_summary.json\n')
+            self.assertEqual([r['candidate_id'] for r in load_targets(summary, root / 'SHA256SUMS')],
+                             [f'wfi09-x-{i}' for i in range(6)])
+            summary.write_text(json.dumps(rows + [dict(candidate_id='extra', tier='TIER_3_EXPLORATORY')]))
+            with self.assertRaisesRegex(ValueError, 'does not match SHA256SUMS'):
+                load_targets(summary, root / 'SHA256SUMS')
+            digest = hashlib.sha256(summary.read_bytes()).hexdigest()
+            (root / 'SHA256SUMS').write_text(f'{digest}  producer_summary.json\n')
+            with self.assertRaisesRegex(ValueError, 'six'):
+                load_targets(summary, root / 'SHA256SUMS')
 
 
 class DockerContract(unittest.TestCase):
@@ -117,6 +160,24 @@ class DockerContract(unittest.TestCase):
         self.assertNotIn('--restart', text)
         self.assertRegex(text, r'--cpus[ =]1\.5')
         self.assertRegex(text, r'--memory[ =]1g')
+
+    def test_leftover_sprint_and_campaign_runners_pin_digest(self):
+        scripts = [path.name for path in sorted((ROOT / 'scripts').glob('run_roman_lmc_sprint*.sh'))]
+        scripts.append('run_campaign2_m13.sh')
+        self.assertGreaterEqual(len(scripts), 17)
+        for name in scripts:
+            text = self.read(name)
+            self.assertIn('sha256:', text, name)
+            self.assertIn('--read-only', text, name)
+            self.assertIn('--pull=never', text, name)
+            self.assertNotIn('--restart', text, name)
+            self.assertIn('ROMAN_NETWORK_DISABLED', text, name)
+            self.assertRegex(text, r'--cpus[ =]1\.5', name)
+            self.assertRegex(text, r'--memory[ =]2g', name)
+            self.assertRegex(text, r'--memory-swap[ =]2g', name)
+        prepare = self.read('run_roman_lmc_sprint2.sh')
+        self.assertIn('src/{roman_lmc_six_frames,progress}.py', prepare)
+        self.assertIn('20261218T092605Z-sprint1/{producer_summary.json,SHA256SUMS}', prepare)
 
 
 if __name__ == '__main__':

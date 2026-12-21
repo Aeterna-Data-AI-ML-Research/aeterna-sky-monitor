@@ -11,6 +11,7 @@ from photutils.psf import ImagePSF
 
 from roman_lmc_sprint5 import (Path,OUT,DB,BATCH,BASE,DISC,MICRO,validated,file_sha256,check,
     read,save,table,progress_run,prior,plan)
+from progress import require_checkpointed_sqlite, write_sha256sums
 from roman_lmc_offline_differences import localize
 
 PRE=Path("tmp/roman-lmc-discovery")
@@ -189,5 +190,6 @@ if __name__=="__main__":
         check(db.execute("pragma integrity_check").fetchall()==[("ok",)] and
               not db.execute("pragma foreign_key_check").fetchall(),"SQLite integrity")
         check(db.execute("select status from runs").fetchall()==[("succeeded",)]*2,"Run ledger")
-    (OUT/"SHA256SUMS").write_text("".join(f"{file_sha256(f)}  {f.name}\n" for f in sorted(OUT.iterdir())))
+    require_checkpointed_sqlite(DB)
+    write_sha256sums(OUT)
 

@@ -136,6 +136,30 @@ def require_checkpointed_sqlite(path):
         raise ValueError('Use a checkpointed SQLite snapshot')
 
 
+def write_sha256sums(root):
+    """Seal every regular file under root. SQLite sidecars and SHA256SUMS itself are not artifacts."""
+    root = Path(root)
+    artifacts = []
+    sqlite_files = []
+    sidecars = []
+    for path in sorted(root.rglob('*')):
+        if not path.is_file() or path.name == 'SHA256SUMS':
+            continue
+        if is_sqlite_sidecar(path.name):
+            sidecars.append(path)
+            continue
+        if path.suffix in {'.sqlite3', '.sqlite'}:
+            sqlite_files.append(path)
+        artifacts.append(path)
+    if sidecars:
+        raise ValueError(f'SQLite sidecar is not a sealed artifact: {sidecars[0].name}')
+    for path in sqlite_files:
+        require_checkpointed_sqlite(path)
+    text = ''.join(f'{file_sha256(path)}  {path.relative_to(root)}\n' for path in artifacts)
+    (root / 'SHA256SUMS').write_text(text)
+    return text
+
+
 def network_disabled():
     value = os.environ.get('ROMAN_NETWORK_DISABLED')
     if value is None:

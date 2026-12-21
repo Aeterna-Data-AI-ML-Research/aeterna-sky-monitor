@@ -16,7 +16,7 @@ from scipy.optimize import linear_sum_assignment
 from scipy.stats import beta
 
 from catalog_match import parse_catalog
-from progress import file_sha256, network_disabled, parse_sha256sums, progress_run
+from progress import file_sha256, network_disabled, parse_sha256sums, progress_run, require_checkpointed_sqlite, write_sha256sums
 from roman_lmc_class_a2 import class_scan, holdout_gate, adjacent_scatter, mad
 
 OUT = Path("result")
@@ -359,7 +359,8 @@ def main():
         check(db.execute("pragma integrity_check").fetchall()==[("ok",)] and
               not db.execute("pragma foreign_key_check").fetchall(),"SQLite check")
         check(db.execute("select status from runs").fetchall()==[("succeeded",)],"Run status")
-    (OUT/"SHA256SUMS").write_text("".join(f"{file_sha256(f)}  {f.name}\n" for f in sorted(OUT.iterdir())))
+    require_checkpointed_sqlite(DB)
+    write_sha256sums(OUT)
 
 
 if __name__=="__main__":

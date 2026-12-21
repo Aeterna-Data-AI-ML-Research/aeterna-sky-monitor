@@ -12,7 +12,7 @@ from datetime import datetime
 
 import numpy as np
 
-from progress import file_sha256 as sha, network_disabled, progress_run
+from progress import file_sha256 as sha, network_disabled, progress_run, require_checkpointed_sqlite, write_sha256sums
 from roman_lmc_sprint7 import target, checked, rows, read, check, SEED, BATCH
 PRIOR = Path("result")
 ROOT = "fec77f252870b3b826f7ec9b872087cd89f760e4c52d582c5b34e0173db8d16e"
@@ -731,8 +731,8 @@ def run(job, func):
         check(db.execute("pragma integrity_check").fetchall()==[("ok",)] and
               not db.execute("pragma foreign_key_check").fetchall(),"SQLite")
         check(db.execute("select distinct status from runs").fetchall()==[("succeeded",)],"ledger")
-    sums=OUT/"SHA256SUMS"
-    sums.write_text("".join(f"{sha(p)}  {p.relative_to(OUT)}\n" for p in sorted(OUT.rglob("*")) if p.is_file() and p!=sums))
+    require_checkpointed_sqlite(DB)
+    write_sha256sums(OUT)
 
 
 if __name__=="__main__":

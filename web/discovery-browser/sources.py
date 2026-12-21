@@ -223,6 +223,22 @@ def _cloud_download(product):
     return url, _digest(payload, "sha256", 64), _digest(payload, "md5", 32)
 
 
+def _verify_local_product(path, sha256, md5):
+    size = path.stat().st_size
+    if not 0 < size <= MAX_BYTES:
+        raise ArchiveError("Unexpected exposure size")
+    with path.open("rb") as handle:
+        if handle.read(5) != b"#ASDF":
+            raise ArchiveError("Download is not a Roman ASDF file")
+        handle.seek(0)
+        if sha256:
+            if hashlib.file_digest(handle, "sha256").hexdigest() != sha256:
+                raise ArchiveError("SHA-256 does not match the MAST digest")
+            return
+        if md5 and hashlib.file_digest(handle, "md5").hexdigest() != md5:
+            raise ArchiveError("MD5 does not match the MAST digest")
+
+
 def transfer_product(name, dest, progress):
     url, sha256, md5 = _cloud_download(name)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -268,6 +284,7 @@ def transfer_product(name, dest, progress):
             if md5 and not sha256 and digest_md5.hexdigest() != md5:
                 raise ArchiveError("MD5 does not match the MAST digest")
         partial.replace(dest)
+        _verify_local_product(dest, sha256, md5)
     except Exception:
         partial.unlink(missing_ok=True)
         raise
@@ -292,6 +309,8 @@ def perform_download(names, transfer=None):
             continue
         dest = inbox / name
         if dest.is_file():
+            _, sha256, md5 = _cloud_download(name)
+            _verify_local_product(dest, sha256, md5)
             saved += 1
             _update(progress={"done": index + 1, "saved": saved, "current": name, "bytes": dest.stat().st_size})
             continue

@@ -12,7 +12,7 @@ from datetime import datetime
 from collections import Counter
 
 import numpy as np
-from progress import file_sha256 as sha, network_disabled, progress_run
+from progress import file_sha256 as sha, network_disabled, progress_run, write_sha256sums
 from roman_lmc_sprint7 import check, read, rows, SEED, BATCH
 from roman_verification import STAGES, verify, assess
 
@@ -33,9 +33,7 @@ def save(p,d):
 
 
 def seal(root):
-    sums=root/"SHA256SUMS"
-    sums.write_text("".join(f"{sha(f)}  {f.relative_to(root)}\n" for f in sorted(root.rglob("*"))
-                            if f.is_file() and f!=sums))
+    write_sha256sums(root)
 
 
 def ledger(db):

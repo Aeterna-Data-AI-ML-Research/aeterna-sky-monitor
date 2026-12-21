@@ -1,6 +1,7 @@
 """Outcome-blind catalog and control selection, then short-window scanner diagnostics."""
 from roman_lmc_sprint3 import (np, Path, verify, load, save, write_csv, archive, progress_run, require,
     scan, file_sha256, parse_catalog, batch, patches, D, K, O, DB, S1, S2)
+from progress import require_checkpointed_sqlite, write_sha256sums
 from scipy.optimize import linear_sum_assignment
 from scipy.stats import chi2
 from astropy.coordinates import SkyCoord
@@ -344,7 +345,8 @@ def run():
         require(db.execute("PRAGMA integrity_check").fetchall()==[("ok",)] and
                 not db.execute("PRAGMA foreign_key_check").fetchall(),"Ledger integrity")
         require(db.execute("SELECT status FROM runs").fetchall()==[("succeeded",)]*3,"Run failed")
-    (O/"SHA256SUMS").write_text("".join(f"{file_sha256(f)}  {f.name}\n" for f in sorted(O.iterdir()) if f.is_file()))
+    require_checkpointed_sqlite(DB)
+    write_sha256sums(O)
 
 
 if __name__=="__main__":

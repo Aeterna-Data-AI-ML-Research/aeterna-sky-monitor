@@ -8,7 +8,8 @@ from scipy.stats import beta
 import numpy as np
 
 from roman_lmc_sprint4 import (OUT, DB, BATCH, MICRO, KNOWN, verify, check, save, table, dataset,
-                               long_field, screening, evaluate, progress_run, file_sha256)
+                               long_field, screening, evaluate, progress_run, file_sha256,
+                               require_checkpointed_sqlite, write_sha256sums)
 
 
 def pairs():
@@ -53,7 +54,8 @@ def main():
     with closing(sqlite3.connect(DB)) as db:
         check(db.execute("pragma integrity_check").fetchall()==[("ok",)] and
               not db.execute("pragma foreign_key_check").fetchall(),"SQLite integrity")
-    (OUT/"SHA256SUMS").write_text("".join(f"{file_sha256(f)}  {f.name}\n" for f in sorted(OUT.iterdir())))
+    require_checkpointed_sqlite(DB)
+    write_sha256sums(OUT)
 
 
 if __name__=="__main__":

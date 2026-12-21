@@ -15,7 +15,7 @@ from scipy.ndimage import map_coordinates, maximum_filter
 
 from roman_lmc_sprint4 import (BASE, BATCH, DB, DISC, FIELD, KNOWN, MICRO, OUT, SEED,
     catalog, check, dataset, file_sha256, mad, micro_curves, progress_run, read,
-    save, table, variability, verify)
+    save, table, variability, verify, require_checkpointed_sqlite, write_sha256sums)
 from roman_lmc_sprint5 import prior, validated, bic_gain, residual_beta
 from roman_lmc_sprint5_pixels import (HOLD, STAGE, load_psfs, micro_frames,
     bright_frames, verified, wcs_for)
@@ -307,7 +307,8 @@ def seal(count):
         check(db.execute("pragma integrity_check").fetchall()==[("ok",)] and
               not db.execute("pragma foreign_key_check").fetchall(),"SQLite integrity")
         check(db.execute("select status from runs").fetchall()==[("succeeded",)]*count,"Run ledger")
-    (OUT/"SHA256SUMS").write_text("".join(f"{file_sha256(f)}  {f.name}\n" for f in sorted(OUT.iterdir()) if f.name!="SHA256SUMS"))
+    require_checkpointed_sqlite(DB)
+    write_sha256sums(OUT)
 
 def find_scene(raw):
     yy,xx = np.mgrid[-13:14,-13:14]

@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-from progress import progress_run, network_disabled, file_sha256 as sha
+from progress import progress_run, network_disabled, file_sha256 as sha, require_checkpointed_sqlite, write_sha256sums
 from roman_lmc_sprint7 import check, read, rows, BATCH, SEED
 
 OUT=Path("sprint9")
@@ -602,6 +602,6 @@ if __name__=="__main__":
     with closing(sqlite3.connect(DB)) as db:
         check(db.execute("pragma integrity_check").fetchall()==[("ok",)] and
               not db.execute("pragma foreign_key_check").fetchall(),"ledger")
-    sums=OUT/"SHA256SUMS"
-    sums.write_text("".join(f"{sha(p)}  {p.name}\n" for p in sorted(OUT.iterdir()) if p!=sums))
+    require_checkpointed_sqlite(DB)
+    write_sha256sums(OUT)
 

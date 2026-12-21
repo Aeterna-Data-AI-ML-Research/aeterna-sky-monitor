@@ -128,11 +128,16 @@ def replay(record):
                queued=len(queue),sha256=file_sha256(f),batch=batch)
 
 
-if __name__=="__main__" and os.environ.get("STEP")=="scan":
+def main():
+    require(os.environ.get("STEP")=="scan","STEP=scan required")
     O.mkdir()
     with progress_run(DB,"sprint3-scan") as log:
         preflight()
         log("preflight","succeeded",batch=batch,sha256=file_sha256(O/"inputs.json"),cpu=1.5,ram_gib=2,threads=1,network="none")
         replay(log)
         log("memory","succeeded",peak_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024)
+
+
+if __name__=="__main__":
+    main()
 

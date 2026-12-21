@@ -10,7 +10,7 @@ import sqlite3
 import sys
 
 import numpy as np
-from progress import file_sha256 as sha, network_disabled, parse_sha256sums, progress_run
+from progress import file_sha256 as sha, network_disabled, parse_sha256sums, progress_run, require_checkpointed_sqlite, write_sha256sums
 
 BATCH = os.environ["BATCH"]
 OUT = Path("result")
@@ -107,9 +107,6 @@ def fetch(log):
         log(stage.replace("source_820","fresh_2986"),status,batch=BATCH,**kwargs)
     q.query(record)
     report = read(OUT/"catalog_queries.json")
-    report["requested_radius_arcsec"]=2.
-    report["catalogs"]["aavso_vsx"]["query_radius_arcsec"]=5.
-    save("catalog_queries.json",report)
     check(len(report["catalogs"])==18 and set(report["catalogs"])<=ROSTER,"catalog list")
     for k,r in report["catalogs"].items():
         print(k,r["status"],len(r["matches"]),r.get("error","")[:120],flush=True)
@@ -554,8 +551,8 @@ def run(job, func):
         check(db.execute("pragma integrity_check").fetchall()==[("ok",)] and
               not db.execute("pragma foreign_key_check").fetchall(),"SQLite")
         check(db.execute("select distinct status from runs").fetchall()==[("succeeded",)],"ledger")
-    sums=OUT/"SHA256SUMS"
-    sums.write_text("".join(f"{sha(p)}  {p.relative_to(OUT)}\n" for p in sorted(OUT.rglob("*")) if p.is_file() and p!=sums))
+    require_checkpointed_sqlite(DB)
+    write_sha256sums(OUT)
 
 
 if __name__=="__main__":

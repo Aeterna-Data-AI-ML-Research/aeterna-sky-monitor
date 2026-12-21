@@ -19,7 +19,7 @@ from roman_lmc_receipts import identify, require, validate_final, check_db
 from roman_verification import verify, SCHEMA
 from roman_verification_timing import persistence, gp_profile, fit_linear, waves
 from roman_verification_pixels import phase_maps
-from progress import network_disabled, parse_sha256sums
+from progress import network_disabled, parse_sha256sums, require_checkpointed_sqlite, write_sha256sums
 
 iers.conf.auto_download = False
 D = Path("outputs/roman-lmc-discovery")
@@ -506,7 +506,8 @@ def main():
             f"Peak process memory {peak_mib():.1f} MiB. No network access."]
     (O/"report.md").write_text("\n".join(lines)+"\n")
     print("\n".join(lines),flush=True)
-    (O/"SHA256SUMS").write_text("".join(f"{digest(p)}  {p.relative_to(O)}\n" for p in sorted(O.rglob("*")) if p.is_file()))
+    require_checkpointed_sqlite(ledger)
+    write_sha256sums(O)
 
 
 if __name__=="__main__":

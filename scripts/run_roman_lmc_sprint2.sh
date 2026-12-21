@@ -43,7 +43,7 @@ PY
 set -eo pipefail
 s=tmp/roman-verification/sprint2-inputs
 b=outputs/roman-wfi09-blind45/20261214T110711Z
-COPYFILE_DISABLE=1 tar --format=ustar -cf "$s/raw.tar" src/roman_lmc_six_frames.py "$b"/{manifest.json,SHA256SUMS} outputs/roman-verification/20261218T092605Z-sprint1/producer_summary.json
+COPYFILE_DISABLE=1 tar --format=ustar -cf "$s/raw.tar" src/{roman_lmc_six_frames,progress}.py "$b"/{manifest.json,SHA256SUMS} outputs/roman-verification/20261218T092605Z-sprint1/{producer_summary.json,SHA256SUMS}
 { cat "$s/raw.tar"; python3 -B -c 'import shutil,sys,json,pathlib
 for r in json.load(open(sys.argv[1])):
  p=pathlib.Path("data")/r["path"]

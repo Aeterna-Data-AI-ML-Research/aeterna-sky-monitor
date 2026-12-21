@@ -698,6 +698,22 @@ class DiscoveryJobs(unittest.TestCase):
         self.assertEqual(fetch(sha256=hashlib.sha256(body).hexdigest()), len(body))
         self.assertEqual(dest.read_bytes(), body)
 
+    def test_cached_download_is_rechecked_against_the_archive_digest(self):
+        import hashlib
+        import sources
+        body = b"#ASDF cached exposure"
+        dest = self.root / "inbox" / "r0101800000000000001_0001_wfi09_f146_cal.asdf"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(body)
+        digest = hashlib.sha256(body).hexdigest()
+        with patch.object(sources, "_cloud_download", return_value=("https://x.amazonaws.com/a", digest, None)):
+            sources._verify_local_product(dest, digest, None)
+            with self.assertRaisesRegex(sources.ArchiveError, "does not match"):
+                sources._verify_local_product(dest, "0" * 64, None)
+        dest.write_bytes(b"NOTASDF")
+        with self.assertRaisesRegex(sources.ArchiveError, "not a Roman ASDF"):
+            sources._verify_local_product(dest, None, None)
+
     def test_view_only_refuses_start(self):
         import jobs
         os.environ["ROMAN_JOBS_ENABLED"] = "0"
