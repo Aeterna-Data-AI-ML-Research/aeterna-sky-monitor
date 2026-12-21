@@ -1,0 +1,7 @@
+# Minimal gate: syntax errors, undefined names and invalid comparisons.
+# Archived runs hash their sources, so do not mass-reformat src/.
+target-version = "py312"
+extend-exclude = ["docs/dataset"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]

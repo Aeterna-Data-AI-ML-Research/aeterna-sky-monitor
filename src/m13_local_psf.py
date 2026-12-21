@@ -150,7 +150,8 @@ def prepare(args, record, *, select_additional_targets=None, additional_visits=(
     return {'frames':frames[OUTER], 'bounds':bounds[OUTER], 'visits':visits, 'wcs':wcs, 'ref':ref,
             'positions':outer_pos, 'neighbors':outer_extra, 'aligned':outer_aligned,
             'models':model_by_name, 'truth':truth, 'indicators':local_indicators if additional_visits else indicators, 'sites':sites,
-            'scale':scale, 'floor':floor, 'aperture_floor':measured_floor, 'extra_sites':extra_sites}
+            'scale':scale, 'floor':floor, 'aperture_floor':measured_floor, 'extra_sites':extra_sites,
+            'outer_patch':prior['patches'][OUTER]}
 
 
 def run(args, record):
@@ -197,7 +198,7 @@ def run(args, record):
     residuals = pixel_summary(all_rows)
     csv_output(out / 'heldout_residuals.csv', all_rows)
     write_json(out / 'local_vs_transferred.json', {'residuals':residuals,'results':summary,
-               'outer_patch':prior['patches'][OUTER], 'injection_floor':floor, 'pairs':len(sites)})
+               'outer_patch':scene['outer_patch'], 'injection_floor':floor, 'pairs':len(sites)})
     write_json(sim / 'paired_recovery.json', recovery(sim, {name:sites for name in MODELS}, labels=MODELS))
     record('outer_local_psf_complete', 'succeeded', pairs=len(sites), residuals=residuals,
            quality={name:result['field_quality'] for name,result in summary.items()})

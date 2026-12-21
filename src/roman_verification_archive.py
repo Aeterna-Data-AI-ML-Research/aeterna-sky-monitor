@@ -20,6 +20,7 @@ STAGED_STATES = Path('outputs/roman-verification-replay/roman-six-replay-2026121
 FILTERS = [f'F{v}' for v in ('062', '087', '106', '129', '146', '158', '184', '213')]
 BLOCK = .5
 seen = {}
+clock = {}  # visit -> clock.csv row, assigned by the calling module before use
 
 
 def sha(path):

@@ -31,7 +31,7 @@ run_view() {
   export COPYFILE_DISABLE=1
   set -o pipefail
   tar --no-xattrs --exclude='._*' --exclude='.DS_Store' -C web/discovery-browser -cf - \
-    Dockerfile requirements.txt browser.py app.py jobs.py static \
+    Dockerfile requirements.txt browser.py app.py jobs.py sources.py static \
     | docker build -t aeterna-sky-monitor -
   exec docker run --rm --name aeterna-sky-monitor --read-only --tmpfs /tmp \
     --cpus 1.5 --memory 1g --memory-swap 1g \

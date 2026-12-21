@@ -39,8 +39,8 @@ dependencies() {
         tar --ignore-zeros -xf -
         mkdir -p src docs/protocols scripts tests/calibration
         mv gate_schema.json docs/protocols/ 2>/dev/null || true
-        python scripts/run_calibration.py "$@"
-        status=$?
+        status=0
+        python scripts/run_calibration.py "$@" || status=$?
         if [ -d /work/v2026.4-calibrated-staging ]; then
           mkdir -p /work/tmp/roman-calibration
           tar --format=ustar -C /work/v2026.4-calibrated-staging -cf /work/v2026.4-calibrated.tar . || true

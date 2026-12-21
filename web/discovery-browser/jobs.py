@@ -10,7 +10,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from subprocess import Popen, run as run_cmd
+from subprocess import Popen, TimeoutExpired, run as run_cmd
 
 import browser
 
@@ -107,7 +107,7 @@ def _docker(*args):
             text=True,
             timeout=5,
         )
-    except (OSError, TimeoutError):
+    except (OSError, TimeoutExpired):
         return None
 
 
@@ -198,7 +198,7 @@ def _process_state(pid):
             text=True,
             timeout=2,
         )
-    except (OSError, TimeoutError, ValueError):
+    except (OSError, TimeoutExpired, ValueError):
         return ""
     if proc.returncode != 0:
         return ""

@@ -147,6 +147,11 @@ def build_stamps(scene, site, record, *, verification_depth=None):
     return stamps
 
 
+def blind_recovered(result, overlap, control):
+    """A blind detection that matches the injected window on a star whose control stayed quiet."""
+    return bool(result and result['flag'] and overlap >= .8 and not control['flag'])
+
+
 def target_trials(site, index, stamps, injected, search, floor, depths):
     flux = np.array([s['flux'][index] for s in stamps])
     chi2 = np.array([s['pixel_chi2'][index] for s in stamps])
@@ -206,7 +211,7 @@ def target_trials(site, index, stamps, injected, search, floor, depths):
                          'blind_snr': result['snr'] if result else None,
                          'best_period_hr': result['period_hr'] if result else None,
                          'sampled_window_overlap': overlap,
-                         'blind_recovered': bool(result and result['flag'] and overlap >= .8 and not control['flag']),
+                         'blind_recovered': blind_recovered(result, overlap, control),
                          'known_ephemeris_snr': known_snr, 'known_ephemeris_null_snr': null_snr,
                          'known_ephemeris_recovered': bool(known_snr is not None and known_snr >= EPHEMERIS_THRESHOLD
                                                            and null_snr < EPHEMERIS_THRESHOLD),

@@ -22,7 +22,7 @@ from scipy.stats import chi2
 from expanded_photometry import SIZE
 from expanded_sample import stop, write_json
 from m13_local_psf import OUTER, epoch_geometry
-from m13_freeze import verify_archived_sample
+from m13_freeze import FROZEN_MANIFEST_SHA256, verify_archived_sample
 from patch_comparison import read_patches
 from progress import progress_run
 from real_photometry import resource_log, sources
@@ -192,7 +192,7 @@ def read_field(args, record):
                    for rows in curves.values())):
         raise ValueError('The archived photometry does not cover the regenerated catalog and 12 visits')
     files = ('field_photometry.csv', 'ranked_sources.csv', 'variable_candidates.json')
-    record('verify_native_psf_photometry', 'succeeded', manifest_sha256=digest(manifest),
+    record('verify_native_psf_photometry', 'succeeded', manifest_sha256=FROZEN_MANIFEST_SHA256,
            reference=visits[ri]['uid'], visits=len(visits), sources=len(sky), eligible=len(ranks),
            sha256={name: digest(args.photometry / name) for name in files}, origin_xy=origin.tolist())
     shapes = []

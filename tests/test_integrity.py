@@ -109,7 +109,10 @@ class DockerContract(unittest.TestCase):
         self.assertIn('ROMAN_SITE_ROOT', text)
         self.assertIn('readonly', text)
         self.assertIn('ROMAN_JOBS_ENABLED=1', text)
-        self.assertIn('jobs.py', text)
+        dockerfile = (Path(__file__).parents[1] / 'web/discovery-browser/Dockerfile').read_text()
+        for module in (Path(__file__).parents[1] / 'web/discovery-browser').glob('[!.]*.py'):
+            self.assertIn(module.name, text)
+            self.assertIn(module.name, dockerfile)
         self.assertIn('run_view', text)
         self.assertNotIn('--restart', text)
         self.assertRegex(text, r'--cpus[ =]1\.5')

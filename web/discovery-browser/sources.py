@@ -198,7 +198,19 @@ def perform_check(fetch=fetch_program):
     return programs, missing
 
 
-def _cloud_url(product):
+def _digest(payload, name, length):
+    """Archive-supplied hex digest. An ETag is never a content hash."""
+    checksums = payload.get("checksums") if isinstance(payload.get("checksums"), dict) else {}
+    value = payload.get(name) or checksums.get(name) or payload.get(name.upper())
+    if not value:
+        return None
+    value = str(value).strip().strip('"').lower()
+    if re.fullmatch(rf"[0-9a-f]{{{length}}}", value) is None:
+        raise ArchiveError(f"MAST returned a malformed {name} digest")
+    return value
+
+
+def _cloud_download(product):
     payload = _read_json(f"{DOWNLOAD_INFO}?{urlencode({'product_name': product})}")
     url = payload.get("url") if isinstance(payload, dict) else None
     if not isinstance(url, str):
@@ -208,11 +220,11 @@ def _cloud_url(product):
         raise ArchiveError("MAST did not return an HTTPS AWS download URL")
     if parsed.port == 443:
         url = parsed._replace(netloc=parsed.hostname).geturl()
-    return url
+    return url, _digest(payload, "sha256", 64), _digest(payload, "md5", 32)
 
 
 def transfer_product(name, dest, progress):
-    url = _cloud_url(name)
+    url, sha256, md5 = _cloud_download(name)
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_name(f".{dest.name}.partial")
     try:
@@ -232,6 +244,7 @@ def transfer_product(name, dest, progress):
             if header != b"#ASDF":
                 raise ArchiveError("Download is not a Roman ASDF file")
             digest = hashlib.sha256(header)
+            digest_md5 = hashlib.md5(header, usedforsecurity=False)
             received = len(header)
             with partial.open("wb") as output:
                 output.write(header)
@@ -243,12 +256,17 @@ def transfer_product(name, dest, progress):
                         break
                     output.write(chunk)
                     digest.update(chunk)
+                    digest_md5.update(chunk)
                     received += len(chunk)
                     progress(received)
                     if received > MAX_BYTES or (expected is not None and received > expected):
                         raise ArchiveError("Exposure transfer exceeds the size cap")
             if expected is not None and received != expected:
                 raise ArchiveError("Incomplete exposure transfer")
+            if sha256 and digest.hexdigest() != sha256:
+                raise ArchiveError("SHA-256 does not match the MAST digest")
+            if md5 and not sha256 and digest_md5.hexdigest() != md5:
+                raise ArchiveError("MD5 does not match the MAST digest")
         partial.replace(dest)
     except Exception:
         partial.unlink(missing_ok=True)

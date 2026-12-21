@@ -4,12 +4,14 @@ import json
 import os
 import signal
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -592,6 +594,15 @@ class DiscoveryJobs(unittest.TestCase):
         os.environ["ROMAN_REPO_ROOT"] = str(self.repo)
         os.environ["ROMAN_JOBS_ENABLED"] = "1"
         import jobs
+        # Start, pause and stop run a stub script here, so they must not need the science image.
+        for name, value in (("_image_present", True), ("_container_paused", None)):
+            patcher = patch.object(jobs, name, return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = patch.object(jobs, "resolve_image", return_value=jobs.PINNED_IMAGE)
+        self.real_resolve_image = jobs.resolve_image
+        patcher.start()
+        self.addCleanup(patcher.stop)
         jobs._PROC = None
         path = jobs.state_path()
         if path.is_file():
@@ -647,6 +658,45 @@ class DiscoveryJobs(unittest.TestCase):
         self.assertEqual(done["job"]["status"], "failed")
         self.assertIn("No such image", done["error"])
         self.assertIsNone(done["pipeline"]["run"])
+
+    def test_resolve_image_falls_back_then_reports_a_missing_image(self):
+        import jobs
+        absent = Mock(returncode=1)
+        with patch.dict(os.environ), patch.object(jobs, "_docker", return_value=absent):
+            os.environ.pop("ROMAN_DISCOVERY_IMAGE", None)
+            self.assertEqual(self.real_resolve_image(), jobs.FALLBACK_IMAGE)
+            with patch.object(jobs, "_image_present", return_value=False):
+                with self.assertRaisesRegex(FileNotFoundError, "not on this computer"):
+                    self.real_resolve_image()
+
+    def test_a_hung_docker_or_ps_is_not_fatal(self):
+        import jobs
+        hung = subprocess.TimeoutExpired("docker", 5)
+        with patch.object(jobs, "run_cmd", side_effect=hung):
+            self.assertIsNone(jobs._docker("info"))
+            self.assertEqual(jobs._process_state(os.getpid()), "")
+
+    def test_download_is_checked_against_the_archive_digest(self):
+        import hashlib
+        import io
+        import sources
+        body = b"#ASDF 1.0.0 fixture"
+        dest = self.root / "inbox" / "exposure.asdf"
+
+        def fetch(sha256=None, md5=None):
+            response = io.BytesIO(body)
+            response.headers = {"Content-Length": str(len(body))}
+            with patch.object(sources, "_cloud_download", return_value=("https://x.amazonaws.com/a", sha256, md5)), \
+                    patch.object(sources, "urlopen", return_value=response):
+                return sources.transfer_product("exposure.asdf", dest, lambda _n: None)
+
+        sources._STOP.clear()
+        for bad in (dict(sha256="0" * 64), dict(md5="0" * 32)):
+            with self.assertRaisesRegex(sources.ArchiveError, "does not match"):
+                fetch(**bad)
+            self.assertEqual(list(dest.parent.iterdir()), [])
+        self.assertEqual(fetch(sha256=hashlib.sha256(body).hexdigest()), len(body))
+        self.assertEqual(dest.read_bytes(), body)
 
     def test_view_only_refuses_start(self):
         import jobs

@@ -3,59 +3,58 @@ name: Integrity tests
 on:
   push:
     paths:
-      - "src/roman_verification.py"
-      - "src/roman_lmc_open_leads_verify.py"
-      - "src/roman_lmc_receipts.py"
-      - "scripts/run_roman_lmc_open_leads_verify.sh"
-      - "src/roman_block_null.py"
-      - "src/progress.py"
-      - "src/m13_sample.py"
-      - "src/m13_freeze.py"
-      - "src/heldout.py"
-      - "src/m13_transit_injection.py"
-      - "src/roman_lmc_discovery_search.py"
-      - "src/tess_blind_benchmark.py"
-      - "docs/protocols/**"
+      - "src/**"
+      - "scripts/**"
       - "tests/**"
+      - "config/**"
+      - "configs/**"
+      - "docs/protocols/**"
       - "web/discovery-browser/**"
-      - "scripts/run_roman_verification.sh"
-      - "scripts/run_roman_dense_analysis.sh"
-      - "scripts/run_roman_lmc_discovery.sh"
-      - "scripts/run_roman_lmc_night.sh"
-      - "scripts/run_roman_lmc_followup.sh"
-      - "scripts/run_lmc_cadence.sh"
-      - "scripts/run_discovery_browser.sh"
+      - "Dockerfile"
+      - "requirements.txt"
+      - "ruff.toml"
       - ".github/workflows/integrity.yml"
   pull_request:
     paths:
-      - "src/roman_verification.py"
-      - "src/roman_lmc_open_leads_verify.py"
-      - "src/roman_lmc_receipts.py"
-      - "scripts/run_roman_lmc_open_leads_verify.sh"
-      - "src/roman_block_null.py"
-      - "src/progress.py"
-      - "src/m13_sample.py"
-      - "src/m13_freeze.py"
-      - "src/heldout.py"
-      - "src/m13_transit_injection.py"
-      - "src/roman_lmc_discovery_search.py"
-      - "src/tess_blind_benchmark.py"
-      - "docs/protocols/**"
+      - "src/**"
+      - "scripts/**"
       - "tests/**"
+      - "config/**"
+      - "configs/**"
+      - "docs/protocols/**"
       - "web/discovery-browser/**"
-      - "scripts/run_roman_verification.sh"
-      - "scripts/run_roman_dense_analysis.sh"
-      - "scripts/run_roman_lmc_discovery.sh"
-      - "scripts/run_roman_lmc_night.sh"
-      - "scripts/run_roman_lmc_followup.sh"
-      - "scripts/run_lmc_cadence.sh"
-      - "scripts/run_discovery_browser.sh"
+      - "Dockerfile"
+      - "requirements.txt"
+      - "ruff.toml"
       - ".github/workflows/integrity.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: integrity-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check for syntax errors and undefined names
+        run: |
+          python -m pip install --no-cache-dir ruff==0.17.8
+          ruff check src scripts tests web
+      - name: Parse every shell script
+        run: for script in scripts/*.sh; do bash -n "$script" || exit 1; done
+
   verification:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -68,6 +67,25 @@ jobs:
       - name: Run verification and integrity unit tests
         env:
           PYTHONPATH: src:web/discovery-browser
-        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_roman_bjd_tdb tests.test_integrity tests.test_science_gates tests.test_discovery_browser -v
+        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_roman_bjd_tdb tests.test_integrity tests.test_discovery_browser -v
+      - name: Run the calibration tests that need no local archives
+        run: |
+          python -m pip install --no-cache-dir pytest==9.2.0
+          python -m pytest -q tests/calibration/test_harness_fixes.py tests/calibration/test_known_target_e2e.py --deselect tests/calibration/test_known_target_e2e.py::test_cutouts_occupancy_and_receipt
       - name: Document the Docker verification test entrypoint
         run: grep -F "unittest discover -s /app/tests" scripts/run_roman_verification.sh
+
+  science:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the pinned science dependencies
+        run: python -m pip install --no-cache-dir -r requirements.txt
+      - name: Run the injection, search and clock tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest tests.test_science_gates tests.test_roman_bjd_tdb -v

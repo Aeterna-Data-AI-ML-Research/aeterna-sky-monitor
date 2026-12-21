@@ -40,13 +40,13 @@ class InjectionArithmetic(unittest.TestCase):
         self.assertAlmostEqual(threshold, float(norm.isf(self.injection.ALPHA / len(profiles))))
 
     def test_blind_recovered_requires_overlap_and_clean_control(self):
-        result = dict(flag=True, snr=10., period_hr=6.)
-        control = dict(flag=False)
-        overlap = 0.8
-        recovered = bool(result and result['flag'] and overlap >= .8 and not control['flag'])
-        self.assertTrue(recovered)
-        self.assertFalse(bool(result and result['flag'] and 0.79 >= .8 and not control['flag']))
-        self.assertFalse(bool(result and result['flag'] and overlap >= .8 and True))
+        recovered = self.injection.blind_recovered
+        hit, quiet = dict(flag=True, snr=10., period_hr=6.), dict(flag=False)
+        self.assertIs(recovered(hit, .8, quiet), True)
+        self.assertIs(recovered(hit, .79, quiet), False)
+        self.assertIs(recovered(hit, .8, dict(flag=True)), False)
+        self.assertIs(recovered(dict(hit, flag=False), .8, quiet), False)
+        self.assertIs(recovered(None, 0., quiet), False)
 
 
 @unittest.skipUnless(numpy is not None, 'numpy is required')
