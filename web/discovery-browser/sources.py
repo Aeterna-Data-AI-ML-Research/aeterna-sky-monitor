@@ -18,6 +18,7 @@ SEARCH = "https://mast.stsci.edu/search/roman/api/v0.1/search"
 DOWNLOAD_INFO = "https://mast.stsci.edu/search/roman/api/v0.1/get_product_dl_info"
 PROGRAMS = (("1018", "M", "F146"), ("1006", "Q", "F146"))
 PAGE = 5000
+MAX_LISTING_ROWS = 40000
 MAX_BYTES = 300_000_000
 MIN_FREE = 2 * 1024 ** 3
 _LOCK = threading.Lock()
@@ -134,7 +135,11 @@ def fetch_program(program):
     seen = set()
     offset = 0
     previous = None
-    while offset < 40000:
+    while True:
+        if offset >= MAX_LISTING_ROWS:
+            raise ArchiveError(
+                f"MAST listing for program {program} hit the {MAX_LISTING_ROWS}-row cap and may be incomplete"
+            )
         if _STOP.is_set():
             raise Stopped()
         payload = _read_json(SEARCH, {

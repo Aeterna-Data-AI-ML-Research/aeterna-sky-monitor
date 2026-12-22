@@ -60,6 +60,8 @@ On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh 
 
 Only one search at a time. The scan does not launch the science MAST acquire script. New exposures are the separate sidebar download. If the pinned finder image `sha256:e30b983c…` is not on this computer, the dashboard uses the local ARM64 rebuild `sha256:9665fba5…` (`roman-lmc-pilot:wfi10-rebuild-20261211`) and does not retag it as the old digest.
 
+A command-line catalog check, without downloading ASDF files, is `bash scripts/check_mast_lmc_releases.sh` from the repository root. It reuses this search client and MAST CAOM TAP.
+
 ## What you can do
 
 - Run a new search from the page and watch progress (`host` mode)

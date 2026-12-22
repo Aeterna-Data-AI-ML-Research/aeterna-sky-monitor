@@ -74,6 +74,16 @@ If the launcher says the ledger is missing, run a discovery/screening pass first
 
 Full flags, mounts, and a manual `docker run` are in [web/discovery-browser/README.md](web/discovery-browser/README.md). To preview the static published site instead, see [docs/DASHBOARD.md](docs/DASHBOARD.md#serve-with-docker) (`http://127.0.0.1:8000/site/`).
 
+## Check MAST for new LMC listings
+
+Catalog-only. Does not download ASDF science pixels.
+
+```sh
+bash scripts/check_mast_lmc_releases.sh
+```
+
+The checker uses the same Roman search API and CAOM TAP queries as the dashboard and `scripts/known_objects_phase_a.py`. It compares those catalogs with the official visit CSVs, local manifests, and the last-known visit counts. Exit 2 means new catalog listings; exit 1 means the query was incomplete. It never writes under `outputs/roman-verification/`.
+
 - [Review the blind search and injection-recovery benchmarks](docs/research/roman-lmc-classes/SPRINT_B.md)
 - [Compare the finder with known variables and quiet controls](docs/research/roman-lmc-classes/KNOWN_OBJECTS_PHASE_B.md)
 - [Explore the separate Roman transit-recovery experiments](docs/ROMAN_REPEATED_TRANSIT_SEARCH.md)

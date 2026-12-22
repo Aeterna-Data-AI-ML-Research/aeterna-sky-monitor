@@ -67,7 +67,7 @@ jobs:
       - name: Run verification and integrity unit tests
         env:
           PYTHONPATH: src:web/discovery-browser
-        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_roman_bjd_tdb tests.test_integrity tests.test_discovery_browser -v
+        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_roman_bjd_tdb tests.test_integrity tests.test_discovery_browser tests.test_check_mast_lmc_releases -v
       - name: Run the calibration tests that need no local archives
         run: |
           python -m pip install --no-cache-dir pytest==9.2.0

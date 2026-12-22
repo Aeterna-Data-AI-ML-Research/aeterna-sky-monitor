@@ -1,0 +1,144 @@
+"""Catalog-only MAST LMC release checker. No live archive calls."""
+import io
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "web/discovery-browser"))
+
+import check_mast_lmc_releases as check  # noqa: E402
+import sources  # noqa: E402
+
+
+class TapCompleteness(unittest.TestCase):
+    def test_tap_hits_maxrec_fail_loudly(self):
+        rows = "obs_id,t_min,t_max\n" + "\n".join(
+            f"r010180200100100{i:04d}_0001_wfi09_f146,61361,61361" for i in range(3)
+        ) + "\n"
+
+        def opener(request, timeout=0):
+            return io.BytesIO(rows.encode())
+
+        with self.assertRaisesRegex(check.QueryIncomplete, "MAXREC"):
+            check.tap_rows("SELECT obs_id FROM ivoa.obscore", maxrec=3, opener=opener)
+
+    def test_tap_error_votable_fails(self):
+        body = b'<VOTABLE><INFO name="QUERY_STATUS" value="ERROR">boom</INFO></VOTABLE>'
+
+        def opener(request, timeout=0):
+            return io.BytesIO(body)
+
+        with self.assertRaisesRegex(check.QueryIncomplete, "TAP error"):
+            check.tap_rows("SELECT obs_id FROM ivoa.obscore", maxrec=10, opener=opener)
+
+    def test_allow_empty_later_query(self):
+        def opener(request, timeout=0):
+            return io.BytesIO(b"obs_id,t_min,t_max\n")
+
+        self.assertEqual(
+            check.tap_rows("SELECT obs_id FROM ivoa.obscore", maxrec=10, opener=opener, allow_empty=True),
+            [],
+        )
+
+
+class SearchListingCap(unittest.TestCase):
+    def test_fetch_program_fails_when_the_row_cap_is_hit(self):
+        sources.reset_for_tests()
+        page = [{"fileSetName": f"r010180200100100{i:04d}_0001_wfi09_f146",
+                 "program": 1018, "detector": "WFI09", "optical_element": "F146"}
+                for i in range(sources.PAGE)]
+        calls = {"n": 0}
+
+        def fake_read(url, payload=None):
+            calls["n"] += 1
+            return {"results": page}
+
+        with patch.object(sources, "_read_json", fake_read), \
+             patch.object(sources, "MAX_LISTING_ROWS", sources.PAGE):
+            with self.assertRaisesRegex(sources.ArchiveError, "incomplete"):
+                sources.fetch_program("1018")
+        self.assertGreaterEqual(calls["n"], 1)
+        sources.reset_for_tests()
+
+
+class CompareInventory(unittest.TestCase):
+    def test_unchanged_m_and_q_are_not_new(self):
+        tap_m = dict(visits=865, rows=15570, wfi09=865)
+        tap_q = dict(visits=93, rows=1674, wfi09=93)
+        search_m = dict(files=15570)
+        search_q = dict(files=1674)
+        official_m = dict(visits=795, live_sha256=check.LAST_INVENTORY["visits_M_sha256"])
+        official_q = dict(visits=744, live_sha256=check.LAST_INVENTORY["visits_Q_sha256"])
+        self.assertEqual(
+            check.compare(tap_m, tap_q, search_m, search_q, official_m, official_q, []),
+            [],
+        )
+
+    def test_later_lmc_program_is_new(self):
+        tap_m = dict(visits=865, rows=15570, wfi09=865)
+        tap_q = dict(visits=93, rows=1674, wfi09=93)
+        later = [dict(program="1028", visit="0102821030001001001")]
+        new = check.compare(
+            tap_m, tap_q, dict(files=15570), dict(files=1674),
+            dict(visits=795, live_sha256=check.LAST_INVENTORY["visits_M_sha256"]),
+            dict(visits=744, live_sha256=check.LAST_INVENTORY["visits_Q_sha256"]),
+            later,
+        )
+        self.assertTrue(any("1028" in item for item in new))
+
+    def test_search_tap_mismatch_fails_as_new_listing(self):
+        new = check.compare(
+            dict(visits=865, rows=15570, wfi09=865),
+            dict(visits=93, rows=1674, wfi09=93),
+            dict(files=15569),
+            dict(files=1674),
+            dict(visits=795, live_sha256=check.LAST_INVENTORY["visits_M_sha256"]),
+            dict(visits=744, live_sha256=check.LAST_INVENTORY["visits_Q_sha256"]),
+            [],
+        )
+        self.assertTrue(any("search" in item.lower() for item in new))
+
+
+class CliGuards(unittest.TestCase):
+    def test_refuses_verification_archive_output(self):
+        path = ROOT / "outputs/roman-verification/should-not-write.json"
+        with self.assertRaisesRegex(check.QueryIncomplete, "roman-verification"):
+            check._refuse_archive(path)
+
+    def test_main_returns_1_when_the_query_is_incomplete(self):
+        with patch.object(check, "run_check", side_effect=check.QueryIncomplete("truncated")):
+            self.assertEqual(check.main([]), 1)
+
+    def test_main_returns_2_when_listings_are_new(self):
+        report = {"new_listings": ["program 1028"], "checked_at": "now"}
+        with patch.object(check, "run_check", return_value=report), \
+             patch.object(check, "render", return_value="new\n"):
+            self.assertEqual(check.main([]), 2)
+
+    def test_http_error_is_incomplete(self):
+        def opener(request, timeout=0):
+            raise HTTPError(request.full_url, 503, "busy", hdrs={}, fp=io.BytesIO())
+
+        with self.assertRaisesRegex(check.QueryIncomplete, "HTTP 503"):
+            check.http_get("https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync", opener=opener)
+
+
+class ParseObs(unittest.TestCase):
+    def test_program_detector_filter(self):
+        parsed = check.parse_obs("r0101802001001002195_0001_wfi09_f146")
+        self.assertEqual(parsed["program"], "1018")
+        self.assertEqual(parsed["detector"], "WFI09")
+        self.assertEqual(parsed["filter"], "F146")
+        self.assertEqual(parsed["product"], "r0101802001001002195_0001_wfi09_f146_cal.asdf")
+
+    def test_unparsed_obs_id_fails(self):
+        with self.assertRaisesRegex(check.QueryIncomplete, "Unparsed"):
+            check.parse_obs("not-roman")
+
+
+if __name__ == "__main__":
+    unittest.main()

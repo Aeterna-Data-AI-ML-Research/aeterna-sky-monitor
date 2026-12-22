@@ -53,7 +53,7 @@ To browse **your** local SQLite ledger, screening, light curves, and stamps in a
 bash scripts/run_discovery_browser.sh
 ```
 
-Open `http://127.0.0.1:8080`. **Start new scan** runs a search of photos already on disk. While it runs, click **Scan in progress** for the live progress modal (this run’s steps, elapsed time, ETA, and counts). **Downloaded sources** uses **Check for new files** and **Select files to download**. [Run instructions](../README.md#run-the-local-research-dashboard) · [web/discovery-browser/README.md](../web/discovery-browser/README.md)
+Open `http://127.0.0.1:8080`. **Start new scan** runs a search of photos already on disk. While it runs, click **Scan in progress** for the live progress modal (this run’s steps, elapsed time, ETA, and counts). **Downloaded sources** uses **Check for new files** and **Select files to download**. Catalog-only CLI: `bash scripts/check_mast_lmc_releases.sh`. [Run instructions](../README.md#run-the-local-research-dashboard) · [web/discovery-browser/README.md](../web/discovery-browser/README.md)
 
 ## Verification status
 

@@ -9,4 +9,5 @@
 - [Source 212287 WFI08 follow-up](ROMAN_WFI08_PHASE_TRANSFER.md) measures masked-core bias, calibrates PSF wings on nearby stars, and reports fixed-period injection recovery.
 - [Project audit](PROJECT_AUDIT_REPORT.md) covers the photometry benchmarks, validation, and transit sensitivity.
 - [Dashboard guide](DASHBOARD.md) covers the static Pages preview and the [graphic local research web server](../README.md#run-the-local-research-dashboard) at `http://127.0.0.1:8080`.
+- [Check MAST for new LMC listings](../README.md#check-mast-for-new-lmc-listings) with `bash scripts/check_mast_lmc_releases.sh` (catalog/TAP only; no ASDF download).
 - [Agent handoff](AGENT_HANDOFF.md) records run constraints, data prerequisites, and known results.
