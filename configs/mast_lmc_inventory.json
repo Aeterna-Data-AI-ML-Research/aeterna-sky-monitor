@@ -1,0 +1,16 @@
+{
+  "as_of": "2026-12-16",
+  "zone": "Asia/Jerusalem",
+  "official_m_visits": 795,
+  "official_q_visits": 744,
+  "visits_M_sha256": "9cc6f4b139569d02e466cfaa6900e08e130fa6ecbda2ae22f3300f78fa84f1b7",
+  "visits_Q_sha256": "8f1cf66186c633efbe044f5b9dfed44b535732370dfdd05539ee625a8815892f",
+  "mast_m_f146_visit_ids": 865,
+  "mast_m_f146_detector_rows": 15570,
+  "mast_m_f146_wfi09": 865,
+  "mast_q_f146_visit_ids": 93,
+  "mast_q_f146_detector_rows": 1674,
+  "mast_q_f146_wfi09": 93,
+  "mast_m_f146_t_end_utc": "2026-11-30T20:36:14Z",
+  "later_products": []
+}

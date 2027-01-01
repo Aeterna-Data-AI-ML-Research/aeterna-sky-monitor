@@ -4,7 +4,8 @@
 Queries the Roman search API (same client as web/discovery-browser/sources.py)
 and MAST CAOM TAP (same endpoint as scripts/known_objects_phase_a.py). Compares
 those listings with official visit CSVs, local manifests, and the last-known
-Dataset M/Q inventory. Does not download ASDF science pixels.
+Dataset M/Q inventory in configs/mast_lmc_inventory.json. Listings stay "new"
+until --accept records them there. Does not download ASDF science pixels.
 
 Exit status: 0 nothing new, 2 new catalog listings, 1 incomplete or failed query.
 """
@@ -58,21 +59,9 @@ MANIFESTS = (
     ROOT / "data/lmc-holdout/manifest.json",
     ROOT / "data/roman-lmc-repeat/manifest.json",
 )
-LAST_INVENTORY = {
-    "as_of": "2026-12-16",
-    "zone": "Asia/Jerusalem",
-    "official_m_visits": 795,
-    "official_q_visits": 744,
-    "visits_M_sha256": "9cc6f4b139569d02e466cfaa6900e08e130fa6ecbda2ae22f3300f78fa84f1b7",
-    "visits_Q_sha256": "8f1cf66186c633efbe044f5b9dfed44b535732370dfdd05539ee625a8815892f",
-    "mast_m_f146_visit_ids": 865,
-    "mast_m_f146_detector_rows": 15570,
-    "mast_m_f146_wfi09": 865,
-    "mast_q_f146_visit_ids": 93,
-    "mast_q_f146_detector_rows": 1674,
-    "mast_q_f146_wfi09": 93,
-    "mast_m_f146_t_end_utc": "2026-11-30T20:36:14Z",
-}
+INVENTORY = ROOT / "configs/mast_lmc_inventory.json"
+LAST_INVENTORY = json.loads(INVENTORY.read_text())
+IMAGING_FILTER = re.compile(r"F\d{3}")
 
 
 class QueryIncomplete(RuntimeError):
@@ -303,7 +292,6 @@ def tap_later_lmc(opener=urlopen):
     parsed = []
     for row in rows:
         item = parse_obs(row["obs_id"])
-        item["program"] = _program_id(item["visit"])
         item["t_min_utc"] = mjd_to_utc(row["t_min"]).strftime("%Y-%m-%dT%H:%M:%SZ")
         item["t_max_utc"] = mjd_to_utc(row["t_max"]).strftime("%Y-%m-%dT%H:%M:%SZ")
         item["ra"] = float(row["s_ra"])
@@ -319,6 +307,7 @@ def tap_later_lmc(opener=urlopen):
             "visits": len(visits),
             "visit_ids": visits,
             "detector_products": len(items),
+            "filters": dict(sorted(Counter(row["filter"] for row in items).items())),
             "wfi09": sum(row["detector"] == "WFI09" for row in items),
             "t_min_utc": min(row["t_min_utc"] for row in items),
             "t_max_utc": max(row["t_max_utc"] for row in items),
@@ -326,8 +315,14 @@ def tap_later_lmc(opener=urlopen):
     return parsed, summaries
 
 
-def compare(tap_m, tap_q, search_m, search_q, official_m, official_q, later):
-    last = LAST_INVENTORY
+def unseen_images(later, last):
+    """Later sky images that no earlier --accept recorded. Darks, grism and prism frames are not images."""
+    seen = set(last["later_products"])
+    return [item for item in later
+            if IMAGING_FILTER.fullmatch(item["filter"]) and item["product"] not in seen]
+
+
+def compare(tap_m, tap_q, search_m, search_q, official_m, official_q, unseen, last=LAST_INVENTORY):
     new = []
     if official_m["visits"] != last["official_m_visits"]:
         new.append(f"official Dataset M visits {official_m['visits']} vs last {last['official_m_visits']}")
@@ -353,30 +348,32 @@ def compare(tap_m, tap_q, search_m, search_q, official_m, official_q, later):
         new.append(f"Roman search 1018 F146 files {search_m['files']} != TAP {tap_m['rows']}")
     if search_q["files"] != tap_q["rows"]:
         new.append(f"Roman search 1006 F146 files {search_q['files']} != TAP {tap_q['rows']}")
-    later_programs = sorted({item["program"] for item in later if item["program"] not in {"1006", "1018"}})
-    if later:
-        new.append(
-            f"{len(later)} LMC-field F146 detector products after Dataset M "
-            f"(programs {', '.join(later_programs) or 'unknown'})"
-        )
+    for (program, optical), count in sorted(Counter((item["program"], item["filter"]) for item in unseen).items()):
+        new.append(f"{count} LMC-field {optical} detector products after Dataset M (program {program})")
     return new
 
 
-def run_check(opener=urlopen, search=search_program):
+def run_check(opener=urlopen, search=search_program, last=LAST_INVENTORY, step=lambda text: None):
     checked_at = now_jerusalem()
+    step("1/4 official visit lists")
     official_m = official_csv("M", opener=opener)
     official_q = official_csv("Q", opener=opener)
+    step("2/4 MAST listings of programs 1018 and 1006")
     tap_m = tap_program_f146("1018", opener=opener)
     tap_q = tap_program_f146("1006", opener=opener)
+    step("3/4 MAST listings of every program near the LMC")
     later, later_visits = tap_later_lmc(opener=opener)
+    step("4/4 MAST product search")
     search_m = search("1018")
     search_q = search("1006")
     manifests = [manifest_summary(path) for path in MANIFESTS if path.is_file()]
     local = local_cal_asdf()
-    new = compare(tap_m, tap_q, search_m, search_q, official_m, official_q, later)
+    unseen = unseen_images(later, last)
+    new = compare(tap_m, tap_q, search_m, search_q, official_m, official_q, unseen, last)
     return {
         "checked_at": jerusalem(checked_at),
-        "last_inventory_as_of": f"{LAST_INVENTORY['as_of']} {LAST_INVENTORY['zone']}",
+        "last_inventory_as_of": f"{last['as_of']} {last['zone']}",
+        "last_inventory": {k: v for k, v in last.items() if k != "later_products"},
         "new_listings": new,
         "official": {"M": official_m, "Q": official_q},
         "tap": {
@@ -384,6 +381,9 @@ def run_check(opener=urlopen, search=search_program):
             "1006_f146": {k: v for k, v in tap_q.items() if k not in {"visit_ids", "products"}},
             "after_dataset_m": {
                 "detector_products": len(later),
+                "image_products": sorted(item["product"] for item in later
+                                         if IMAGING_FILTER.fullmatch(item["filter"])),
+                "new_image_products": len(unseen),
                 "programs": later_visits,
                 "sample": [
                     {
@@ -396,7 +396,7 @@ def run_check(opener=urlopen, search=search_program):
                         "ra": round(item["ra"], 5),
                         "dec": round(item["dec"], 5),
                     }
-                    for item in later[:12]
+                    for item in unseen[:12]
                 ],
             },
         },
@@ -425,7 +425,7 @@ def render(report):
     lines.append("")
     tap_m = report["tap"]["1018_f146"]
     tap_q = report["tap"]["1006_f146"]
-    last = LAST_INVENTORY
+    last = report["last_inventory"]
     lines.extend([
         "Program / detector / filter / visits vs last inventory:",
         f"  1018 M F146  visits {tap_m['visits']} (last {last['mast_m_f146_visit_ids']})  "
@@ -458,11 +458,12 @@ def render(report):
     if later["detector_products"]:
         lines.append("")
         lines.append("After Dataset M at LMC coordinates (on MAST, not in local visit CSVs unless listed):")
-        lines.append(f"  {later['detector_products']} unique detector products")
+        lines.append(f"  {later['detector_products']} unique detector products, "
+                     f"{len(later['image_products'])} of them images, {later['new_image_products']} new")
         for prog, info in later["programs"].items():
             lines.append(
                 f"  PID {prog}: {info['visits']} visits, {info['detector_products']} products, "
-                f"WFI09 {info['wfi09']}, {info['t_min_utc']} → {info['t_max_utc']}"
+                f"{'/'.join(info['filters'])}, WFI09 {info['wfi09']}, {info['t_min_utc']} → {info['t_max_utc']}"
             )
             lines.append(f"    visits: {', '.join(info['visit_ids'])}")
         for item in later["sample"]:
@@ -485,7 +486,32 @@ def parse_args(argv=None):
         type=Path,
         help="Write the JSON report here. Refuses paths under outputs/roman-verification/",
     )
+    parser.add_argument("--accept", action="store_true",
+                        help="Record these listings in the inventory so later runs stop reporting them")
+    parser.add_argument("--inventory", type=Path, default=INVENTORY, help="Last accepted inventory")
     return parser.parse_args(argv)
+
+
+def accepted_inventory(report, now=None):
+    """The inventory that makes this report's listings the new baseline."""
+    tap_m, tap_q = report["tap"]["1018_f146"], report["tap"]["1006_f146"]
+    official = report["official"]
+    return {
+        "as_of": (now or now_jerusalem()).strftime("%Y-%m-%d"),
+        "zone": "Asia/Jerusalem",
+        "official_m_visits": official["M"]["visits"],
+        "official_q_visits": official["Q"]["visits"],
+        "visits_M_sha256": official["M"]["live_sha256"],
+        "visits_Q_sha256": official["Q"]["live_sha256"],
+        "mast_m_f146_visit_ids": tap_m["visits"],
+        "mast_m_f146_detector_rows": tap_m["rows"],
+        "mast_m_f146_wfi09": tap_m["wfi09"],
+        "mast_q_f146_visit_ids": tap_q["visits"],
+        "mast_q_f146_detector_rows": tap_q["rows"],
+        "mast_q_f146_wfi09": tap_q["wfi09"],
+        "mast_m_f146_t_end_utc": tap_m["t_max_utc"],
+        "later_products": report["tap"]["after_dataset_m"]["image_products"],
+    }
 
 
 def _refuse_archive(path):
@@ -498,8 +524,9 @@ def _refuse_archive(path):
 def main(argv=None):
     args = parse_args(argv)
     try:
-        report = run_check()
-    except (QueryIncomplete, sources.ArchiveError, sources.Stopped) as exc:
+        report = run_check(last=json.loads(args.inventory.read_text()),
+                           step=lambda text: print(f"Step {text}", file=sys.stderr, flush=True))
+    except (OSError, ValueError, QueryIncomplete, sources.ArchiveError, sources.Stopped) as exc:
         print(f"MAST LMC release check failed: {exc}", file=sys.stderr)
         return 1
     text = json.dumps(report, indent=2) + "\n" if args.json else render(report)
@@ -508,6 +535,11 @@ def main(argv=None):
         _refuse_archive(args.output)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n")
+    if args.accept:
+        _refuse_archive(args.inventory)
+        staged = args.inventory.with_name(args.inventory.name + ".part")
+        staged.write_text(json.dumps(accepted_inventory(report), indent=2) + "\n")
+        staged.replace(args.inventory)
     return 2 if report["new_listings"] else 0
 
 
