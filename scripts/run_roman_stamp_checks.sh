@@ -36,7 +36,7 @@ cp "$s/plan.json" "$stamps/plan.json"
 docker run "${limits[@]}" --name roman-stamp-fetch --mount "type=bind,src=$PWD/$stamps,dst=/stamps" \
     --entrypoint sh "$image" -ec "$unpack; python -u src/roman_stamps.py fetch" < "$s/code.tar" >&2
 docker run "${limits[@]}" --name roman-stamp-check --network none -e ROMAN_NETWORK_DISABLED=1 \
-    --mount "type=bind,src=$PWD/$stamps,dst=/stamps,readonly" --entrypoint sh "$image" -ec "$unpack
+    --mount "type=bind,src=$PWD/$stamps,dst=/stamps,readonly" --mount "type=bind,src=$PWD/$source,dst=/ranking,readonly" --entrypoint sh "$image" -ec "$unpack
         python -u src/roman_stamps.py check >&2; tar -C result -cf - ." < "$s/code.tar" > "$s/result.tar"
 tar -xf "$s/result.tar" -C "$s/result"
 (cd "$s/result" && shasum -a 256 --check --quiet SHA256SUMS)

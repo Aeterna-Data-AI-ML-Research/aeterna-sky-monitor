@@ -13,7 +13,7 @@ import numpy as np
 from progress import file_sha256, network_disabled, write_sha256sums
 from roman_catalog_photometry import project, verified_exposures
 from roman_few_visit import write_table
-from roman_movers import SIZE, align, describe, detector_map, leftovers, link, load_rules, read_catalog
+from roman_movers import SIZE, align, describe, detector_map, leftovers, link, load_rules, read_catalog, require_still
 
 MAX_PLACE = 2.                # arcsec at the middle of the new series
 MAX_SPEED = .1                # share of the frozen speed
@@ -53,6 +53,7 @@ def main():
         if dataset['exposures_sha256'] == frozen['exposures_sha256']:
             raise ValueError('These are the exposures the tracks were found in')
         exposures.sort(key=lambda row: row['t_min'])
+        require_still(exposures)
         catalogs = [read_catalog(row['path'], rules) for row in exposures]
         times = np.array([row['t_min']+.5*row['exptime']/86400 for row in exposures])
         hours = 24*(times-times[0])

@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pyarrow as pa
@@ -58,7 +59,8 @@ class Field:
             offset = 1+.01*np.sin(j)
             def measured(scale):
                 return ((truth+rng.normal(0, error*scale))*offset)[seen].astype(np.float32)
-            jitter = rng.normal(0, 4e-3/3600, (2, stars))
+            # Faint positions scatter as in real catalogs, often by more than the match radius.
+            jitter = rng.normal(0, 1, (2, stars))*np.where(self.mag > 24, .025, .004)/3600
             flags = np.zeros(stars, np.int32)
             flags[:20] = SATURATED
             columns = dict(
@@ -122,9 +124,32 @@ class CatalogSeries(unittest.TestCase):
         self.assertGreater(np.median(self.raw.good.sum(1)), 32)
 
     def test_saturated_measurements_are_dropped(self):
-        self.assertEqual([row for row in self.field.rows(self.raw, range(20)) if row is not None and
-                          self.raw.good[row].any() and self.field.mag[:20].max() < 0], [])
+        everything = self.field.series(min_points=0)
+        rows = self.field.rows(everything, range(20))
+        self.assertNotIn(None, rows)
+        self.assertFalse(everything.good[rows].any())
+        self.assertTrue(everything.good[self.field.rows(everything, [40])].any())
         self.assertGreaterEqual(self.raw.rejected["image_flags"], 20*30)
+
+    def test_a_missing_catalog_stops_the_search(self):
+        manifest = self.field.cat/"manifest.json"
+        whole = manifest.read_text()
+        self.addCleanup(manifest.write_text, whole)
+        part = json.loads(whole)
+        part["files"].pop(sorted(part["files"])[3])
+        manifest.write_text(json.dumps(part))
+        with self.assertRaisesRegex(ValueError, "1 of 36 catalogs"):
+            phot.verified_exposures(self.field.dataset, self.field.cat)
+        self.assertEqual(len(phot.verified_exposures(self.field.dataset, self.field.cat, partial=True)[1]), 35)
+
+    def test_split_entries_are_joined_and_real_pairs_are_kept(self):
+        anchor = np.array([[0., 0], [.1, 0], [5, 0], [5.1, 0], [9, 0]])
+        count = np.array([6., 2, 8, 8, 4])
+        present = np.zeros((5, 8), bool)
+        present[0, :6], present[1, 6:], present[2:4], present[4, :4] = True, True, True, True
+        total, number = phot.merge(anchor, anchor*count[:, None], count, present)
+        self.assertEqual(sorted(number), [4, 8, 8, 8])
+        np.testing.assert_allclose(sorted((total/number[:, None])[:, 0]), [.025, 5, 5.1, 9])
 
     def test_exposure_offsets_are_removed(self):
         mag = phot.star_magnitude(self.series)
@@ -232,21 +257,72 @@ class Statistic(unittest.TestCase):
 
 
 class SharedExposureVeto(unittest.TestCase):
-    def test_an_exposure_that_makes_many_candidates_is_removed(self):
+    def series(self, wrong):
         times, filters = deep_field_times()
         rng = np.random.default_rng(8)
         mag = rng.uniform(18.6, 23, 1200)
         flux = 10**(.4*(phot.AB_ZERO-mag))[:, None]*np.ones(36)
         error = np.hypot(.003*flux, 8.)
         flux = flux+rng.normal(0, error)
-        flux[:60, 4] *= 1.5                               # One exposure misreads part of the field.
+        for j, factor in wrong.items():
+            flux[:60, j] *= factor                        # These exposures misread part of the field.
         ones = np.ones_like(flux)
         series = phot.Series(flux, error, flux+rng.normal(0, .3*error), error, ones > 0, 100*ones, 100*ones,
                              rng.uniform(10, 10.1, 1200), rng.uniform(1, 1.1, 1200), np.zeros(1200, bool),
                              np.full(1200, 2.), times, filters, [f"e{k}" for k in range(36)], {})
+        return series, rng
+
+    def force(self, series, rng, bad):
+        """Search while the first 60 sources look significant for as long as any bad exposure is present."""
+        real = few.scored
+
+        def scored(flux, *args):
+            out = real(flux, *args)
+            if any(np.isclose(flux[:60], series.flux[:60, j:j+1]).any(1).all() for j in bad):
+                out["p"][:60] = 1e-9
+            return out
+        with mock.patch.object(few, "scored", scored):
+            return few.search(series, RULES, rng)
+
+    def test_one_bad_exposure_makes_no_candidate(self):
+        series, rng = self.series({4: 1.5})
         result = few.search(series, RULES, rng)
-        self.assertIn(result["vetoed"], ([], ["e4"]))
-        self.assertLessEqual(len([row for row in result["candidates"] if row["passed"]]), 3)
+        self.assertEqual([row for row in result["candidates"] if row["passed"]], [])
+
+    def test_the_exposure_behind_many_candidates_is_removed(self):
+        series, rng = self.series({4: 1.5})
+        result = self.force(series, rng, [4])
+        self.assertEqual(result["vetoed"], ["e4"])
+        self.assertEqual(result["candidates"], [])
+
+    def test_nothing_is_graded_when_single_exposures_keep_making_candidates(self):
+        series, rng = self.series({4: 1.8, 13: 1.6, 22: 1.45, 31: 1.3})
+        result = self.force(series, rng, [4, 13, 22, 31])
+        self.assertEqual((result["state"], result["candidates"]), ("UNDERPOWERED", []))
+        self.assertEqual(len(result["vetoed"]), few.MAX_VETO_ROUNDS)
+
+
+class Power(unittest.TestCase):
+    def test_the_smallest_p_matches_what_shuffles_can_give(self):
+        null = np.zeros((200, 1000), np.float32)
+        p = few.pooled_p(np.full(1000, 9.), null, np.arange(1000.), 400)
+        self.assertAlmostEqual(p.min(), few.smallest_p(null, 400, 1000))
+
+    def test_a_field_too_large_for_one_star_to_stand_out_is_underpowered(self):
+        series, rng = SharedExposureVeto().series({})
+        self.assertEqual(few.search(series, RULES, rng)["state"], "OK")
+        few_shuffles = dict(RULES, shuffles=20)
+        self.assertEqual(few.search(series, few_shuffles, rng)["state"], "UNDERPOWERED")
+
+    def test_planted_changes_do_not_help_each_other(self):
+        quiet = np.linspace(.01, 1, 1000)
+        result = dict(rows=np.arange(1020), p=np.r_[quiet, np.full(20, 4e-4)],
+                      candidates=[dict(row=i, passed=True, p=4e-4) for i in range(1000, 1020)])
+        self.assertTrue((few.benjamini_hochberg(result["p"])[1000:] <= .05).all())
+        sizes = {i: 5. for i in range(1000, 1020)}
+        self.assertEqual(few.found_alone(result, sizes, RULES), set())
+        result["candidates"][0]["p"] = 1e-6
+        self.assertEqual(few.found_alone(result, sizes, RULES), {1000})
 
 
 class LongSeries(unittest.TestCase):

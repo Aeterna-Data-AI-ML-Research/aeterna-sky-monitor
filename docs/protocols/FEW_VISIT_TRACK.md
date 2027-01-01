@@ -43,6 +43,16 @@ A candidate is a reason to look again. Only `FEW_VISIT_CONFIRMED` may be called 
 - With about 12 epochs in five filters, seven independent comparisons remain. A star must change by about 1.5 times its per-epoch noise to reach p = 0.001.
 - Signals planted in catalogs test the statistic only. They give an upper limit on sensitivity.
 
+## Changes after the freeze
+
+1 January 2027, after the first searches and an independent code review. The rules file is unchanged. The code did not follow it in these points, and every affected search was repeated.
+
+- **Split sources.** Faint detections scatter by more than the match radius, and one source could become two. Entries within 0.15″ that never appear in the same exposure are now one source.
+- **Veto limit.** If single exposures still supply the candidates after three have been removed, the field is `UNDERPOWERED` and nothing is graded.
+- **Large fields.** When there are so many sources that one changing star could not pass the cut, the result is `UNDERPOWERED`, not `NO_CANDIDATES`. With 200 shuffles this starts at about 4,000 sources. Larger fields need more shuffles, and so a new rules version.
+- **Missing catalogs.** F0 now fails when any listed exposure is missing.
+- **Planted changes** are judged one at a time. Planted together, they made the cut easier for each other.
+
 ## Trial count
 
 Every star scored counts as one trial. Different datasets keep separate counts. A star found twice from the same measurements counts once.

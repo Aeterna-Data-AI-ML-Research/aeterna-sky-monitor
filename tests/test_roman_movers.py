@@ -95,11 +95,17 @@ class Movers(unittest.TestCase):
             back = movers.deproject(movers.project([ra], [dec], centre)[0], centre)
             np.testing.assert_allclose(back, (ra, dec), atol=1e-9)
 
-    def test_a_shifted_series_is_refused(self):
-        sky = self.rng.uniform(0, .1, (300, 2))
-        catalogs = [dict(ra_centroid=10+sky[:, 0]+shift, dec_centroid=sky[:, 1]) for shift in (0, .05)]
-        with self.assertRaisesRegex(ValueError, 'telescope moved'):
-            movers.align(catalogs)
+    def test_even_a_small_shift_is_refused(self):
+        def pointings(shift):
+            return [dict(ra=303.5+shift*k/3600, dec=-19.8) for k in range(5)]
+        movers.require_still(pointings(.01))
+        for shift in (.3, 1., 50.):
+            with self.assertRaisesRegex(ValueError, 'telescope moved'):
+                movers.require_still(pointings(shift))
+
+    def test_the_searched_lists_were_still(self):
+        for name in ('1083-f106-wfi09-a', '1083-f158-wfi09-a', '1083-f146-wfi09-a'):
+            movers.require_still(json.loads((ROOT / f'configs/datasets/{name}.json').read_text())['exposures'])
 
 
 if __name__ == '__main__':

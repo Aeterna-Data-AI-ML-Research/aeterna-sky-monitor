@@ -20,7 +20,7 @@ import roman_lmc_variability_ranking as engine
 from progress import network_disabled, write_sha256sums
 from roman_catalog_photometry import (DETECTOR_HALF, GAIN, assemble, calibrate, project, relative, scatter, star_magnitude,
                                       verified_exposures)
-from roman_few_visit import PLANTED_SHARE, load_rules, plant, recovered_by_size, search, write_table
+from roman_few_visit import PLANTED_SHARE, found_alone, load_rules, plant, recovered_by_size, search, write_table
 from scipy.spatial import cKDTree
 
 LONGEST_PERIOD_H = 24.
@@ -211,7 +211,8 @@ def few_visit_test(series, truth, blocks, rules, rng):
             raise ValueError('The few-visit draw was underpowered')
         found = {row['row'] for row in result['candidates'] if row['passed']}
         rows = result['rows']
-        tries += [(size, i in found) for i, size in sizes.items() if i in rows]
+        alone = found_alone(result, sizes, rules)
+        tries += [(size, i in alone) for i, size in sizes.items() if i in rows]
         change, noise, usable = relative(small.flux, small.error, small.good, small.filters)
         plain = (np.where(usable, (change/noise)**2, 0).sum(1)/np.maximum(usable.sum(1), 1))[rows]
         positive = np.isin(rows, [i for i, size in sizes.items() if size >= 2])
@@ -246,7 +247,8 @@ def main():
     out.mkdir()
     rules = load_rules()
     name = os.environ['DATASETS'].strip()
-    dataset, exposures = verified_exposures(f'configs/datasets/{name}.json', f'/data/{name}/cat')
+    dataset, exposures = verified_exposures(f'configs/datasets/{name}.json', f'/data/{name}/cat',
+                                            partial=os.environ.get('ALLOW_PARTIAL') == '1')
     engine.configure(['--max-period-h', str(LONGEST_PERIOD_H)])
     rng = np.random.default_rng(rules['seed'])
     series = assemble(exposures, rules, engine.MIN_POINTS)

@@ -10,6 +10,7 @@ import json
 import os
 import resource
 import sys
+import threading
 import time
 import warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +30,7 @@ MIB = 1 << 20
 BAD_BITS = ('DO_NOT_USE', 'SATURATED', 'DEAD', 'HOT', 'TELEGRAPH', 'NO_LIN_CORR')
 MAX_OFFSET_PX = .15           # Stage 3 radius rule of the main protocol
 MAX_CHI2_P = .0027            # Stage 3 consistency rule of the main protocol
+NEIGHBOUR_PX, NEIGHBOUR_Z = 12., 2.   # Stage 3 rule on a shift toward a known neighbour
 CLEAR, HINT = 5., 3.          # sigma: a change that can be placed, and one that is only suggested
 COLUMNS = ('name', 'kind', 'for_star', 'magnitude', 'change_percent', 'catalog_percent', 'significance', 'dx_px', 'dy_px',
            'sigma_px', 'offset_px', 'offset_p', 'core_bad_pixels', 'neighbour_change', 'verdict')
@@ -79,6 +81,7 @@ def read_job(job, folder, budget):
     if path.is_file():
         return 0
     for attempt in range(1, ATTEMPTS+1):
+        remote = None
         if budget['left'] <= 0:
             raise SystemExit('The byte limit for this run is used up')
         try:
@@ -92,7 +95,6 @@ def read_job(job, folder, budget):
                 prefix = head[:YAML_END.search(head).end()]
                 stamps = read_stamps(prefix, remote.read, remote.size, [bounds(row) for row in job['targets']],
                                      layers=('data', 'dq'))
-            budget['left'] -= remote.transferred
             staged = path.with_name('.'+path.name)
             with staged.open('wb') as stream:
                 np.savez_compressed(stream, data=stamps['data'].astype(np.float32), dq=stamps['dq'].astype(np.uint32),
@@ -104,12 +106,16 @@ def read_job(job, folder, budget):
             if attempt == ATTEMPTS:
                 raise RuntimeError(f"{job['exposure']}: {type(error).__name__} after {ATTEMPTS} attempts") from None
             time.sleep(2**attempt)
+        finally:
+            if remote is not None:
+                with budget['lock']:
+                    budget['left'] -= remote.transferred
 
 
 def fetch():
     folder = Path('/stamps')
     jobs = json.loads((folder/'plan.json').read_text())
-    budget = dict(left=int(os.environ['MAX_MB'])*MIB)
+    budget = dict(left=int(os.environ['MAX_MB'])*MIB, lock=threading.Lock())
     limit = int(os.environ.get('LIMIT') or len(jobs))
     started, moved = time.time(), 0
     with ThreadPoolExecutor(3) as pool:
@@ -170,7 +176,17 @@ def locate(bright, faint, bright_ok, faint_ok, centre):
                 neighbour=peak/max(float(np.max(np.abs(core))), 1e-9), pixels=int(use.sum()))
 
 
-def judge(result, bad):
+def toward_neighbour(result, neighbours):
+    """Whether the change is shifted toward a known neighbour, by size and by significance."""
+    for step in neighbours:
+        unit = np.asarray(step)/np.hypot(*step)
+        shift, sigma = float(result['offset']@unit), float(np.hypot(*(result['sigma']*unit)))
+        if shift > MAX_OFFSET_PX and shift/sigma > NEIGHBOUR_Z:
+            return True
+    return False
+
+
+def judge(result, bad, neighbours=()):
     """The location rules of Stage 3: the change must be on the star, and not stronger beside it."""
     if result is None:
         return 'NOT_MEASURED', None
@@ -182,6 +198,8 @@ def judge(result, bad):
         return 'BAD_PIXELS', p
     if np.hypot(*result['offset']) > MAX_OFFSET_PX and p < MAX_CHI2_P:
         return 'OFF_CENTRE', p
+    if toward_neighbour(result, neighbours):
+        return 'TOWARD_NEIGHBOUR', p
     return ('BESIDE_STAR' if result['neighbour'] > 1 else 'ON_STAR'), p
 
 
@@ -194,6 +212,8 @@ def check():
     started, out = time.time(), Path('result')
     out.mkdir()
     hard = flag_mask(BAD_BITS)
+    with Path('/ranking/ranking.csv').open() as stream:
+        catalog = np.array([[float(row['x']), float(row['y'])] for row in csv.DictReader(stream)])
     stacks = {}
     paths = sorted(Path('/stamps').glob('[!.]*.npz'))
     for path in paths:
@@ -216,7 +236,9 @@ def check():
         core = np.hypot(xx-centre[0], yy-centre[1]) <= CORE
         bad = int(sum((~ok[:, core]).any(0).sum() for _data, ok in sides))
         result = locate(sides[0][0], sides[1][0], sides[0][1], sides[1][1], centre)
-        verdict, p = judge(result, bad)
+        steps = catalog-np.array([target['x'], target['y']])
+        far = np.hypot(*steps.T)
+        verdict, p = judge(result, bad, steps[(far > 1) & (far <= NEIGHBOUR_PX)])
         row = dict(target, core_bad_pixels=bad, verdict=verdict, offset_p=None if p is None else round(p, 5))
         if result:
             row.update(change_percent=round(100*result['change'], 2), significance=round(result['significance'], 1),

@@ -18,6 +18,7 @@ AB_ZERO = 31.4                # AB magnitude of 1 nJy
 DETECTOR_HALF = 2044.         # pixels
 OFFSET_RADIUS = .15           # arcsec, for the small pointing offset between catalogs
 MIN_OFFSET_MATCHES = 20
+MERGE_RADIUS = .15            # arcsec: closer entries that no exposure shows together are one source
 FAINT_MARGIN = .75            # magnitudes read beyond the limit, so noise does not decide who is matched
 MIN_CALIBRATORS = 30
 GAIN = .01                    # a correction must lower held-out scatter by at least this fraction
@@ -64,8 +65,12 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def verified_exposures(dataset_path, folder):
-    """Exposures of a frozen list whose catalog is present and matches its recorded checksum."""
+def verified_exposures(dataset_path, folder, partial=False):
+    """Exposures of a frozen list, each catalog checked against its recorded checksum.
+
+    A missing catalog is an error unless `partial` is set, because a search of half a list
+    must not be mistaken for a search that found nothing.
+    """
     dataset = json.loads(Path(dataset_path).read_text())
     body = json.dumps(dataset['exposures'], sort_keys=True, separators=(',', ':')).encode()
     if dataset.get('schema') != 'roman-dataset-1' or hashlib.sha256(body).hexdigest() != dataset['exposures_sha256']:
@@ -86,6 +91,9 @@ def verified_exposures(dataset_path, folder):
         if sha256_file(path) != entry['sha256']:
             raise ValueError(f'{product} does not match its recorded checksum')
         ready.append(dict(row, path=path, filter=dataset['filter'], detector=dataset['detector']))
+    missing = len(dataset['exposures'])-len(ready)
+    if missing and not partial or not ready:
+        raise ValueError(f"{missing} of {len(dataset['exposures'])} catalogs of {dataset['name']} are missing. Finish the download first")
     return dataset, ready
 
 
@@ -149,6 +157,28 @@ def pointing_offset(points, tree, anchor):
     return np.median(points[near]-anchor[index[near]], axis=0)
 
 
+def merge(anchor, total, count, present):
+    """Join entries that are one source: close together, yet never both seen in the same exposure.
+
+    A faint source scatters by more than the match radius, so its outlying detections first
+    become entries of their own.
+    """
+    pairs = cKDTree(anchor).query_pairs(MERGE_RADIUS, output_type='ndarray')
+    if not len(pairs):
+        return total, count
+    order = np.lexsort((np.hypot(*(anchor[pairs[:, 0]]-anchor[pairs[:, 1]]).T), -count[pairs].max(1)))
+    total, count, present, alive = total.copy(), count.copy(), present.copy(), np.ones(len(anchor), bool)
+    for a, b in pairs[order]:
+        if count[b] > count[a]:
+            a, b = b, a
+        if alive[a] and alive[b] and not (present[a] & present[b]).any():
+            total[a] += total[b]
+            count[a] += count[b]
+            present[a] |= present[b]
+            alive[b] = False
+    return total[alive], count[alive]
+
+
 def match(catalogs, radius):
     """Source list and, for each catalog, the source number of every row (-1 if none)."""
     everything = np.concatenate([c['ra'] for c in catalogs]), np.concatenate([c['dec'] for c in catalogs])
@@ -165,13 +195,15 @@ def match(catalogs, radius):
         tree = cKDTree(anchor)
         points -= pointing_offset(points, tree, anchor)
         anchor = np.concatenate([anchor, points[nearest_pairs(points, tree, radius) < 0]])
-    # Average each source's position over its members, drop sources seen once, and match again.
+    # Average each source's position over its members, join split sources, drop those seen once, and match again.
     tree = cKDTree(anchor)
-    total, count = np.zeros_like(anchor), np.zeros(len(anchor))
-    for points in plane:
+    total, count, present = np.zeros_like(anchor), np.zeros(len(anchor)), np.zeros((len(anchor), len(plane)), bool)
+    for j, points in enumerate(plane):
         index = nearest_pairs(points, tree, radius)
         total[index[index >= 0]] += points[index >= 0]
         count[index[index >= 0]] += 1
+        present[index[index >= 0], j] = True
+    total, count = merge(total/np.maximum(count, 1)[:, None], total, count, present)
     anchor = total[count >= 2]/count[count >= 2, None]
     if not len(anchor):
         return anchor, [np.full(len(points), -1) for points in plane]

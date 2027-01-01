@@ -51,6 +51,12 @@ class PixelCheckTests(unittest.TestCase):
         self.assertEqual(stamps.judge(result, 0)[0], 'TOO_WEAK')
         self.assertEqual(stamps.judge(dict(result, significance=2.), 0)[0], 'NO_CHANGE')
 
+    def test_a_shift_toward_a_neighbour_fails(self):
+        result = dict(significance=9., offset=np.array([.3, 0.]), sigma=np.array([.12, .12]), neighbour=.5)
+        self.assertEqual(stamps.judge(result, 0, [(6., 0.)])[0], 'TOWARD_NEIGHBOUR')
+        self.assertEqual(stamps.judge(result, 0, [(0., 6.), (-6., 0.)])[0], 'ON_STAR')
+        self.assertEqual(stamps.judge(dict(result, sigma=np.array([.2, .2])), 0, [(6., 0.)])[0], 'ON_STAR')
+
     def test_bad_pixels_in_the_core_are_reported(self):
         verdict, _result = self.verdict(self.stack((15.3, 14.8, 4200)), self.stack((15.3, 14.8, 3800)), bad=2)
         self.assertEqual(verdict, 'BAD_PIXELS')

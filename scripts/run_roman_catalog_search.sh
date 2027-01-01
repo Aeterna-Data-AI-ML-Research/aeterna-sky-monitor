@@ -4,6 +4,7 @@
 #   run_roman_catalog_search.sh few-visit FIELD-f087 FIELD-f106 ...   frozen few-visit search over one or more lists
 #   run_roman_catalog_search.sh movers 1083-f106-wfi09-a         moving objects in a series with fixed pointing
 #   TRACKS=configs/tracks-NAME.json run_roman_catalog_search.sh movers-again 1083-f158-wfi09-a ...   frozen tracks in unseen series
+# Every catalog of a list must be present. Only for a first look at a new field: ALLOW_PARTIAL=1 with rank.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode="${1:?Choose rank, few-visit, movers or movers-again}"
@@ -41,7 +42,7 @@ docker run --rm --name roman-catalog-search --pull=never -i --init --read-only -
     --tmpfs /work:rw,size=300m -w /work -e TMPDIR=/work -e HOME=/work -e ROMAN_NETWORK_DISABLED=1 \
     -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e NUMEXPR_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
     -e PYTHONHASHSEED=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/work/src \
-    -e BATCH="$batch" -e IMAGE="$image" -e DATASETS="$*" -e MODULE="$module" -e TRACKS="${tracks:-}" -e MANIFESTS="$manifests" --entrypoint sh "$image" -ec '
+    -e BATCH="$batch" -e IMAGE="$image" -e DATASETS="$*" -e MODULE="$module" -e TRACKS="${tracks:-}" -e ALLOW_PARTIAL="${ALLOW_PARTIAL:-}" -e MANIFESTS="$manifests" --entrypoint sh "$image" -ec '
         tar --no-same-owner --warning=no-unknown-keyword -xf -
         # An external disk can take several seconds to show a renamed file to Docker.
         tries=0

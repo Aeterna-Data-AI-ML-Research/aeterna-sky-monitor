@@ -48,6 +48,7 @@ Only an object that reaches `MOVING_CONFIRMED` and has no match in M4 may be cal
 ## Changes after the freeze
 
 - 1 January 2027, after the first search: the match limits of M4 and its cross-check were written down here. The first lookup had placed the telescope at the Earth's centre by mistake, and was discarded. The search rules did not change.
+- 1 January 2027, after an independent code review: a series is now refused when its recorded pointings differ by more than 0.1″. The code had looked for a shift in a way that let ordinary dithers through. A missing catalog now stops the search. The three series searched so far were still and complete.
 
 ## Trial count
 

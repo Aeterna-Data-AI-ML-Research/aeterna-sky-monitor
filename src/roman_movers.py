@@ -20,7 +20,7 @@ from roman_few_visit import write_table
 
 RULES = Path('configs/moving_object_v1.json')
 SIZE = 4088
-MAX_SHIFT = 1.                # arcsec between exposures of a fixed field
+MAX_SHIFT = .1                # arcsec between the recorded pointings of a fixed field
 BATCH = 200_000
 COLUMNS = ('name', 'ra_deg', 'dec_deg', 'time_mjd', 'rate_arcsec_per_hour', 'angle_deg', 'detections', 'exposures_possible',
            'span_hours', 'rms_arcsec', 'magnitude', 'magnitude_scatter', 'trail_ratio', 'trail_angle_off_deg', 'trail_check',
@@ -47,17 +47,21 @@ def read_catalog(path, rules):
     return {name: values[keep] for name, values in data.items()}
 
 
+def require_still(exposures):
+    """Refuse a series whose recorded pointing moved. Hot pixels and afterimages would look like moving objects."""
+    ra, dec = (np.array([row[name] for row in exposures]) for name in ('ra', 'dec'))
+    place = project(ra, dec, (float(ra[0]), float(np.median(dec))))
+    if np.hypot(*(place-np.median(place, axis=0)).T).max() > MAX_SHIFT:
+        raise ValueError('The telescope moved during this series. The rules need an afterimage check first')
+
+
 def align(catalogs):
     """Tangent-plane positions in arcsec, with small pointing shifts between exposures removed."""
     centre = float(np.median(catalogs[0]['ra_centroid'])), float(np.median(catalogs[0]['dec_centroid']))
     plane = [project(c['ra_centroid'], c['dec_centroid'], centre) for c in catalogs]
-    tree, shifts = cKDTree(plane[0]), [np.zeros(2)]
+    tree = cKDTree(plane[0])
     for points in plane[1:]:
-        shifts.append(pointing_offset(points, tree, plane[0]))
-        points -= shifts[-1]
-    moved = max(float(np.hypot(*(np.median(points, 0)-np.median(plane[0], 0)))) for points in plane)
-    if max(float(np.hypot(*shift)) for shift in shifts) > MAX_SHIFT or moved > 60:
-        raise ValueError('The telescope moved during this series. The rules need an afterimage check first')
+        points -= pointing_offset(points, tree, plane[0])
     return centre, plane
 
 
@@ -257,6 +261,7 @@ def main():
     rules, name = load_rules(), os.environ['DATASETS'].strip()
     dataset, exposures = verified_exposures(f'configs/datasets/{name}.json', f'/data/{name}/cat')
     exposures.sort(key=lambda row: row['t_min'])
+    require_still(exposures)
     if len(exposures) < rules['min_detections']:
         raise ValueError('Too few exposures for this search')
     rng = np.random.default_rng(rules['seed'])

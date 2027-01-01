@@ -104,6 +104,11 @@ def pooled_p(score, null, mag, size):
     return p
 
 
+def smallest_p(null, size, sources):
+    """The lowest p-value that `pooled_p` can give with this many shuffles and sources."""
+    return 1/(1+len(null)*(sources//max(1, sources//size)))
+
+
 def benjamini_hochberg(p):
     if not len(p):
         return p.copy()
@@ -149,7 +154,10 @@ def search(series, rules, rng):
     low, high = rules['magnitude_range']
     keep = np.ones(len(series.time), bool)
     vetoed = []
-    for _ in range(MAX_VETO_ROUNDS):
+    def nothing(rows):
+        return dict(state='UNDERPOWERED', trials=int(len(rows)), candidates=[], vetoed=vetoed, rows=rows, mag=mag)
+
+    while True:
         part = series.take(exposures=keep)
         now = epoch_labels(part.time, part.filters, rules['epoch_gap_minutes'])
         member = part.good.astype(float)@(now[:, None] == np.arange(now.max()+1)) > 0
@@ -158,7 +166,7 @@ def search(series, rules, rng):
         rows = np.flatnonzero((mag >= low) & (mag < high) & (member.sum(1) >= rules['min_epochs'])
                               & (beyond >= rules['min_epochs_beyond_filters']))
         if not shufflable(now, part.filters) or len(rows) < 2*rules['min_stars_per_bin']:
-            return dict(state='UNDERPOWERED', trials=int(len(rows)), candidates=[], vetoed=vetoed, rows=rows, mag=mag)
+            return nothing(rows)
         part = part.take(sources=rows)
         main = scored(part.flux, part.error, part.good, part.filters, mag[rows], rules, rng, now)
         q = benjamini_hochberg(main['p'])
@@ -169,10 +177,14 @@ def search(series, rules, rng):
         share = np.bincount(np.argmax(pull, axis=1), minlength=part.flux.shape[1])/len(found)
         if share.max() <= rules['dominant_exposure_share']:
             break
+        if len(vetoed) == MAX_VETO_ROUNDS:
+            return nothing(rows)                    # Single exposures still make the candidates. None can be trusted.
         bad = np.flatnonzero(keep)[int(np.argmax(share))]
         vetoed.append(series.names[bad])
         keep[bad] = False
     size = rules['null_stars_per_bin']
+    if not len(found) and smallest_p(main['null'], size, len(rows))*len(rows) > rules['false_discovery_rate']:
+        return nothing(rows)                        # Too many sources for one changing star to stand out.
     check = scored(part.check, part.check_error, part.good, part.filters, mag[rows], rules, rng, now)
     worst = np.ones(len(found))
     for k, i in enumerate(found):
@@ -222,6 +234,17 @@ def plant(series, rows, rng, times=None):
     return sizes
 
 
+def found_alone(result, sizes, rules):
+    """Planted rows that pass every cut, also when each is the only planted one.
+
+    Many planted changes at once loosen the false-discovery cut for each other, so counting
+    them together would overstate what a field with few real variables can show.
+    """
+    others = result['p'][~np.isin(result['rows'], list(sizes))]
+    return {row['row'] for row in result['candidates'] if row['passed'] and row['row'] in sizes
+            and benjamini_hochberg(np.r_[others, row['p']])[-1] <= rules['false_discovery_rate']}
+
+
 def recovered_by_size(tries):
     """Share of planted signals that passed every cut, from (rms percent, found) pairs."""
     out = []
@@ -241,7 +264,7 @@ def sensitivity(series, result, rules, rng, rounds=PLANT_ROUNDS):
         copy = replace(series, flux=series.flux.copy(), check=series.check.copy())
         sizes = plant(copy, rng.choice(free, max(1, int(PLANTED_SHARE*len(free))), replace=False), rng)
         again = search(copy, rules, rng)
-        found = {row['row'] for row in again['candidates'] if row['passed']}
+        found = found_alone(again, sizes, rules) if again['state'] == 'OK' else set()
         tries += [(size, i in found) for i, size in sizes.items()]
     return recovered_by_size(tries)
 
