@@ -35,7 +35,7 @@ Only an object that reaches `MOVING_CONFIRMED` and has no match in M4 may be cal
 
 **M3. Pixels.** Cutouts along the track show the source at each predicted place, and nothing there before or after.
 
-**M4. Known objects.** Predicted places of known objects are computed for Roman's own position. From the ground they would be off by up to a few tenths of a degree. The track is frozen before the lookup.
+**M4. Known objects.** Predicted places of known objects are computed for Roman's own position. From the ground they would be off by up to a few tenths of a degree. The track is frozen before the lookup. A match needs the same place within 5″ and the same motion within 10%. The lookup counts only if one listed object, computed a second time directly from Roman, agrees within 2″.
 
 **M5. Second night.** The predicted place is frozen in a commit before new data is opened.
 
@@ -44,6 +44,10 @@ Only an object that reaches `MOVING_CONFIRMED` and has no match in M4 may be cal
 - Objects slower than 3″ per hour stay in place too long and are removed in M1. Distant objects beyond Neptune are mostly that slow.
 - Fast objects leave trails that the official catalog may split or miss.
 - Signals planted in the catalogs test the linking only. They say nothing about how faint an object the catalog itself detects.
+
+## Changes after the freeze
+
+- 1 January 2027, after the first search: the match limits of M4 and its cross-check were written down here. The first lookup had placed the telescope at the Earth's centre by mistake, and was discarded. The search rules did not change.
 
 ## Trial count
 

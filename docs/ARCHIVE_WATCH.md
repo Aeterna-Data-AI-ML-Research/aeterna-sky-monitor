@@ -43,7 +43,17 @@ The order of the list is a convenience: repeats first, then epochs, filters and 
 python3 scripts/watch_mast_archive.py freeze 1098-f129-wfi09-a --program 1098 --filter F129 --detector WFI09 --near 135.9 -69.8 --radius 0.15
 ```
 
+With `--detector any`, the list holds every detector image that covers the position. Use it for mosaics, where each visit puts the same sky on another detector.
+
 This writes `configs/datasets/<name>.json` with the exposure names, times and a checksum. A frozen list is never overwritten, and a study refuses a list that was edited afterwards.
+
+## Use a frozen list
+
+```bash
+python3 scripts/fetch_roman_products.py configs/datasets/1098-f129-wfi09-a.json --pick 5
+```
+
+This downloads the official source catalogs of the list to `data/roman-datasets/`, with a checksum for every file. It stops at 100 MB unless `--max-total-mb` allows more, and a second run fetches only what is missing. The searches that use them are described in the [first results](research/ROMAN_CATALOG_SEARCHES_2027_01.md#6-reproduce).
 
 ## Limits
 

@@ -11,6 +11,7 @@ import json
 import os
 import resource
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -18,9 +19,13 @@ import numpy as np
 from progress import network_disabled, write_sha256sums
 from roman_catalog_photometry import (assemble, calibrate, error_scale, relative, star_magnitude,
                                       verified_exposures)
+from roman_lmc_variability_ranking import inject
 
 RULES = Path('configs/few_visit_v1.json')
 MAX_VETO_ROUNDS = 3
+PLANT_ROUNDS = 6
+PLANTED_SHARE = .03           # few enough that planted stars do not set the chance level themselves
+PLANT_SIZES = (0, 1, 2, 4, 8, 100)   # rms, percent
 COLUMNS = ('name', 'ra_deg', 'dec_deg', 'magnitude', 'epochs', 'exposures', 'change_percent', 'p', 'q', 'check_p',
            'worst_leave_one_out_p', 'grade')
 
@@ -50,8 +55,8 @@ def epoch_statistic(change, weight, labels, filters, prior):
     the expected noise. A star that changes a lot therefore looks ordinary once its
     exposures are shuffled, and does not raise the chance level for its neighbours. The
     ratio becomes a normal score by Paulson's cube root, so that sources with different
-    numbers of epochs share one scale. The
-    intrinsic value is the scatter left after the noise is subtracted.
+    numbers of epochs share one scale. The intrinsic value is the scatter left after the
+    noise is subtracted.
     """
     epochs = np.arange(labels.max()+1)
     member = (labels[:, None] == epochs).astype(float)
@@ -205,6 +210,42 @@ def expected_false(null, mag, rules, trials=20):
     return float(np.mean(counts))
 
 
+def plant(series, rows, rng, times=None):
+    """Multiply made-up variations into both brightness columns. Returns their rms in percent by row."""
+    hours = 24*(series.time-series.time[0]) if times is None else times
+    sizes = {}
+    for i in rows:
+        signal, _shape, _size = inject(hours, rng)
+        series.flux[i] *= 1+signal
+        series.check[i] *= 1+signal
+        sizes[int(i)] = 100*float(np.std(signal))
+    return sizes
+
+
+def recovered_by_size(tries):
+    """Share of planted signals that passed every cut, from (rms percent, found) pairs."""
+    out = []
+    for low, high in zip(PLANT_SIZES, PLANT_SIZES[1:]):
+        hits = [found for size, found in tries if low <= size < high]
+        out.append(dict(rms_percent=f'{low}-{high}' if high < 100 else f'above {low}', planted=len(hits),
+                        recovered=int(sum(hits)), share=round(sum(hits)/len(hits), 3) if hits else None))
+    return out
+
+
+def sensitivity(series, result, rules, rng, rounds=PLANT_ROUNDS):
+    """What the same search finds when a few sources are made variable. Runs after the blind search and cannot change it."""
+    taken = {row['row'] for row in result['candidates']}
+    free = np.array([i for i in result['rows'] if i not in taken])
+    tries = []
+    for _ in range(rounds):
+        copy = replace(series, flux=series.flux.copy(), check=series.check.copy())
+        sizes = plant(copy, rng.choice(free, max(1, int(PLANTED_SHARE*len(free))), replace=False), rng)
+        again = search(copy, rules, rng)
+        found = {row['row'] for row in again['candidates'] if row['passed']}
+        tries += [(size, i in found) for i, size in sizes.items()]
+    return recovered_by_size(tries)
+
+
 def receipt(result, datasets, exposures, batch, image, rules_path=RULES):
     """The record required by docs/protocols/few_visit_schema.json. F3 and F4 need pixels and later data."""
     passed = [row for row in result['candidates'] if row['passed']]
@@ -249,7 +290,9 @@ def main():
     print(f'{len(exposures)} exposures, {len(series.ra)} sources, {time.time()-started:.0f} s', flush=True)
     series, calibration = calibrate(series, rules, rng)
     result = search(series, rules, rng)
-    record = receipt(result, datasets, exposures, batch, os.environ['IMAGE'])
+    used = [name for name, good in zip(series.names, series.good.any(0), strict=True) if good]
+    record = receipt(result, datasets, used, batch, os.environ['IMAGE'])
+    planted = sensitivity(series, result, rules, rng) if result['state'] == 'OK' else None
     (out/'few_visit_receipt.json').write_text(json.dumps(record, indent=1, allow_nan=False)+'\n')
     write_table(out/'candidates.csv', result['candidates'], (*COLUMNS[:-1], 'passed'))
     chosen = [row['row'] for row in result['candidates']]
@@ -257,12 +300,12 @@ def main():
                         name=np.array([row['name'] for row in result['candidates']]), flux=series.flux[chosen],
                         error=series.error[chosen], check=series.check[chosen], good=series.good[chosen])
     summary = dict(
-        batch=batch, status='EXPLORATORY', datasets=[row['name'] for row in datasets], exposures=len(exposures),
+        batch=batch, status='EXPLORATORY', datasets=[row['name'] for row in datasets], exposures=len(exposures), exposures_used=len(used),
         sources_matched=len(series.ra), trials=result['trials'], calibration=calibration, rejected=series.rejected,
         noise_scale=result.get('noise_scale'), vetoed_exposures=result['vetoed'],
         held_out_share_below_5_percent=result.get('held_out_share_below_5_percent'),
         significant=len(result['candidates']), passed=len(record['candidates']),
-        expected_false_candidates=result.get('shuffled_expected'), stages=record['stages'],
+        expected_false_candidates=result.get('shuffled_expected'), planted_signals=planted, stages=record['stages'],
         wall_seconds=round(time.time()-started, 1),
         peak_rss_mib=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024, 1))
     (out/'summary.json').write_text(json.dumps(summary, indent=1, allow_nan=False)+'\n')

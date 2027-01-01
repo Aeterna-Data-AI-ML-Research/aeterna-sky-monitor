@@ -74,6 +74,22 @@ If the launcher says the ledger is missing, run a discovery/screening pass first
 
 Full flags, mounts, and a manual `docker run` are in [web/discovery-browser/README.md](web/discovery-browser/README.md). To preview the static published site instead, see [docs/DASHBOARD.md](docs/DASHBOARD.md#serve-with-docker) (`http://127.0.0.1:8000/site/`).
 
+## Search any public Roman field
+
+The project is not tied to the Large Magellanic Cloud. These tools work on every public program at MAST:
+
+| Step | Command |
+| --- | --- |
+| See what is new and which sky was photographed repeatedly | `bash scripts/watch_mast_archive.sh` ([guide](docs/ARCHIVE_WATCH.md)) |
+| Freeze a list of exposures | `python3 scripts/watch_mast_archive.py freeze NAME ...` |
+| Download the official source catalogs of that list | `python3 scripts/fetch_roman_products.py configs/datasets/NAME.json` |
+| Rank stars in a long series | `bash scripts/run_roman_catalog_search.sh rank NAME` |
+| Search a field seen in a few visits | `bash scripts/run_roman_catalog_search.sh few-visit NAME ...` ([rules](docs/protocols/FEW_VISIT_TRACK.md)) |
+| Search for moving objects | `bash scripts/run_roman_catalog_search.sh movers NAME` ([rules](docs/protocols/MOVING_OBJECT_TRACK.md)) |
+| Check chosen stars in the images | `bash scripts/run_roman_stamp_checks.sh RUN MAX_MB STAR ...` |
+
+Read the [first results](docs/research/ROMAN_CATALOG_SEARCHES_2027_01.md). They are exploratory.
+
 ## Check MAST for new LMC listings
 
 Catalog-only. Does not download ASDF science pixels.

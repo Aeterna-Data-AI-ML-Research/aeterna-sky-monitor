@@ -20,7 +20,7 @@ import roman_lmc_variability_ranking as engine
 from progress import network_disabled, write_sha256sums
 from roman_catalog_photometry import (DETECTOR_HALF, GAIN, assemble, calibrate, project, relative, scatter, star_magnitude,
                                       verified_exposures)
-from roman_few_visit import load_rules, search, write_table
+from roman_few_visit import PLANTED_SHARE, load_rules, plant, recovered_by_size, search, write_table
 from scipy.spatial import cKDTree
 
 LONGEST_PERIOD_H = 24.
@@ -29,12 +29,10 @@ BLOCK_H = .5
 DRAWS = 12
 PATTERN = (('A', (.00, .18)), ('B', (.22, .40)), ('C', (.44, .62)), ('D', (.66, .75, .84)), ('E', (.00, .50, 1.)))
 PER_EPOCH = (2, 3)            # exposures in each epoch, about ten minutes apart
-PLANTED_SHARE = .03          # few enough that planted stars do not set the chance level themselves
 FALSE_ALLOWED = 2             # per draw, when comparing statistics at equal false alarms
 EDGE_PX = 30.
 BLEND_RISK_ARCSEC = .5
 APERTURE_SHARE = .5           # the aperture score must reach this share of the PSF score
-SIZES = (0, 1, 2, 4, 8, 100)  # percent
 COLUMNS = ('rank', 'name', 'ra_deg', 'dec_deg', 'magnitude', 'extended', 'points', 'score', 'first_half_score',
            'second_half_score', 'aperture_score', 'notes', 'shuffle_p', 'search_peak_h', 'cycles_covered', 'scatter_percent', 'shared_trend',
            'follows', 'nearest_arcsec', 'x', 'y')
@@ -198,8 +196,7 @@ def few_visit_test(series, truth, blocks, rules, rng):
     """Run the frozen few-visit search on small draws and compare it with what is known from the rest."""
     hours = 24*(series.time-series.time[0])
     pool = blocks % 2 == 1
-    planted = {k: [0, 0] for k in range(len(SIZES)-1)}
-    draws = []
+    draws, tries = [], []
     for _ in range(DRAWS):
         chosen, names = draw_exposures(hours, blocks, pool, rng)
         small = series.take(exposures=chosen)
@@ -208,22 +205,13 @@ def few_visit_test(series, truth, blocks, rules, rng):
         eligible = np.flatnonzero((mag >= rules['magnitude_range'][0]) & (mag < rules['magnitude_range'][1])
                                   & (small.good.sum(1) >= 2*rules['min_epochs']) & ~np.isin(np.arange(len(mag)), truth))
         marked = rng.choice(eligible, int(PLANTED_SHARE*len(eligible)), replace=False)
-        sizes = {}
-        for i in marked:
-            signal, _shape, _size = engine.inject(hours[chosen], rng)
-            small.flux[i] *= 1+signal
-            small.check[i] *= 1+signal
-            sizes[i] = 100*float(np.std(signal))
+        sizes = plant(small, marked, rng, hours[chosen])
         result = search(small, rules, rng)
         if result['state'] != 'OK':
             raise ValueError('The few-visit draw was underpowered')
         found = {row['row'] for row in result['candidates'] if row['passed']}
-        for i, size in sizes.items():
-            if i in result['rows']:
-                k = int(np.searchsorted(SIZES, size, side='right'))-1
-                planted[k][0] += i in found
-                planted[k][1] += 1
         rows = result['rows']
+        tries += [(size, i in found) for i, size in sizes.items() if i in rows]
         change, noise, usable = relative(small.flux, small.error, small.good, small.filters)
         plain = (np.where(usable, (change/noise)**2, 0).sum(1)/np.maximum(usable.sum(1), 1))[rows]
         positive = np.isin(rows, [i for i, size in sizes.items() if size >= 2])
@@ -240,13 +228,10 @@ def few_visit_test(series, truth, blocks, rules, rng):
             caught_at_equal_false_alarms=dict(
                 few_visit=caught(result['score'], positive, negative), quoted_errors=caught(plain, positive, negative),
                 brightness_crowding_position=caught(nuisance, positive, negative))))
-    recovered = [dict(rms_percent=f'{SIZES[k]}-{SIZES[k+1]}' if SIZES[k+1] < 100 else f'above {SIZES[k]}',
-                      planted=n, recovered=hit, share=round(hit/n, 3) if n else None)
-                 for k, (hit, n) in planted.items()]
     def mean(name):
         return round(float(np.mean([row[name] for row in draws])), 3)
     return dict(
-        draws=draws, planted_signals=recovered, mean_unexplained=mean('unexplained'), mean_expected_false=mean('expected_false'),
+        draws=draws, planted_signals=recovered_by_size(tries), mean_unexplained=mean('unexplained'), mean_expected_false=mean('expected_false'),
         truth=dict(found=sum(row['truth_found'] for row in draws), scored=sum(row['truth_scored'] for row in draws)),
         false_alarms_allowed=FALSE_ALLOWED,
         caught_at_equal_false_alarms={

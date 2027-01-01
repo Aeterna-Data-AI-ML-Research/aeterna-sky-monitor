@@ -286,6 +286,11 @@ class LongSeries(unittest.TestCase):
             self.assertEqual(len(np.unique(labels)), 12)
             self.assertTrue(24 <= len(chosen) <= 36)
 
+    def test_planted_signals_are_grouped_by_size(self):
+        rows = few.recovered_by_size([(.5, False), (1, True), (1.9, False), (30, True)])
+        self.assertEqual([(r['rms_percent'], r['planted'], r['recovered'], r['share']) for r in rows],
+                         [('0-1', 1, 0, 0), ('1-2', 2, 1, .5), ('2-4', 0, 0, None), ('4-8', 0, 0, None), ('above 8', 1, 1, 1)])
+
     def test_methods_are_compared_at_equal_false_alarms(self):
         score = np.array([9., 8, 7, 6, 5, 4, 3])
         ordinary = np.array([True, False, True, False, True, False, True])
