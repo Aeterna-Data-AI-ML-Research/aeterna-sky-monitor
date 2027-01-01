@@ -1,0 +1,93 @@
+"""Linking moving objects on a made-up fixed field: real movers are found, stars and noise are not."""
+import json
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+
+import roman_movers as movers  # noqa: E402
+
+RULES = json.loads((ROOT / 'configs/moving_object_v1.json').read_text())
+HALF = 200.
+
+
+def everywhere(place):
+    return np.abs(place).max(1) < HALF
+
+
+class Movers(unittest.TestCase):
+    def setUp(self):
+        self.rng = np.random.default_rng(4)
+        self.hours = np.arange(48)*.086
+        self.stars = self.rng.uniform(-HALF, HALF, (600, 2))
+
+    def field(self, objects=(), noise=40):
+        out = []
+        for hour in self.hours:
+            rows = [self.stars+self.rng.normal(0, .02, self.stars.shape), self.rng.uniform(-HALF, HALF, (noise, 2))]
+            rows += [(np.array(place)+np.array(speed)*hour+self.rng.normal(0, .03, 2))[None] for place, speed in objects]
+            out.append(np.concatenate(rows))
+        return out
+
+    def search(self, plane, hours=None):
+        keep = movers.leftovers(plane, RULES)
+        points = [p[k] for p, k in zip(plane, keep, strict=True)]
+        return points, movers.link(points, self.hours if hours is None else hours, RULES, everywhere)
+
+    def test_movers_are_found_with_the_right_speed(self):
+        objects = [((-50, 20), (25, 8)), ((60, -80), (-4, 3)), ((0, 100), (0, -45))]
+        _points, tracks = self.search(self.field(objects))
+        self.assertEqual(len(tracks), 3)
+        found = sorted(row['rate'] for row in tracks)
+        np.testing.assert_allclose(found, sorted(np.hypot(*speed) for _place, speed in objects), rtol=.01)
+        self.assertTrue(all(row['detections'] >= 40 and row['rms'] < .08 for row in tracks))
+
+    def test_stars_and_noise_give_no_track(self):
+        points, tracks = self.search(self.field(noise=150))
+        self.assertEqual(tracks, [])
+        self.assertLess(max(map(len, points)), 160)
+
+    def test_shuffled_times_destroy_a_real_track(self):
+        points, tracks = self.search(self.field([((-50, 20), (25, 8))]))
+        self.assertEqual(len(tracks), 1)
+        self.assertEqual(movers.link(points, self.rng.permutation(self.hours), RULES, everywhere), [])
+
+    def test_slow_objects_are_outside_the_search(self):
+        _points, tracks = self.search(self.field([((-50, 20), (.5, .5))]))
+        self.assertEqual(tracks, [])
+
+    def test_planted_objects_are_recovered(self):
+        points, _tracks = self.search(self.field())
+        rows = movers.linking_test(points, self.hours, dict(RULES, planted_rounds=1), self.rng, everywhere, HALF)
+        self.assertGreater(sum(r['recovered'] for r in rows)/sum(r['planted'] for r in rows), .9)
+
+    def test_trail_follows_speed_and_direction(self):
+        track = np.zeros(10, int)
+        row = dict(track=track, rate=36., speed=np.array([36., 0.]))
+        length = 36*294/3600
+        shape = dict(semimajor=np.array([np.sqrt(.06**2+length**2/12)]), orientation_sky=np.array([88.]))
+        out = movers.trail(row, [shape]*10, [np.array([0])]*10, 294/3600, RULES)
+        self.assertEqual(out['trail_check'], 'agrees')
+        shape['orientation_sky'] = np.array([10.])
+        self.assertEqual(movers.trail(row, [shape]*10, [np.array([0])]*10, 294/3600, RULES)['trail_check'], 'disagrees')
+        self.assertEqual(movers.trail(dict(row, rate=3.), [shape]*10, [np.array([0])]*10, 294/3600, RULES)['trail_check'], 'too slow')
+
+    def test_positions_survive_the_round_trip(self):
+        centre = (359.95, -69.8)
+        for ra, dec in ((.05, -69.75), (359.8, -69.9)):
+            back = movers.deproject(movers.project([ra], [dec], centre)[0], centre)
+            np.testing.assert_allclose(back, (ra, dec), atol=1e-9)
+
+    def test_a_shifted_series_is_refused(self):
+        sky = self.rng.uniform(0, .1, (300, 2))
+        catalogs = [dict(ra_centroid=10+sky[:, 0]+shift, dec_centroid=sky[:, 1]) for shift in (0, .05)]
+        with self.assertRaisesRegex(ValueError, 'telescope moved'):
+            movers.align(catalogs)
+
+
+if __name__ == '__main__':
+    unittest.main()
