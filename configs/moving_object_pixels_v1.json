@@ -1,0 +1,22 @@
+{
+ "schema": "moving-object-pixels-1",
+ "version": "1.0",
+ "frozen_at": "2027-01-01",
+ "note": "Stage M3 of docs/protocols/MOVING_OBJECT_TRACK.md. Written before any image of a tracked object was opened. The length and angle limits are those of moving_object_v1.json.",
+ "listed_exposures": 10,
+ "unlisted_exposures": 12,
+ "min_unlisted_exposures": 5,
+ "min_hours_to_empty_image": 1.0,
+ "fit_radius_px": 14,
+ "image_width_px": 0.6,
+ "max_masked_share": 0.3,
+ "min_signal_to_noise": 5,
+ "min_signal_to_noise_unlisted": 3,
+ "max_offset_px": 1.5,
+ "trail_length_ratio": [0.5, 2.0],
+ "trail_angle_deg": 30,
+ "sky_shifts_px": [-120, -70, 70, 120],
+ "max_sky_signal_to_noise": 4,
+ "bootstrap": 60,
+ "seed": 20270101
+}

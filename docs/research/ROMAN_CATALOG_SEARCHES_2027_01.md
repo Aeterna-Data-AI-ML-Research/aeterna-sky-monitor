@@ -12,7 +12,7 @@ The numbers below come from repeated runs. An independent code review, and a clo
 | --- | --- | ---: | ---: | ---: | --- |
 | Long series, program 1098 | 254 catalogs, 48 h, F129 | 3,707 sources | 12 on the review list | 0.64 | After the pixel check, 4 changes sit on their star, 1 is too weak to place, 6 are rejected and 1 could not be checked |
 | Few visits, program 1400 deep field | 47 catalogs, 5 filters, 5 days | 2,472 sources | 0 | 0.05 | Says little: the search recovers only 1 in 44 large planted changes here |
-| Moving objects, program 1083 | 48 catalogs, 4 h, F106 | 1 field | 6 tracks | 0.0 | 5 were seen again in data the search had not read, and 1 failed that test. 2 of the 5 are known asteroids, found without being told. 3 match no known object. |
+| Moving objects, program 1083 | 48 catalogs, 4 h, F106 | 1 field | 6 tracks | 0.0 | 5 were seen again in data the search had not read, and 1 failed that test. 2 of the 5 are known asteroids, found without being told. 3 match no known object, and all 3 pass the image check. |
 
 ## 1. Are the official catalogs good enough?
 
@@ -95,7 +95,25 @@ The field lies on the plane of the Solar System. The [moving-object rules](../pr
 
 Speeds agreed within 3.2%. The same speeds placed at 200 random positions each never matched. Five objects were therefore seen in two separate series. **The sixth failed the frozen test.** It had been followed for one hour, which makes its prediction less certain, but by only about 0.3–0.4″ against a limit of 2″. It is not counted as an object here.
 
-**Evidence against two of the unmatched objects.** In the catalogs, M303.56687 and M303.51418 look only 0.48 and 0.40 times as long as the trail their speed predicts. The rules ask for this to be noted as a disagreement. M303.51418 also passes two cuts at their limit: 24 detections in 48 exposures, and a scatter of 0.149″ against 0.15″. Both were seen again in F146, and M303.51418 in F158 as well, so chance is an unlikely explanation. The image check (stage M3) should come before any report.
+**A doubt about two of the unmatched objects, now settled.** In the catalogs, M303.56687 and M303.51418 look only 0.48 and 0.40 times as long as the trail their speed predicts. The rules ask for this to be noted as a disagreement. M303.51418 also passes two cuts at their limit: 24 detections in 48 exposures, and a scatter of 0.149″ against 0.15″. The image check below measured both trails at their full length, so the short catalog sizes come from the catalog.
+
+**Image check (stage M3).** The limits were [written down](../../configs/moving_object_pixels_v1.json) before any image of an object was opened. Each predicted place was read with the object there, and again at least an hour earlier or later. The difference removes everything that stays in place.
+
+| Object | Exposures used | Signal, all | Signal, only exposures the catalog missed | Trail length, measured / expected | Angle off | Result |
+| --- | ---: | ---: | ---: | --- | ---: | --- |
+| M303.51828−19.89178 | 21 | 28.8 sigma | 21.3 sigma (11 exposures) | 9.8 ± 0.6 / 8.7 px | 0° ± 2° | **Pass** |
+| M303.56687−19.81465 | 18 | 21.8 sigma | 12.6 sigma (8) | 9.8 ± 0.7 / 10.0 px | 3° ± 4° | **Pass** |
+| M303.51418−19.86254 | 22 | 27.8 sigma | 18.9 sigma (12) | 9.2 ± 0.4 / 10.2 px | 1° ± 1° | **Pass** |
+| 2004 DN69 (control) | 13 | 49.8 sigma | 28.1 sigma (4) | 3.9 ± 0.4 / 4.8 px | 25° ± 10° | Unclear: the rule asks for 5 missed exposures, and only 4 were usable |
+
+![Trails of the three unmatched objects and the control asteroid](figures/roman_movers_1083_trails.png)
+
+- The fourth column matters most. Those exposures played no part in finding the objects.
+- Sixteen places of empty sky, tested in the same way, gave between −1.0 and 1.9 sigma.
+- The control asteroid is clearly there and meets every limit that could be measured. The catalog listed it in nearly every exposure, which left too few for the independent part.
+- M303.51418 lies 1.0 pixel from its predicted place. That is inside the limit of 1.5, but more than its error of 0.2.
+
+The three objects reach the grade `MOVING_VETTED`.
 
 **Known objects, and a control.** JPL's service was asked what stood in the field as seen from Roman's own position. It lists 18 known asteroids in and around the field. Two of them crossed this detector, 2005 QA180 and 2004 DN69. The search had found both, with speeds within 0.1% of JPL's. It missed no known asteroid that JPL places on the detector. The other four tracks are more than 100″ from any known object.
 
@@ -106,8 +124,9 @@ Speeds agreed within 3.2%. The same speeds placed at 200 random positions each n
 - Asteroids this faint are mostly uncatalogued, so new ones are expected.
 - An asteroid with a poorly known orbit can be far from its listed place, so one of the three may be a lost known object.
 - A designation needs positions from other nights and is given only by the Minor Planet Center. The observing team may have reported them already.
+- **Roman has no second night.** On 1 January 2027, every public Roman image within 3° of the objects came from the same 14 hours, 30 September to 1 October 2026.
 
-**Their brightness is uncertain.** JPL predicts visual magnitude 20.9 for 2005 QA180 and 24.0 for 2004 DN69. The catalog gives 22.7 and 24.5 in F106. The likely reason is that a moving object crosses each pixel in a fraction of the exposure, and the standard processing treats that as a cosmic-ray hit and removes part of its light. This was not tested. Treat the magnitudes in the table as faint limits.
+**Their brightness is uncertain.** JPL predicts visual magnitude 20.9 for 2005 QA180 and 24.0 for 2004 DN69. The catalog gives 22.7 and 24.5 in F106. The likely reason is that a moving object crosses each pixel in a fraction of the exposure, and the standard processing treats that as a cosmic-ray hit and removes part of its light. The images support the first half of this: 10–79% of the pixels on the trails are flagged as cosmic-ray hits, against at most 1.5% of the same pixels without the object. How much light is lost was not measured. Treat the magnitudes in the table as faint limits.
 
 ## 5. What the review corrected
 
@@ -131,7 +150,7 @@ The moving-object search and its prediction test gave identical results when rep
 - A flickering pixel underneath a real star would still pass the pixel check unless the image flags it.
 - Planted signals were added to catalogs, not to images. They test the search, not the catalog, so real sensitivity is lower.
 - The review list was ranked before the pixel check, and the pixel check used the same exposures. It rules out artefacts and does not confirm variability independently.
-- The image check for the moving objects (stage M3) has not been run.
+- The image check of the moving objects used the F106 exposures only. 2005 QA180 and the failed sixth track were not checked.
 
 ## 7. Reproduce
 
@@ -142,6 +161,7 @@ bash scripts/run_roman_catalog_search.sh few-visit 1400-f087-deep-a 1400-f106-de
 bash scripts/run_roman_catalog_search.sh movers 1083-f106-wfi09-a
 TRACKS=configs/tracks-1083-f106-wfi09-a.json bash scripts/run_roman_catalog_search.sh movers-again 1083-f158-wfi09-a 1083-f146-wfi09-a
 python3 scripts/match_known_asteroids.py configs/tracks-1083-f106-wfi09-a.json
+bash scripts/run_roman_stamp_checks.sh 20270101T100222Z 550 M303.51828-19.89178 M303.56687-19.81465 M303.51418-19.86254 M303.54386-19.87469
 ```
 
 Each run writes a folder with checksums under `outputs/`, which stays out of Git.
@@ -153,4 +173,5 @@ Each run writes a folder with checksums under `outputs/`, which stays out of Git
 | Deep field, 1400 | `outputs/roman-catalog-search/20270101T102451Z` (first runs: `20270101T095630Z` blind, `20270101T095752Z` with planted signals) |
 | Moving objects, 1083 | `outputs/roman-catalog-search/20270101T100222Z` (repeated: `20270101T102913Z`) |
 | Prediction test, 1083 | `outputs/roman-catalog-search/20270101T100804Z` (repeated: `20270101T103050Z`) |
+| Image check, 1083 | `outputs/roman-stamp-checks/20270101T110306Z` |
 | Known asteroids, 1083 | `outputs/roman-known-asteroids/tracks-1083-f106-wfi09-a-20270101T101439Z.json` |

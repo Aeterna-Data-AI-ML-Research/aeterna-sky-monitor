@@ -88,4 +88,4 @@ jobs:
       - name: Run the injection, search and clock tests
         env:
           PYTHONPATH: src
-        run: python -m unittest tests.test_science_gates tests.test_roman_bjd_tdb tests.test_variability_ranking tests.test_star_checks tests.test_catalog_search tests.test_roman_movers tests.test_roman_stamps -v
+        run: python -m unittest tests.test_science_gates tests.test_roman_bjd_tdb tests.test_variability_ranking tests.test_star_checks tests.test_catalog_search tests.test_roman_movers tests.test_roman_stamps tests.test_roman_mover_stamps -v

@@ -68,8 +68,8 @@ def plan(series, ranking, names, controls=3, each=EACH):
 
 
 def bounds(target):
-    x, y = round(target['x']), round(target['y'])
-    return x-HALF, y-HALF, x+HALF+1, y+HALF+1
+    x, y, half = round(target['x']), round(target['y']), target.get('half', HALF)
+    return x-half, y-half, x+half+1, y+half+1
 
 
 def read_job(job, folder, budget):
