@@ -67,7 +67,7 @@ jobs:
       - name: Run verification and integrity unit tests
         env:
           PYTHONPATH: src:web/discovery-browser
-        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_roman_bjd_tdb tests.test_integrity tests.test_discovery_browser tests.test_check_mast_lmc_releases -v
+        run: python -m unittest tests.test_open_leads_screen tests.test_roman_verification tests.test_roman_bjd_tdb tests.test_integrity tests.test_discovery_browser tests.test_check_mast_lmc_releases tests.test_watch_mast_archive tests.test_fetch_roman_products tests.test_match_known_asteroids -v
       - name: Run the calibration tests that need no local archives
         run: |
           python -m pip install --no-cache-dir pytest==9.2.0
@@ -84,8 +84,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the pinned science dependencies
-        run: python -m pip install --no-cache-dir -r requirements.txt
+        run: python -m pip install --no-cache-dir -r requirements.txt jsonschema==4.25.1
       - name: Run the injection, search and clock tests
         env:
           PYTHONPATH: src
-        run: python -m unittest tests.test_science_gates tests.test_roman_bjd_tdb -v
+        run: python -m unittest tests.test_science_gates tests.test_roman_bjd_tdb tests.test_variability_ranking tests.test_star_checks tests.test_catalog_search tests.test_roman_movers tests.test_roman_stamps -v

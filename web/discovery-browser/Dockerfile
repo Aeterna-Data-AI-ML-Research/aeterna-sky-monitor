@@ -5,12 +5,13 @@ FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY browser.py app.py jobs.py sources.py ./
+COPY browser.py app.py jobs.py results.py sources.py ./
 COPY static ./static
 ENV ROMAN_DISCOVERY_ROOT=/data/discovery \
     ROMAN_VERIFICATION_ROOT=/data/verification \
     ROMAN_DISCOVERIES_ROOT=/data/discoveries \
     ROMAN_SITE_ROOT=/data/site \
+    ROMAN_OUTPUTS_ROOT=/data/outputs \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 EXPOSE 8080

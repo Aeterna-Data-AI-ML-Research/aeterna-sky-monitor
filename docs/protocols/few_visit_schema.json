@@ -1,0 +1,55 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Few-visit receipt",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "rules_version", "rules_sha256", "batch", "image", "dataset", "exposures_sha256", "exposures", "trials", "false_discovery_rate", "expected_false_candidates", "stages", "candidates"],
+ "properties": {
+  "schema": {"const": "few-visit-receipt-1"},
+  "rules_version": {"const": "1.0"},
+  "rules_sha256": {"$ref": "#/$defs/sha256"},
+  "batch": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
+  "image": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+  "dataset": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+  "exposures_sha256": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sha256"}},
+  "exposures": {"type": "integer", "minimum": 1},
+  "trials": {"type": "integer", "minimum": 0},
+  "false_discovery_rate": {"const": 0.05},
+  "expected_false_candidates": {"type": "number", "minimum": 0},
+  "stages": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["F0", "F1", "F2", "F3", "F4"],
+   "properties": {
+    "F0": {"enum": ["PASS", "FAIL"]},
+    "F1": {"enum": ["PASS", "FAIL"]},
+    "F2": {"enum": ["PASS", "UNDERPOWERED", "NO_CANDIDATES"]},
+    "F3": {"enum": ["NOT_RUN", "PASS", "FAIL"]},
+    "F4": {"enum": ["NOT_RUN", "PASS", "FAIL"]}
+   }
+  },
+  "candidates": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "ra_deg", "dec_deg", "magnitude", "epochs", "exposures", "change_percent", "p", "q", "check_p", "worst_leave_one_out_p", "grade"],
+    "properties": {
+     "name": {"type": "string", "minLength": 1},
+     "ra_deg": {"type": "number", "minimum": 0, "exclusiveMaximum": 360},
+     "dec_deg": {"type": "number", "minimum": -90, "maximum": 90},
+     "magnitude": {"type": "number"},
+     "epochs": {"type": "integer", "minimum": 5},
+     "exposures": {"type": "integer", "minimum": 5},
+     "change_percent": {"type": "number", "minimum": 0},
+     "p": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+     "q": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.05},
+     "check_p": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.01},
+     "worst_leave_one_out_p": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.01},
+     "grade": {"enum": ["FEW_VISIT_CANDIDATE", "FEW_VISIT_VETTED", "FEW_VISIT_CONFIRMED", "REJECTED"]}
+    }
+   }
+  }
+ },
+ "$defs": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+}

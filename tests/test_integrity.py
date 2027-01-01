@@ -142,7 +142,9 @@ class DockerContract(unittest.TestCase):
 
     def test_discovery_browser_binds_localhost_and_requires_ledger(self):
         text = self.read('run_discovery_browser.sh')
-        self.assertIn('127.0.0.1:8080:8080', text)
+        self.assertIn('-p "127.0.0.1:$port:8080"', text)
+        self.assertIn('--host 127.0.0.1 --port "$port"', text)
+        self.assertNotIn('0.0.0.0', text)
         self.assertIn('--read-only', text)
         self.assertIn('progress.sqlite3', text)
         self.assertIn('COPYFILE_DISABLE', text)

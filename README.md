@@ -62,9 +62,9 @@ bash scripts/run_discovery_browser.sh
 
 Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. Stop with Ctrl-C.
 
-You should see the observatory layout: scored-star totals, a discovery-field map, a selected candidate, and **Start new scan**. That button starts a search of photos already on this computer. While the job runs it switches to **Pause scan** and **Resume scan**. **Stop** ends the job.
+You should see the observatory layout: scored-star totals, a discovery-field map, a selected candidate, and **Start new scan**. That button opens the **New scan** tab, where you can search the photos on this computer, rank stars by variability, check chosen stars in the pixels, or ask MAST about new releases. Each scan has its own settings and saved results. While a scan runs the button switches to **Pause scan** and **Resume scan**. **Stop** ends the job.
 
-While a scan is running, paused, or failed, the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) is a button. Click it to open the live progress modal: this run’s pipeline steps, elapsed time, ETA, stars scored, alerts, a small sky of alerts, and the event feed. The modal keeps moving while the job runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls.
+While a scan is running, paused, or failed, the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) is a button. Click it to open the live progress modal. For the photo search it shows this run’s pipeline steps, elapsed time, ETA, stars scored, alerts, a small sky of alerts, and the event feed. The modal keeps moving while the job runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls.
 
 Published articles are under Observations. Search a star id in the header. Filters set the pipeline window to 24 hours, 7 days, 30 days, or all time.
 
@@ -74,6 +74,22 @@ If the launcher says the ledger is missing, run a discovery/screening pass first
 
 Full flags, mounts, and a manual `docker run` are in [web/discovery-browser/README.md](web/discovery-browser/README.md). To preview the static published site instead, see [docs/DASHBOARD.md](docs/DASHBOARD.md#serve-with-docker) (`http://127.0.0.1:8000/site/`).
 
+## Search any public Roman field
+
+The project is not tied to the Large Magellanic Cloud. These tools work on every public program at MAST:
+
+| Step | Command |
+| --- | --- |
+| See what is new and which sky was photographed repeatedly | `bash scripts/watch_mast_archive.sh` ([guide](docs/ARCHIVE_WATCH.md)) |
+| Freeze a list of exposures | `python3 scripts/watch_mast_archive.py freeze NAME ...` |
+| Download the official source catalogs of that list | `python3 scripts/fetch_roman_products.py configs/datasets/NAME.json` |
+| Rank stars in a long series | `bash scripts/run_roman_catalog_search.sh rank NAME` |
+| Search a field seen in a few visits | `bash scripts/run_roman_catalog_search.sh few-visit NAME ...` ([rules](docs/protocols/FEW_VISIT_TRACK.md)) |
+| Search for moving objects | `bash scripts/run_roman_catalog_search.sh movers NAME` ([rules](docs/protocols/MOVING_OBJECT_TRACK.md)) |
+| Check chosen stars in the images | `bash scripts/run_roman_stamp_checks.sh RUN MAX_MB STAR ...` |
+
+Read the [first results](docs/research/ROMAN_CATALOG_SEARCHES_2027_01.md). They are exploratory.
+
 ## Check MAST for new LMC listings
 
 Catalog-only. Does not download ASDF science pixels.
@@ -82,9 +98,17 @@ Catalog-only. Does not download ASDF science pixels.
 bash scripts/check_mast_lmc_releases.sh
 ```
 
-The checker uses the same Roman search API and CAOM TAP queries as the dashboard and `scripts/known_objects_phase_a.py`. It compares those catalogs with the official visit CSVs, local manifests, and the last-known visit counts. Exit 2 means new catalog listings; exit 1 means the query was incomplete. It never writes under `outputs/roman-verification/`.
+The checker uses the same Roman search API and CAOM TAP queries as the dashboard and `scripts/known_objects_phase_a.py`. It compares those catalogs with the official visit CSVs, local manifests, and the last-known visit counts. Exit 2 means new catalog listings; exit 1 means the query was incomplete. Only sky images count as new, so darks, grism and prism frames are listed but never raise exit 2. Listings stay new until you record them in `configs/mast_lmc_inventory.json`:
+
+```sh
+bash scripts/check_mast_lmc_releases.sh --accept
+```
+
+The checker never writes under `outputs/roman-verification/`.
 
 - [Review the blind search and injection-recovery benchmarks](docs/research/roman-lmc-classes/SPRINT_B.md)
+- [Rank every measured star by how strongly it varies](docs/research/roman-lmc-classes/VARIABILITY_RANKING.md) (exploratory)
+- [Pixel and catalog checks of four ranked stars](docs/research/roman-lmc-classes/STAR_CHECKS.md) (exploratory)
 - [Compare the finder with known variables and quiet controls](docs/research/roman-lmc-classes/KNOWN_OBJECTS_PHASE_B.md)
 - [Explore the separate Roman transit-recovery experiments](docs/ROMAN_REPEATED_TRANSIT_SEARCH.md)
 

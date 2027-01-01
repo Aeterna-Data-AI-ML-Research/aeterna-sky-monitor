@@ -1,0 +1,89 @@
+{
+ "schema": "frozen-tracks-1",
+ "frozen_at": "2027-01-01",
+ "batch": "20270101T100222Z",
+ "dataset": "1083-f106-wfi09-a",
+ "exposures_sha256": "7905b75b0a49511d6203144edaca1abd92866d046c8374f713b0b84c4d46f78a",
+ "tracks_csv_sha256": "e4479b119b62c4355cc3eb6e1fa08733f894f1097988433c0130c1f3e2cf3658",
+ "test": "Same field and night in F158 and F146, not read before this file was committed. An object is seen again if a new track lies within 2 arcsec of the predicted place at the middle of the new series and its speed vector agrees within 10 percent.",
+ "tracks": [
+  {
+   "name": "M303.54386-19.87469",
+   "trail_check": "agrees",
+   "ra_deg": 303.543858,
+   "dec_deg": -19.874689,
+   "time_mjd": 61313.940207,
+   "rate_arcsec_per_hour": 6.381,
+   "angle_deg": 109.17,
+   "detections": 41,
+   "span_hours": 4.04,
+   "rms_arcsec": 0.035,
+   "magnitude": 24.53
+  },
+  {
+   "name": "M303.44989-19.82058",
+   "trail_check": "agrees",
+   "ra_deg": 303.449892,
+   "dec_deg": -19.820577,
+   "time_mjd": 61313.933358,
+   "rate_arcsec_per_hour": 12.136,
+   "angle_deg": 113.93,
+   "detections": 37,
+   "span_hours": 3.87,
+   "rms_arcsec": 0.073,
+   "magnitude": 22.71
+  },
+  {
+   "name": "M303.51828-19.89178",
+   "trail_check": "agrees",
+   "ra_deg": 303.518284,
+   "dec_deg": -19.891784,
+   "time_mjd": 61313.934714,
+   "rate_arcsec_per_hour": 11.586,
+   "angle_deg": 113.29,
+   "detections": 37,
+   "span_hours": 4.04,
+   "rms_arcsec": 0.098,
+   "magnitude": 25.54
+  },
+  {
+   "name": "M303.56687-19.81465",
+   "trail_check": "disagrees",
+   "ra_deg": 303.566869,
+   "dec_deg": -19.814651,
+   "time_mjd": 61313.925897,
+   "rate_arcsec_per_hour": 12.837,
+   "angle_deg": 78.41,
+   "detections": 37,
+   "span_hours": 4.04,
+   "rms_arcsec": 0.125,
+   "magnitude": 25.75
+  },
+  {
+   "name": "M303.51418-19.86254",
+   "trail_check": "disagrees",
+   "ra_deg": 303.51418,
+   "dec_deg": -19.862542,
+   "time_mjd": 61313.922445,
+   "rate_arcsec_per_hour": 13.32,
+   "angle_deg": 85.77,
+   "detections": 24,
+   "span_hours": 4.04,
+   "rms_arcsec": 0.149,
+   "magnitude": 26.06
+  },
+  {
+   "name": "M303.44003-19.84750",
+   "trail_check": "agrees",
+   "ra_deg": 303.440029,
+   "dec_deg": -19.847502,
+   "time_mjd": 61313.985145,
+   "rate_arcsec_per_hour": 9.702,
+   "angle_deg": 114.6,
+   "detections": 11,
+   "span_hours": 1.03,
+   "rms_arcsec": 0.102,
+   "magnitude": 25.89
+  }
+ ]
+}

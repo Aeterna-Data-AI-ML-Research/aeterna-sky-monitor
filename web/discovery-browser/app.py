@@ -6,11 +6,13 @@ import sqlite3
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import browser
 import jobs
+import results
 import sources
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -168,11 +170,27 @@ def source_stop(request: Request):
     return sources.stop()
 
 
-@app.post("/api/jobs")
-def job_start(request: Request, job: str = "search"):
-    require_local(request)
+@app.get("/api/results/{kind}")
+def saved_results(kind: str, run: str = ""):
     try:
-        return jobs.start(job)
+        return results.load(kind, run)
+    except (ValueError, KeyError, OSError) as exc:
+        fail(exc)
+
+
+@app.post("/api/jobs")
+async def job_start(request: Request, job: str = "search"):
+    require_local(request)
+    given = {}
+    raw = await request.body()
+    if raw:
+        try:
+            body = json.loads(raw)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="The settings could not be read") from exc
+        given = body.get("params", {}) if isinstance(body, dict) else body
+    try:
+        return await run_in_threadpool(jobs.start, job, given)
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except (ValueError, FileNotFoundError, OSError) as exc:

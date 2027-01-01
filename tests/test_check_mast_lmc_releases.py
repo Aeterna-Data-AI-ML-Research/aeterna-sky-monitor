@@ -1,6 +1,8 @@
 """Catalog-only MAST LMC release checker. No live archive calls."""
 import io
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -81,7 +83,7 @@ class CompareInventory(unittest.TestCase):
     def test_later_lmc_program_is_new(self):
         tap_m = dict(visits=865, rows=15570, wfi09=865)
         tap_q = dict(visits=93, rows=1674, wfi09=93)
-        later = [dict(program="1028", visit="0102821030001001001")]
+        later = [dict(program="1028", visit="0102821030001001001", filter="F146")]
         new = check.compare(
             tap_m, tap_q, dict(files=15570), dict(files=1674),
             dict(visits=795, live_sha256=check.LAST_INVENTORY["visits_M_sha256"]),
@@ -101,6 +103,61 @@ class CompareInventory(unittest.TestCase):
             [],
         )
         self.assertTrue(any("search" in item.lower() for item in new))
+
+
+class LaterListings(unittest.TestCase):
+    ROWS = (
+        "obs_id,t_min,t_max,s_ra,s_dec\n"
+        "r0102821030001001001_0001_wfi09_f146,61382.81,61382.82,80.33,-69.13\n"
+        "r0103904002001003001_0001_wfi09_dark,61374.86,61374.87,80.21,-69.18\n"
+        "r0102821030001001001_0001_wfi09_grism,61382.90,61382.91,80.33,-69.13\n"
+    )
+
+    def later(self):
+        return check.tap_later_lmc(opener=lambda request, timeout=0: io.BytesIO(self.ROWS.encode()))
+
+    def report(self, last, step=None):
+        later, programs = self.later()
+        counts = dict(visits=865, rows=15570, wfi09=865, t_max_utc="2026-11-30T20:36:14Z")
+        official = dict(visits=795, live_sha256=last["visits_M_sha256"])
+        images = [item["product"] for item in later if item["filter"] == "F146"]
+        return dict(
+            new_listings=[item["product"] for item in check.unseen_images(later, last)],
+            official=dict(M=official, Q=official),
+            tap={"1018_f146": counts, "1006_f146": counts,
+                 "after_dataset_m": dict(image_products=images, programs=programs)},
+        )
+
+    def test_darks_and_spectra_are_not_new_images(self):
+        later, programs = self.later()
+        unseen = check.unseen_images(later, check.LAST_INVENTORY | {"later_products": []})
+        self.assertEqual([item["product"] for item in unseen],
+                         ["r0102821030001001001_0001_wfi09_f146_cal.asdf"])
+        self.assertEqual(programs["1039"]["filters"], {"DARK": 1})
+
+    def test_accepted_listings_are_reported_once(self):
+        with tempfile.TemporaryDirectory() as temp:
+            inventory = Path(temp) / "inventory.json"
+            inventory.write_text(json.dumps(check.LAST_INVENTORY | {"later_products": []}))
+            with patch.object(check, "run_check", side_effect=self.report), \
+                    patch.object(check, "render", return_value=""):
+                arguments = ["--inventory", str(inventory)]
+                self.assertEqual(check.main(arguments), 2)
+                self.assertEqual(check.main(arguments), 2)
+                self.assertEqual(check.main(arguments + ["--accept"]), 2)
+                self.assertEqual(check.main(arguments), 0)
+            saved = json.loads(inventory.read_text())
+            self.assertEqual(set(saved), set(check.LAST_INVENTORY))
+            self.assertEqual([path.name for path in Path(temp).iterdir()], ["inventory.json"])
+
+    def test_a_failed_query_never_changes_the_inventory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            inventory = Path(temp) / "inventory.json"
+            inventory.write_text(json.dumps(check.LAST_INVENTORY))
+            before = inventory.read_bytes()
+            with patch.object(check, "run_check", side_effect=check.QueryIncomplete("truncated")):
+                self.assertEqual(check.main(["--accept", "--inventory", str(inventory)]), 1)
+            self.assertEqual(inventory.read_bytes(), before)
 
 
 class CliGuards(unittest.TestCase):
