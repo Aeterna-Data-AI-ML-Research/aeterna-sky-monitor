@@ -9,6 +9,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
+import roman_mover_check as again  # noqa: E402
 import roman_movers as movers  # noqa: E402
 
 RULES = json.loads((ROOT / 'configs/moving_object_v1.json').read_text())
@@ -75,6 +76,18 @@ class Movers(unittest.TestCase):
         shape['orientation_sky'] = np.array([10.])
         self.assertEqual(movers.trail(row, [shape]*10, [np.array([0])]*10, 294/3600, RULES)['trail_check'], 'disagrees')
         self.assertEqual(movers.trail(dict(row, rate=3.), [shape]*10, [np.array([0])]*10, 294/3600, RULES)['trail_check'], 'too slow')
+
+    def test_a_frozen_track_is_recognised_later(self):
+        centre = (303.5, -19.8)
+        ra, dec = movers.deproject((10., -5.), centre)
+        track = dict(ra_deg=ra, dec_deg=dec, time_mjd=61313.9, rate_arcsec_per_hour=12., angle_deg=90.)
+        times = 61313.9+np.array([5., 6.])/24
+        path, speed = again.expected(track, times, centre)
+        np.testing.assert_allclose(path, [[70, -5], [82, -5]], atol=.01)
+        new = dict(place=np.array([76.3, -5.]), middle=.5, speed=np.array([12.1, .1]))
+        self.assertIsNotNone(again.agree(path.mean(0), speed, [new], np.array([0., 1.])))
+        self.assertIsNone(again.agree(path.mean(0), speed, [dict(new, speed=np.array([5., 0.]))], np.array([0., 1.])))
+        self.assertIsNone(again.agree(path.mean(0), speed, [dict(new, place=np.array([80., 0.]))], np.array([0., 1.])))
 
     def test_positions_survive_the_round_trip(self):
         centre = (359.95, -69.8)

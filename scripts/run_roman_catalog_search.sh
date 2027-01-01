@@ -3,15 +3,18 @@
 #   run_roman_catalog_search.sh rank 1098-f129-wfi09-a          one long series: ranking, and a test of the few-visit method
 #   run_roman_catalog_search.sh few-visit FIELD-f087 FIELD-f106 ...   frozen few-visit search over one or more lists
 #   run_roman_catalog_search.sh movers 1083-f106-wfi09-a         moving objects in a series with fixed pointing
+#   TRACKS=configs/tracks-NAME.json run_roman_catalog_search.sh movers-again 1083-f158-wfi09-a ...   frozen tracks in unseen series
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mode="${1:?Choose rank, few-visit or movers}"
+mode="${1:?Choose rank, few-visit, movers or movers-again}"
 shift
 case "$mode" in
   rank) module=roman_catalog_ranking; [[ $# == 1 ]] || { echo 'rank takes one dataset' >&2; exit 1; } ;;
   few-visit) module=roman_few_visit; [[ $# -ge 1 ]] || { echo 'few-visit takes one or more datasets' >&2; exit 1; } ;;
   movers) module=roman_movers; [[ $# == 1 ]] || { echo 'movers takes one dataset' >&2; exit 1; } ;;
-  *) echo 'Choose rank, few-visit or movers' >&2; exit 1 ;;
+  movers-again) module=roman_mover_check; tracks=${TRACKS:?Set TRACKS to a frozen track list in configs}
+    [[ $# -ge 1 && "$tracks" =~ ^configs/tracks-[a-z0-9-]+\.json$ && -f "$tracks" ]] || { echo 'movers-again needs TRACKS=configs/tracks-... and datasets' >&2; exit 1; } ;;
+  *) echo 'Choose rank, few-visit, movers or movers-again' >&2; exit 1 ;;
 esac
 mounts=()
 manifests=
@@ -29,15 +32,16 @@ trap 'rm -rf "$s"' EXIT
 export COPYFILE_DISABLE=1
 image=sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c
 code=(src/progress.py src/roman_catalog_photometry.py src/roman_few_visit.py src/roman_catalog_ranking.py
-      src/roman_lmc_variability_ranking.py src/roman_movers.py configs/few_visit_v1.json configs/moving_object_v1.json)
+      src/roman_lmc_variability_ranking.py src/roman_movers.py src/roman_mover_check.py configs/few_visit_v1.json configs/moving_object_v1.json)
 for name in "$@"; do code+=("configs/datasets/$name.json"); done
+[[ -z "${tracks:-}" ]] || code+=("$tracks")
 tar -cf "$s/code.tar" "${code[@]}"
 docker run --rm --name roman-catalog-search --pull=never -i --init --read-only --network none --cpus 1.5 --memory 2g --memory-swap 2g \
     --cap-drop ALL --security-opt no-new-privileges "${mounts[@]}" \
     --tmpfs /work:rw,size=300m -w /work -e TMPDIR=/work -e HOME=/work -e ROMAN_NETWORK_DISABLED=1 \
     -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e NUMEXPR_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
     -e PYTHONHASHSEED=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/work/src \
-    -e BATCH="$batch" -e IMAGE="$image" -e DATASETS="$*" -e MODULE="$module" -e MANIFESTS="$manifests" --entrypoint sh "$image" -ec '
+    -e BATCH="$batch" -e IMAGE="$image" -e DATASETS="$*" -e MODULE="$module" -e TRACKS="${tracks:-}" -e MANIFESTS="$manifests" --entrypoint sh "$image" -ec '
         tar --no-same-owner --warning=no-unknown-keyword -xf -
         # An external disk can take several seconds to show a renamed file to Docker.
         tries=0

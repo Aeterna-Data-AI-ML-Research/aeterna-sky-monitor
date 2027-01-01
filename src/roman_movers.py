@@ -152,7 +152,7 @@ def link(points, hours, rules, on_detector):
         if low_high[0] <= rate <= low_high[1] and span >= rules['min_span_hours'] and rms <= rules['max_rms_arcsec'] \
                 and len(used) >= rules['min_share_of_exposures']*max(possible, 1):
             tracks.append(dict(track=track, place=place, middle=middle, speed=speed, rate=rate, rms=rms, span=span,
-                               detections=len(used), possible=possible))
+                               detections=len(used), possible=max(possible, len(used))))
     tracks.sort(key=lambda row: (-row['detections'], row['rms'], row['place'][0]))
     kept, taken = [], set()
     for row in tracks:
