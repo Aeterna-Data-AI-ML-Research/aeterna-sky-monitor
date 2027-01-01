@@ -1,6 +1,6 @@
 # Discovery engine review: uniqueness, missed releases, and discovery from one-time images
 
-**Date:** 1 January 2027 · **Status:** proposal for review. Nothing here has been run as science. The work done was catalog queries (no image downloads), reading the code, and reading the official Roman pages. The draft was then checked by an independent astronomy and ML review and a reference check ([Section 10](#10-review-record)).
+**Date:** 1 January 2027 · **Status:** reviewed, and most of the plan has been carried out. [Section 7](#7-next-steps) shows the state of each step, and the results are in [First searches of official catalogs](research/ROMAN_CATALOG_SEARCHES_2027_01.md). Sections 1 to 6 describe the situation before that work, with corrections marked. The draft was checked by an independent astronomy and ML review and a reference check ([Section 10](#10-review-record)).
 
 **Scope used in this review:** the project is a general engine for making new discoveries in Roman ASDF data, with MAST as its first source. The Large Magellanic Cloud (LMC) was the first campaign, and the LMC-only parts of the code are treated here as design gaps.
 
@@ -21,10 +21,10 @@
 
 - **Uniqueness.** The maths is standard. The edge is that the engine is early, independent, cheap to run and strict about evidence, and that it can work on data no funded time-domain team is assigned to. That edge narrows during 2027 as official alert and survey teams start delivering, so the project should move toward overlooked datasets, cross-archive comparisons and searches for unknown kinds of objects.
 - **Missed releases.** The release checker asks one question: is there anything new in the LMC? Program 1098 was public for 12 days and passed three checks unnoticed. The deeper cause is that new data was judged by place and filter, when the useful test is whether the same sky was imaged repeatedly.
-- **The archive holds more repeats than we knew.** One grouped catalog query found 199 repeated spots in 28 programs. They include two 17-hour runs on M13 with over 700 exposures each, of which the project has used 52.
+- **The archive holds more repeats than we knew.** One grouped catalog query found 199 repeated spots in 28 programs. They include two 17-hour runs on M13 with over 700 exposures each, of which the project has used 52. The finished watcher sorts the archive into 26 dense, 94 few-visit and 143 one-pass regions.
 - **A correction.** I said earlier that the wide-survey field (program 1400) was mostly photographed once. That was wrong. Each point in its deep field has about 31 exposures in five filters over five days, grouped into about 12 separate epochs. I had compared pointing centres, which misses overlapping, shifted exposures.
 - **One-time images can still yield discoveries.** Section 4 gives eleven methods. The cheapest ones need only the official per-exposure source catalogs, which are 4 to 49 MB each, against 213 MB for an image.
-- **The biggest risk.** The top-ranked methods rest on official catalog photometry that nobody has tested for this use, and the current verification protocol cannot grade their candidates. A 20 MB pre-check and new verification tracks come before any larger download.
+- **The biggest risk.** The top-ranked methods rest on official catalog photometry that nobody had tested for this use, and the current verification protocol cannot grade their candidates. *Since tested: the catalogs are steady to 0.3–0.7% between magnitudes 19 and 22, and two new tracks now exist.*
 - **Integration.** The largest piece of shared work is a fetch and search path that is not tied to the LMC. The trial on program 1098 already needs it.
 - **The trial gets cheaper.** A first pass on program 1098 using official catalogs needs about 1.1 GB, against 20 to 54 GB for the image route planned earlier.
 
@@ -115,7 +115,7 @@ Three consequences follow:
 
 ### 3.3 What was sitting in the archive
 
-One grouped query over the whole archive (68 programs, 407,545 Level 2 detector files) lists every spot where detector WFI09 took at least 12 exposures in one filter. It found 199 spots in 28 programs. The sky-image ones of most interest:
+One grouped query over the whole archive (55 programs, 407,545 Level 2 detector files; an earlier version said 68, which counted title variants) lists every spot where detector WFI09 took at least 12 exposures in one filter. It found 199 spots in 28 programs. The sky-image ones of most interest:
 
 | Program | What | Where (RA, Dec) | Exposures per spot | Span | Used by the project? |
 | --- | --- | --- | ---: | --- | --- |
@@ -127,10 +127,10 @@ One grouped query over the whole archive (68 programs, 407,545 Level 2 detector 
 | 1096 | Cooldown monitor, F184 and F087, 60 s | 268.6°, +65.1° and 340.6°, +11.6° | 52 and 60 | 17 h and 4 h | No |
 | 1083 | Ecliptic field, F106/F146/F158, 294 s | 303.5°, −19.8° | 48 | 4 h per filter | No |
 | 1035, 1084, 1037 | Deep field near 265°, +73°, several filters and grism | — | up to 68 | 24 to 45 days, sparse | No |
-| 1043 | NGC 6811 (Kepler field), 8 filters | 294.3°, +46.4° | up to 37 | 28 days, revisited every 5–6 days | 80 exposures; newer visits not checked |
+| 1043 | NGC 6811 (Kepler field), 8 filters | 294.3°, +46.4° | up to 37 | 28 days, revisited every 5–6 days (the footprint map later found up to 883 exposures at one point in all filters, over 99 days) | 80 exposures |
 | 1054 | Early Bulge fields | 267.9°, −29.3° | up to 45 | 14 days | No |
 
-Program 1092 lies 0.7° from the first 1098 spot, so some stars may have a one-month baseline. That overlap is not yet checked.
+Program 1092 lies 0.7° from the first 1098 spot, so some stars have a one-month baseline. The watcher has since confirmed that the two programs share sky.
 
 This query bins pointing centres for one detector. It is a fast first pass and it misses mosaics, as the next section shows.
 
@@ -165,6 +165,8 @@ Replace the LMC checker with a watcher that asks the right question of every pro
 6. **Run daily** on a schedule, and subscribe to MAST's program emails as a second line.
 
 The LMC check becomes one saved view of this watcher.
+
+**Built.** See the [watcher guide](ARCHIVE_WATCH.md). Star density, bright-star risk and download size are not part of its score yet, and it runs by hand.
 
 ## 4. Discovery from one-time and few-visit images
 
@@ -304,14 +306,14 @@ The ratings are judgement. None is measured.
 
 ### 5.3 Removing shared detector effects
 
-These matter now. The ranking run found that 25% of star pairs on the WFI09 patch vary together, and program 1098 drifted about 9 pixels in two days. Three earlier learned corrections in this project lost on held-out data, so each method below must pass the protocol's held-out check, with planted signals to measure how much real signal it removes.
+These matter now. The ranking run found that 25% of star pairs on the WFI09 patch vary together, and the telescope drifts slowly during long series. (An earlier version said program 1098 drifted 9 pixels in two days. The measured drift is about 0.1 pixel on the first spot and under 0.5 pixel on the second.) Three earlier learned corrections in this project lost on held-out data, so each method below must pass the protocol's held-out check, with planted signals to measure how much real signal it removes.
 
 | Paper | Idea | Feature to build | In code? |
 | --- | --- | --- | --- |
 | Tamuz, Mazeh & Zucker 2005, *SysRem* | Remove trends shared by many stars | Shared-trend removal before ranking | No |
 | Kovács, Bakos & Noyes 2005, *TFA* | Model each star with a set of template stars | Alternative to the current frame gain | Partly (1 module) |
 | Wang et al. 2016, *Causal Pixel Model* | Predict a star's pixels from other stars' pixels, which cannot know its true changes | Pixel-level detrending | No |
-| Deming et al. 2015; Luger et al. 2016 | Use a star's own pixel fractions to remove small pointing motion | Works inside short windows with under half a pixel of motion, about 2–3 hours on program 1098. Across the full drift use pixel-phase terms plus shared-trend removal. | No |
+| Deming et al. 2015; Luger et al. 2016 | Use a star's own pixel fractions to remove small pointing motion | Works while the motion stays under half a pixel. That holds for the whole of both program 1098 series. | No |
 
 ### 5.4 Comparing images and filtering detections
 
@@ -469,11 +471,13 @@ The trial keeps its purpose and gains a cheaper first pass. It also becomes the 
 | 4 | Fetch one image. Check quality and how the file is packed. | 213 MB |
 | 5 | Generalise the fetcher (shared with Section 6.4, row 2). | None |
 | 6 | Fetch pixels for candidates only, or for a star list if step 3 failed. | A few GB, or 20–54 GB |
-| 7 | Plant fake signals, then run the ranking. Add shared-trend removal (Section 5.3) because of the 9-pixel drift. | None |
+| 7 | Plant fake signals, then run the ranking. Add shared-trend removal (Section 5.3). | None |
 | 8 | **New: score the few-visit method against the truth.** Draw test exposures that mimic the deep-field pattern. Build the truth only from the other exposures, after shared-trend removal, plus outside catalogs. Report the gain over a baseline that uses only brightness, crowding and detector position. Train nothing on these stars. | None |
 | 9 | Report, labelled exploratory, with its own trial count. | None |
 
-The 1.1 GB figure is 254 times the one catalog size measured (4.4 MB). Reading only the needed columns should reduce it.
+The 1.1 GB figure is 254 times the one catalog size measured (4.4 MB).
+
+**Outcome.** Steps 0 to 9 are done, except step 4, which was not needed. The decision at step 3 was to search the catalogs directly. Pixels were read for ten candidates only (1.8 GB).
 
 ### 6.6 Rules that stay, and three that are added
 
@@ -487,30 +491,38 @@ The 1.1 GB figure is 254 times the one catalog size measured (4.4 MB). Reading o
 
 ## 7. Next steps
 
-In order. Items marked **(needs your OK)** involve a download, a standing job, a rule change or an outside service.
+State on 1 January 2027, after the plan was carried out.
 
-1. **Commit the current work.** Seventeen changed and twelve new files are uncommitted. New work should start from a clean base.
-2. **Build the whole-archive watcher** with the footprint repeat map and digest, and add it to the dashboard. No downloads. Use it at once to list the M13 runs: over 1,400 exposures are in the filter and exposure time the engine already handles, and 52 were used.
-3. **Schedule the watcher daily** and subscribe to MAST emails for programs 1098, 1400, 1410 and 1420. **(needs your OK)**
-4. **Write and freeze the few-visit verification track:** brightness column, thresholds, controls, and what counts as confirmation on a later pass.
-5. **Pre-check with 3 to 5 catalogs** from program 1098. **(needs your OK: about 20 MB)**
-6. **Catalog-first pass on program 1098**, first spot. **(needs your OK: about 1.1 GB)**
-7. **Deep-field pilot for method A** on one small patch of program 1400, about 100 catalogs, only if step 6 passes its decision point. **(needs your OK: about 0.5 GB)**
-8. **Moving-object pilot on program 1083**, with its verification track written first. **(needs your OK: catalog download, size to measure)**
-9. **Generalise the fetcher** and finish the 1098 trial.
-10. **Before 12 February:** point the watcher at the Bulge program (1420) and write down the first-day plan. The Bulge is where official teams are strongest, so aim at what they do not cover.
-11. **Decide on "Keep ML paused"** and, if lifted, build the ML image and the static-object track, then start image anomaly search. **(needs your OK: rule change and image build download)**
-12. **Measure jump-flag rates** on files already on disk. Low priority; it prepares method D.
+| # | Step | State |
+| ---: | --- | --- |
+| 1 | Commit the earlier work | **Done** |
+| 2 | Whole-archive watcher with repeat map, digest and dashboard card | **Done.** [Guide](ARCHIVE_WATCH.md) |
+| 3 | Run the watcher daily, and subscribe to MAST emails for programs 1098, 1400, 1410 and 1420 | **Waiting for your decision.** It creates a standing job and needs your email address. |
+| 4 | Few-visit verification track | **Done.** [Rules](protocols/FEW_VISIT_TRACK.md), frozen before use |
+| 5 | Pre-check of official catalogs | **Done, passed** (21.8 MB) |
+| 6 | Catalog-first pass on program 1098 | **Done** (1.1 GB). Ten stars on the review list, 0.85 expected by chance. Four changes, one of them from outside the list, sit on their star in the pixels. |
+| 7 | Deep-field pilot, program 1400 | **Done** (129 MB). No candidate. The field has too few epochs so far for a blind search of 1,900 sources. |
+| 8 | Moving-object pilot, program 1083 | **Done** (450 MB). [Rules](protocols/MOVING_OBJECT_TRACK.md) frozen first. Six tracks. Five were seen again in unread data: two are known asteroids, three match nothing. |
+| 9 | General fetcher, and the end of the 1098 trial | **Done.** `scripts/fetch_roman_products.py` and `scripts/run_roman_stamp_checks.sh` |
+| 10 | Bulge first-day plan | **Done.** [Plan](BULGE_FIRST_DAY_PLAN.md) |
+| 11 | Decide on "Keep ML paused" | **Waiting for your decision.** The rule still stands and no ML was added. |
+| 12 | Jump-flag rates on files on disk | **Not started.** Lowest priority |
+
+What the results suggest doing next, in order:
+
+1. **Follow the three unmatched moving objects.** Search the other 17 detectors of the same night, and look for later nights near the predicted places. Two nights are the minimum for a report to the Minor Planet Center.
+2. **Search the second 1098 spot** (227 exposures), and the M13 and NGC 6811 series, with the catalog ranking. They are long, and the method is now tested.
+3. **Repeat the deep-field search after its next pass.** Lower the minimum number of reference stars per exposure from 30 to 15 in version 1.1 of the rules, before the new data is read.
+4. **Add a blend check to the few-visit rules** in the same version. Most unexplained finds in the test came from close pairs.
 
 ## 8. What was not confirmed
 
 - **RAPID's current state.** I found plans and did not find out whether alerts are flowing yet.
 - **The deep field's identity.** It matches XMM-LSS by coordinates. I did not find the field named on the Roman pages I read.
-- **Official catalog quality for light curves.** Untested. Steps 5 and 6 measure it.
-- **Catalog sizes** rest on two files. Sizes for programs 1400 and 1083 are unmeasured.
+- **Official catalog quality in very crowded fields.** It is measured for program 1098 only. The Bulge is far more crowded.
+- **Catalog sizes** are now measured: about 4.4 MB for program 1098, 2.7 MB for 1400 and 3.5 to 4.3 MB for 1083.
 - **Read groups per exposure** for the 285- and 294-second exposures. The 66-second LMC exposures have 6. The figure of about 14 is inferred from file size.
 - **Star counts** come from Gaia, which is shallower than Roman.
-- **Overlap between programs 1092 and 1098** is not checked.
 - **Whether Gaia's newer brightness histories are published**, which would add a truth set.
 - **Reviewer estimates I did not verify:** how much rarer asteroids are 18° off the ecliptic, and how many halo RR Lyrae the deep field holds.
 - **Ratings and work sizes** are judgement.

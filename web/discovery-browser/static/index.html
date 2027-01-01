@@ -585,7 +585,8 @@
     function jobStatus() { return jobs && jobs.job && jobs.job.status; }
     function scanButton() {
       const status = jobStatus();
-      if (!jobs || !jobs.enabled) return { label: "View only", disabled: true };
+      if (!jobs) return { label: "Loading", disabled: true };
+      if (!jobs.enabled) return { label: "View only", disabled: true };
       if (status === "running") return { label: "Pause scan", disabled: false };
       if (status === "paused") return { label: "Resume scan", disabled: false };
       return { label: "Start new scan", disabled: false };
@@ -753,7 +754,8 @@
       const busy = machine && machine.load > 1.5 * machine.cores
         ? `<p class="scan-busy">This computer is busy: load ${machine.load} on ${machine.cores} cores. Scans use at most 1.5 cores and 2 GB, but will take longer.</p>` : "";
       return `<section>
-        ${off ? `<p class="scan-busy">View only. Start the local server to launch scans.</p>` : busy}
+        ${!jobs ? `<p class="scan-busy" role="status">Reading the list of scans…</p>`
+          : off ? `<p class="scan-busy">View only. Start the local server to launch scans.</p>` : busy}
         <div class="scan-grid">${rows.map((row) => {
           const params = row.params || [];
           const changed = changedCount({ ...row, params });
