@@ -17,6 +17,7 @@
  "min_stars_per_bin": 60,
  "null_stars_per_bin": 400,
  "shuffles": 200,
+ "held_out_share_limits": [0.02, 0.10],
  "false_discovery_rate": 0.05,
  "check_column_p": 0.01,
  "leave_one_out_p": 0.01,
