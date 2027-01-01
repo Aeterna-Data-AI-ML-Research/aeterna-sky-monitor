@@ -113,6 +113,8 @@ The [source 820 verification audit](ROMAN_LMC_SOURCE_820_VERIFICATION.md) traces
 - The [nonperiodic Dataset M search](research/roman-lmc-classes/NONPERIODIC_SEARCH.md) found no surviving symmetric peak and localized one state-change alert on WFI09 holdout 5440. The published 9.933564 h OGLE RRab template fit its held-out Roman bins better than the step. Preserve it as a known-variable control. The runner and both checked archives are listed in the report.
 
 - The [off-center and long-series search](research/roman-lmc-classes/OFFCENTER_SEARCH.md) found no periodic or paired-dip triggers on 612 additional WFI09 series. The separate event search localized one unmatched dimming on WFI09-156699. No return to baseline or repeat was observed. Keep this exploratory. The report lists the six verified archives and commands.
+- The [exploratory variability ranking](research/roman-lmc-classes/VARIABILITY_RANKING.md) orders 19,854 stars by general variability beside the production gate. It lists 69 unlisted stars with time-ordered variation (about 5 expected by chance), 30 without a scanner record. Many WFI09 patch stars in the list vary together, so test for a shared detector effect first. Nothing was promoted. Keep its counts separate from other searches.
+- The [star checks](research/roman-lmc-classes/STAR_CHECKS.md) ran two-PSF difference images on ranked stars. WFI09-243430 and WFI09-244831 are undecided because their changes are too small for the test. WFI03-80941 needs about 4 GB of MAST cutouts. Control star WFI09-226212 shows one unmatched 2% fade on the star itself. Keep it exploratory.
 
 ## TESS transit validation
 
