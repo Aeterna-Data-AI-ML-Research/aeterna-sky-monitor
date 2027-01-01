@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from code_version import code_version
 from progress import file_sha256, network_disabled, write_sha256sums
 from roman_few_visit import write_table
 
@@ -265,7 +266,7 @@ def check():
     np.savez_compressed(out/'cutouts.npz', **pictures)
     ordinary = [row for row in rows if row['kind'] == 'ordinary']
     summary = dict(
-        batch=os.environ['BATCH'], image=os.environ['IMAGE'], status='EXPLORATORY', dataset=os.environ['DATASETS'],
+        batch=os.environ['BATCH'], image=os.environ['IMAGE'], code=code_version(), status='EXPLORATORY', dataset=os.environ['DATASETS'],
         ranking=os.environ['RANKING'], cutout_sets=len(paths),
         plan_sha256=file_sha256(Path('/stamps/plan.json')),
         stars={row['name']: row['verdict'] for row in rows if row['kind'] == 'star'},

@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 import roman_lmc_variability_ranking as engine
+from code_version import code_version
 from progress import network_disabled, write_sha256sums
 from roman_catalog_photometry import (DETECTOR_HALF, GAIN, assemble, calibrate, project, relative, scatter, star_magnitude,
                                       verified_exposures)
@@ -289,7 +290,7 @@ def main():
               for a in range(19, 25) if ((mag >= a) & (mag < a+1)).sum() >= 10}
     ordinary = [row for row in rows[len(rows)//4:] if row['shuffle_p'] is not None][:200]
     summary = dict(
-        batch=batch, status='EXPLORATORY', promotes_candidates=False, dataset=name, image=os.environ['IMAGE'],
+        batch=batch, status='EXPLORATORY', promotes_candidates=False, dataset=name, image=os.environ['IMAGE'], code=code_version(),
         exposures_sha256=dataset['exposures_sha256'], exposures=len(exposures), exposures_in_list=dataset['count'],
         span_h=round(float(hours[-1]), 2), periods_h=engine.PERIODS, seed=rules['seed'], calibration=calibration,
         rejected=series.rejected, shared_trends=trends, scatter_percent_by_magnitude=steady, trials=len(rows),

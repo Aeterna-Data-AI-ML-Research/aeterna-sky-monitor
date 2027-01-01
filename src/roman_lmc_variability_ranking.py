@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from code_version import code_version
 from progress import (file_sha256, network_disabled, parse_sha256sums, progress_run,
                       require_checkpointed_sqlite, write_sha256sums)
 
@@ -435,7 +436,7 @@ def main():
                 writer.writeheader()
                 writer.writerows(part)
         summary = dict(
-            batch=batch, status='EXPLORATORY', promotes_candidates=False, settings=settings, seed=SEED, shuffles=SHUFFLES,
+            batch=batch, status='EXPLORATORY', promotes_candidates=False, code=code_version(), settings=settings, seed=SEED, shuffles=SHUFFLES,
             min_points=MIN_POINTS, periods_h=PERIODS, stars_ranked=len(table), recovery=report,
             review=dict(stars_above_cut=len(top), known_variable=sum(bool(r['known_variable']) for r in top),
                         previously_reviewed=sum(bool(r['previously_reviewed']) for r in top),

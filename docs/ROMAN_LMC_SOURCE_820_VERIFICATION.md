@@ -1,6 +1,6 @@
 # WFI01-820 · Verification v2026.2.1 replay
 
-Run `20261212T174900Z-policy` is the newest checksummed and schema-validated WFI01-820 archive found in the receipt audit. Its exact decision is `TIER_3_EXPLORATORY`. The published receipt is byte-identical to that archive's receipt. The 646-visit replay combines 242 discovery and 404 holdout visits (114 sealed independent and 290 additional late visits). Stage 1 passed the revised detector-history rule. [Archived report](../outputs/roman-820-verification/20261212T174900Z-policy/REPORT.md) · [Published receipt](discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json) · [SHA-256 checksums](discoveries/variable-stars/wfi01-820/files/verification-SHA256SUMS)
+Run `20261212T174900Z-policy` is the newest checksummed and schema-validated WFI01-820 archive found in the receipt audit. Its exact decision is `TIER_3_EXPLORATORY`. The published receipt is byte-identical to that archive's receipt. The 646-visit replay combines 242 discovery and 404 holdout visits (114 sealed independent and 290 additional late visits). Stage 1 passed the revised detector-history rule. Archived report (`outputs/roman-820-verification/20261212T174900Z-policy/REPORT.md`, not public) · [Published receipt](discoveries/variable-stars/wfi01-820/files/verification-gate-receipt.json) · [SHA-256 checksums](discoveries/variable-stars/wfi01-820/files/verification-SHA256SUMS)
 
 The phased difference-image centroid offset is 0.02972784 native pixels (0.030 px rounded), with 2D p = 0.92557535. The retained aliases across the roughly 12.6-day gap are 1.599824486 hr and 1.591415843 hr. Their conditional GP alias weights are 76.827151% and 23.103147% in the primary fit and 59.814818% and 40.161863% after subpixel correction.
 
@@ -10,14 +10,14 @@ Stage 3 blocks Tier 1A. The saturated giant OGLE-LMC-LPV-45339 lacks a leakage b
 
 | Archive run | Protocol | SHA-256 archive / receipt entries | Schema | Stages 0–6 | Exact tier |
 | --- | --- | ---: | --- | --- | --- |
-| [roman-six-replay-20261212](../outputs/roman-verification-replay/roman-six-replay-20261212/820/receipt/gate_receipt.json) | v2026.1 | 136 / 3 passed | Pass | PASS / UNAVAILABLE / UNAVAILABLE / UNAVAILABLE / UNAVAILABLE / UNAVAILABLE / UNAVAILABLE | `TIER_3_EXPLORATORY` |
-| [20261212T163500Z](../outputs/roman-verification-followup/20261212T163500Z/820/receipt/gate_receipt.json) | v2026.2 | 228 / 3 passed | Pass | PASS / UNAVAILABLE / PASS / WARN / WARN / UNAVAILABLE / PASS | `TIER_3_EXPLORATORY` |
-| [20261212T170000Z](../outputs/roman-820-verification/20261212T170000Z/receipt/gate_receipt.json) | v2026.2 | 40 / 3 passed | Pass | PASS / UNAVAILABLE / PASS / WARN / PASS / UNAVAILABLE / PASS | `TIER_3_EXPLORATORY` |
-| [20261212T174900Z-policy](../outputs/roman-820-verification/20261212T174900Z-policy/receipt/gate_receipt.json) | v2026.2.1 (schema v2026.2) | 63 / 3 passed | Pass | PASS / PASS / PASS / WARN / PASS / UNAVAILABLE / PASS | `TIER_3_EXPLORATORY` |
+| roman-six-replay-20261212 (`outputs/roman-verification-replay/roman-six-replay-20261212/820/receipt/gate_receipt.json`, not public) | v2026.1 | 136 / 3 passed | Pass | PASS / UNAVAILABLE / UNAVAILABLE / UNAVAILABLE / UNAVAILABLE / UNAVAILABLE / UNAVAILABLE | `TIER_3_EXPLORATORY` |
+| 20261212T163500Z (`outputs/roman-verification-followup/20261212T163500Z/820/receipt/gate_receipt.json`, not public) | v2026.2 | 228 / 3 passed | Pass | PASS / UNAVAILABLE / PASS / WARN / WARN / UNAVAILABLE / PASS | `TIER_3_EXPLORATORY` |
+| 20261212T170000Z (`outputs/roman-820-verification/20261212T170000Z/receipt/gate_receipt.json`, not public) | v2026.2 | 40 / 3 passed | Pass | PASS / UNAVAILABLE / PASS / WARN / PASS / UNAVAILABLE / PASS | `TIER_3_EXPLORATORY` |
+| 20261212T174900Z-policy (`outputs/roman-820-verification/20261212T174900Z-policy/receipt/gate_receipt.json`, not public) | v2026.2.1 (schema v2026.2) | 63 / 3 passed | Pass | PASS / PASS / PASS / WARN / PASS / UNAVAILABLE / PASS | `TIER_3_EXPLORATORY` |
 
 The v2026.1 validation used the repository schema from commit `689a634`. The v2026.2 and v2026.2.1 runs used their archived schemas. The staging directory `tmp/roman-verification/` contains transit copies and intermediate outputs. The unsealed policy staging attempt `20261212-wfi01-820-policy-r1` has a valid local manifest but fails the archived policy schema because it lacks `prior_persistence_hits`. The later policy archive passes.
 
-To reproduce the policy replay from the archived native pixels, build the validator and use the `policy` option. The science image is reused. Both measurements and finalization run offline and write SQLite logs. The [evidence archive](../outputs/roman-820-verification/20261212T174900Z-policy/) includes both ledgers, the schema-validated receipt and a SHA-256 manifest.
+To reproduce the policy replay from the archived native pixels, build the validator and use the `policy` option. The science image is reused. Both measurements and finalization run offline and write SQLite logs. The evidence archive (`outputs/roman-820-verification/20261212T174900Z-policy/`, not public) includes both ledgers, the schema-validated receipt and a SHA-256 manifest.
 
 ```bash
 bash scripts/run_roman_verification.sh build

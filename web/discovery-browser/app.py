@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -17,6 +18,8 @@ import sources
 
 STATIC = Path(__file__).resolve().parent / "static"
 app = FastAPI(title="Aeterna Sky Monitor")
+# Without this, a website could point its own name at this computer and read or start scans from the user's browser.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 
 def fail(exc):

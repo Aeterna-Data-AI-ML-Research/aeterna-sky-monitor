@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Exploratory variability ranking of the archived light curves. Offline, read-only inputs, no image pulls.
 # Options: --min-period-h --max-period-h --min-points --review-percent --max-shared-trend --seed
+# The code must be committed, because the result records the commit. For a trial: ALLOW_UNCOMMITTED=1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/code_state.sh
+code_state src scripts/run_roman_lmc_variability_ranking.sh scripts/code_state.sh
 batch=$(date -u +%Y%m%dT%H%M%SZ)
 archive=outputs/roman-lmc-variability-ranking
 s=tmp/roman-lmc-variability-ranking/$batch
@@ -49,6 +52,7 @@ docker run --rm --name roman-lmc-variability-ranking --pull=never -i --init --re
     --tmpfs /work:rw,size=400m -w /work -e TMPDIR=/work -e HOME=/work -e ROMAN_NETWORK_DISABLED=1 \
     -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e NUMEXPR_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
     -e PYTHONHASHSEED=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/work/src \
+    -e CODE_COMMIT="$code_commit" -e CODE_COMMITTED="$code_committed" \
     -e BATCH="$batch" -e IMAGE="$image" --entrypoint sh "$image" -ec '
         tar --no-same-owner -xf -
         python -u src/roman_lmc_variability_ranking.py "$@" >&2

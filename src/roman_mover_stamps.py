@@ -17,6 +17,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import erf
 
+from code_version import code_version
 from progress import file_sha256, network_disabled, write_sha256sums
 from roman_few_visit import write_table
 from roman_stamps import BAD_BITS, bounds, fetch
@@ -235,7 +236,7 @@ def check():
     write_table(out/'objects.csv', rows, COLUMNS)
     np.savez_compressed(out/'pictures.npz', **pictures)
     summary = dict(
-        batch=os.environ['BATCH'], image=os.environ['IMAGE'], status='EXPLORATORY', stage='M3', dataset=os.environ['DATASETS'],
+        batch=os.environ['BATCH'], image=os.environ['IMAGE'], code=code_version(), status='EXPLORATORY', stage='M3', dataset=os.environ['DATASETS'],
         track_run=os.environ['RANKING'], rules_sha256=file_sha256(RULES), plan_sha256=file_sha256(Path('/stamps/plan.json')),
         objects={row['name']: row['verdict'] for row in rows}, sky_signal_to_noise=sky_all,
         wall_seconds=round(time.time()-started, 1),

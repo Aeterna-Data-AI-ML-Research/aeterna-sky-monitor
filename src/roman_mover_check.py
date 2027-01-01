@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from code_version import code_version
 from progress import file_sha256, network_disabled, write_sha256sums
 from roman_catalog_photometry import project, verified_exposures
 from roman_few_visit import write_table
@@ -89,7 +90,7 @@ def main():
             hits += sum(agree(rng.uniform(-half, half, 2), speed, tracks, hours) is not None for _ in range(DECOYS))
         chance[name] = dict(tracks_found=len(tracks), chance_match=round(hits/(DECOYS*len(frozen['tracks'])), 5))
     write_table(out/'seen_again.csv', rows, COLUMNS)
-    summary = dict(batch=os.environ['BATCH'], image=os.environ['IMAGE'], status='EXPLORATORY',
+    summary = dict(batch=os.environ['BATCH'], image=os.environ['IMAGE'], code=code_version(), status='EXPLORATORY',
                    tracks_sha256=file_sha256(Path(os.environ['TRACKS'])), datasets=chance,
                    results={f"{row['name']} {row['dataset']}": row['result'] for row in rows},
                    wall_seconds=round(time.time()-started, 1))

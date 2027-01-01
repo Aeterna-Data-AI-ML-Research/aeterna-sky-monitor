@@ -1,11 +1,16 @@
 """Stdlib integrity checks for manifests, checksums, and Docker launchers."""
 import hashlib
 import json
+import os
+import shutil
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from code_version import code_version
 from heldout import development_stars
 from m13_freeze import (FROZEN_MANIFEST_SHA256, check_frozen_manifest, check_manifest,
                         verify_exposure_checksums)
@@ -83,6 +88,18 @@ class Sha256Sums(unittest.TestCase):
             self.assertEqual(parse_sha256sums((root / 'SHA256SUMS').read_text(), single_name=False), parsed)
 
 
+class PublishedChecksums(unittest.TestCase):
+    def test_every_published_file_is_listed_and_unchanged(self):
+        lists = [path for path in (ROOT / 'docs/discoveries/variable-stars').glob('*/files/SHA256SUMS')]
+        self.assertGreaterEqual(len(lists), 2)
+        for path in lists:
+            listed = parse_sha256sums(path.read_text())
+            there = {file.name for file in path.parent.iterdir() if not file.name.startswith('.')} - {'SHA256SUMS'}
+            self.assertEqual(set(listed), there, path.parent)
+            for name, digest in listed.items():
+                self.assertEqual(hashlib.sha256((path.parent / name).read_bytes()).hexdigest(), digest, name)
+
+
 class SixFramesTargets(unittest.TestCase):
     def test_load_targets_pins_sprint1_and_rejects_a_swapped_summary(self):
         from roman_lmc_six_frames import SPRINT1, load_targets
@@ -104,6 +121,71 @@ class SixFramesTargets(unittest.TestCase):
             (root / 'SHA256SUMS').write_text(f'{digest}  producer_summary.json\n')
             with self.assertRaisesRegex(ValueError, 'six'):
                 load_targets(summary, root / 'SHA256SUMS')
+
+
+class CodeRecord(unittest.TestCase):
+    """A result names the code that produced it."""
+    RUNNERS = {'run_roman_catalog_search.sh': ('roman_catalog_ranking', 'roman_few_visit', 'roman_movers', 'roman_mover_check'),
+               'run_roman_stamp_checks.sh': ('roman_stamps', 'roman_mover_stamps'),
+               'run_roman_lmc_variability_ranking.sh': ('roman_lmc_variability_ranking',),
+               'run_roman_lmc_star_checks.sh': ('roman_lmc_star_checks',)}
+
+    def test_record_holds_the_commit_and_the_loaded_files(self):
+        with patch.dict(os.environ, CODE_COMMIT='abc', CODE_COMMITTED='1'):
+            record = code_version()
+        self.assertEqual((record['commit'], record['committed']), ('abc', True))
+        source = ROOT / 'src/progress.py'
+        self.assertEqual(record['files']['src/progress.py'], hashlib.sha256(source.read_bytes()).hexdigest())
+        self.assertIn('src/code_version.py', record['files'])
+        self.assertTrue(all(name.startswith('src/') for name in record['files']))
+        with patch.dict(os.environ):
+            os.environ.pop('CODE_COMMIT', None)
+            os.environ.pop('CODE_COMMITTED', None)
+            record = code_version()
+        self.assertEqual((record['commit'], record['committed']), ('unknown', False))
+
+    def test_every_runner_checks_and_passes_the_commit(self):
+        for name, modules in self.RUNNERS.items():
+            text = (ROOT / 'scripts' / name).read_text()
+            for part in ('source scripts/code_state.sh\n', '\ncode_state ', '-e CODE_COMMIT="$code_commit"', '-e CODE_COMMITTED="$code_committed"'):
+                self.assertIn(part, text, name)
+            for module in modules:
+                self.assertIn('code=code_version()', (ROOT / 'src' / f'{module}.py').read_text(), module)
+
+    @unittest.skipUnless(shutil.which('git') and shutil.which('bash'), 'needs git and bash')
+    def test_changed_code_is_refused_unless_it_is_a_trial(self):
+        with tempfile.TemporaryDirectory() as folder:
+            env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_') and key != 'ALLOW_UNCOMMITTED'}
+            env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
+
+            def git(*args):
+                return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *args],
+                                      cwd=folder, env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+            def state(**extra):
+                script = f'set -euo pipefail; source "{ROOT}/scripts/code_state.sh"; code_state src; echo "$code_commit $code_committed"'
+                return subprocess.run(['bash', '-c', script], cwd=folder, env={**env, **extra}, capture_output=True, text=True)
+
+            self.assertNotEqual(state().returncode, 0)
+            (Path(folder) / 'src').mkdir()
+            code = Path(folder) / 'src/a.py'
+            code.write_text('1\n')
+            git('init', '-q')
+            git('add', '.')
+            git('commit', '-q', '-m', 'x')
+            commit = git('rev-parse', 'HEAD')
+            self.assertEqual(state().stdout.strip(), f'{commit} 1')
+            (Path(folder) / 'notes.txt').write_text('not code\n')
+            self.assertEqual(state().stdout.strip(), f'{commit} 1')
+            code.write_text('2\n')
+            refused = state()
+            self.assertEqual((refused.returncode, refused.stdout), (1, ''))
+            self.assertIn('src/a.py', refused.stderr)
+            self.assertIn('Commit first', refused.stderr.splitlines()[-1])
+            self.assertEqual(state(ALLOW_UNCOMMITTED='1').stdout.strip(), f'{commit} 0')
+            code.write_text('1\n')
+            (Path(folder) / 'src/new.py').write_text('1\n')
+            self.assertEqual(state().returncode, 1)
 
 
 class DockerContract(unittest.TestCase):

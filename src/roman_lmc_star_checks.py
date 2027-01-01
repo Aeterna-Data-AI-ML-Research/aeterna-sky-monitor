@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
+from code_version import code_version
 from progress import file_sha256, network_disabled, parse_sha256sums, write_sha256sums
 from roman_lmc_variability_ranking import (EPOCH_GAP_HOURS, BLOCK_HOURS, block_order, frequencies, positive_range, sinusoid_scores,
                                            standardize)
@@ -572,7 +573,7 @@ def main():
             writer = csv.DictWriter(stream, fieldnames=list(table[0]), lineterminator='\n')
             writer.writeheader()
             writer.writerows(table)
-    report = dict(stars=stars, wfi09=shared, events=events, code_sha256=file_sha256(Path(__file__)),
+    report = dict(stars=stars, wfi09=shared, events=events, code=code_version(), code_sha256=file_sha256(Path(__file__)),
                   ranking_sha256=file_sha256(sealed(RANKING, 'ranking.csv')),
                   settings=dict(settings['values'], changed=settings['changed'], references=REFERENCES, seed=SEED),
                   peak_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024)

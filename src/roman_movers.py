@@ -14,6 +14,7 @@ import numpy as np
 import pyarrow.parquet as pq
 from scipy.spatial import cKDTree
 
+from code_version import code_version
 from progress import file_sha256, network_disabled, write_sha256sums
 from roman_catalog_photometry import AB_ZERO, flag_mask, pointing_offset, project, verified_exposures
 from roman_few_visit import write_table
@@ -294,7 +295,7 @@ def main():
                   for row, track in zip(rows, tracks, strict=True) for j, i in enumerate(track['track']) if i >= 0]
     write_table(out/'detections.csv', detections, ('name', 'exposure', 'time_mjd', 'ra_deg', 'dec_deg', 'x', 'y', 'flux_njy'))
     summary = dict(
-        batch=batch, image=os.environ['IMAGE'], status='EXPLORATORY', dataset=name, exposures_sha256=dataset['exposures_sha256'],
+        batch=batch, image=os.environ['IMAGE'], code=code_version(), status='EXPLORATORY', dataset=name, exposures_sha256=dataset['exposures_sha256'],
         rules_version=rules['version'], rules_sha256=file_sha256(RULES), exposures=len(exposures),
         detections=int(sum(len(c['ra_centroid']) for c in catalogs)), leftovers=int(sum(map(len, points))),
         tracks=len(tracks), expected_false_tracks=round(expected, 3), shuffled_track_counts=chance,

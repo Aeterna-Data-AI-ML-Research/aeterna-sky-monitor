@@ -77,7 +77,7 @@ The [candidate folders](discoveries/variable-stars/) hold six variable-star reco
 | WFI09-180283, WFI09-184508 | Unverified and parked. Detector-history checks are unavailable. |
 | WFI09-212287, LMC-1272 | Candidates with subtype, period or membership still open. |
 
-So the engine has produced one verified new variable and several leads from a single field and a single filter. The [discoveries index](discoveries/README.md) lists four of the six and omits WFI09-2986, the strongest.
+So the engine has produced one verified new variable and several leads from a single field and a single filter. The [discoveries index](discoveries/README.md) lists all six.
 
 ### 2.5 The position worth defending
 
@@ -477,7 +477,7 @@ The trial keeps its purpose and gains a cheaper first pass. It also becomes the 
 
 The 1.1 GB figure is 254 times the one catalog size measured (4.4 MB).
 
-**Outcome.** Steps 0 to 9 are done, except step 4, which was not needed. The decision at step 3 was to search the catalogs directly. Pixels were read for ten candidates only (1.8 GB).
+**Outcome.** Steps 0 to 9 are done, except step 4, which was not needed. The decision at step 3 was to search the catalogs directly. Pixels were read for twelve candidate stars only (2.2 GB), and later for four moving objects.
 
 ### 6.6 Rules that stay, and three that are added
 

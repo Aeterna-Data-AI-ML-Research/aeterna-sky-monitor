@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from code_version import code_version
 from progress import network_disabled, write_sha256sums
 from roman_catalog_photometry import (assemble, calibrate, error_scale, relative, star_magnitude,
                                       verified_exposures)
@@ -323,7 +324,7 @@ def main():
                         name=np.array([row['name'] for row in result['candidates']]), flux=series.flux[chosen],
                         error=series.error[chosen], check=series.check[chosen], good=series.good[chosen])
     summary = dict(
-        batch=batch, status='EXPLORATORY', datasets=[row['name'] for row in datasets], exposures=len(exposures), exposures_used=len(used),
+        batch=batch, status='EXPLORATORY', code=code_version(), datasets=[row['name'] for row in datasets], exposures=len(exposures), exposures_used=len(used),
         sources_matched=len(series.ra), trials=result['trials'], calibration=calibration, rejected=series.rejected,
         noise_scale=result.get('noise_scale'), vetoed_exposures=result['vetoed'],
         held_out_share_below_5_percent=result.get('held_out_share_below_5_percent'),

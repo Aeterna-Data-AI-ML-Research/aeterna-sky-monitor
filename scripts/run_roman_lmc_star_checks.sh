@@ -2,8 +2,11 @@
 # Exploratory pixel checks on chosen ranked stars. Offline, read-only inputs, no image pulls.
 # Options: --stars WFI09-243430,WFI09-244831 --window-minutes --controls
 # WFI03-80941 also needs SWEEP, the archives folder of the mounted roman-lmc-17det disk image.
+# The code must be committed, because the result records the commit. For a trial: ALLOW_UNCOMMITTED=1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/code_state.sh
+code_state src scripts/run_roman_lmc_star_checks.sh scripts/code_state.sh
 sweep=${SWEEP:-/Volumes/RomanSweep/archives}
 mounts=()
 if [[ "$*" == *80941* ]]; then
@@ -22,6 +25,7 @@ docker run --rm --name roman-lmc-star-checks --pull=never --init --read-only --n
     --tmpfs /work:rw,size=100m -w /work -e TMPDIR=/work -e HOME=/work -e ROMAN_NETWORK_DISABLED=1 \
     -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e NUMEXPR_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
     -e PYTHONHASHSEED=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/work/src \
+    -e CODE_COMMIT="$code_commit" -e CODE_COMMITTED="$code_committed" \
     -v "$PWD/src:/work/src:ro" -v "$PWD/outputs:/work/outputs:ro" ${mounts[@]+"${mounts[@]}"} \
     -v "$PWD/tmp/roman-lmc-holdout:/work/tmp/roman-lmc-holdout:ro" \
     -v "$PWD/tmp/roman-lmc-discovery:/work/tmp/roman-lmc-discovery:ro" \

@@ -1,5 +1,7 @@
 # Roman LMC project documentation
 
+- [Report for external review](EXTERNAL_AUDITOR_REPORT_2027_01.md) explains the project, its design, results, controls and open findings to architects and auditors.
+
 - [Discovery verification protocol](protocols/VERIFICATION_PROTOCOL.md) defines the eight stages and the required [gate receipt schema](protocols/gate_schema.json). GitHub Actions runs those sealed-input tests in [`.github/workflows/integrity.yml`](../.github/workflows/integrity.yml).
 
 - [Discovery records](discoveries/README.md) has source-by-source evidence, graphics, and publication drafts.

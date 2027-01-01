@@ -3,8 +3,10 @@
 #   run_roman_stamp_checks.sh RANKING_RUN MAX_MB STAR [STAR ...]      does the change sit on the star?
 #   run_roman_stamp_checks.sh TRACK_RUN MAX_MB OBJECT [OBJECT ...]    is a trail at every predicted place? (stage M3)
 # Reads only the parts of each image that hold the stars. The first step needs the network; the check is offline.
+# The code, rules and lists must be committed, because the result records the commit. For a trial: ALLOW_UNCOMMITTED=1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/code_state.sh
 ranking="${1:?Give a run folder name from outputs/roman-catalog-search}"
 max_mb="${2:?Give a download limit in MB}"
 shift 2
@@ -16,6 +18,8 @@ source=outputs/roman-catalog-search/$ranking
 (cd "$source" && shasum -a 256 --check --quiet SHA256SUMS)
 dataset=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["dataset"])' "$source/summary.json")
 stamps=data/roman-datasets/$dataset/stamps/$ranking
+code=(src configs/moving_object_pixels_v1.json "configs/datasets/$dataset.json")
+code_state "${code[@]}" scripts/run_roman_stamp_checks.sh scripts/code_state.sh
 batch=$(date -u +%Y%m%dT%H%M%SZ)
 archive=outputs/roman-stamp-checks
 s=tmp/roman-stamp-checks/$batch
@@ -23,11 +27,11 @@ mkdir -p "$stamps" "$s/result" "$archive"
 trap 'rm -rf "$s"' EXIT
 export COPYFILE_DISABLE=1
 image=sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c
-tar -cf "$s/code.tar" --exclude '._*' src configs/moving_object_pixels_v1.json "configs/datasets/$dataset.json"
+tar -cf "$s/code.tar" --exclude '._*' "${code[@]}"
 limits=(--rm --pull=never -i --init --read-only --cpus 1.5 --memory 2g --memory-swap 2g --cap-drop ALL --security-opt no-new-privileges
         --tmpfs /work:rw,size=500m -w /work -e TMPDIR=/work -e HOME=/work -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1
         -e OPENBLAS_NUM_THREADS=1 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/work/src -e LIMIT="${LIMIT:-}"
-        -e BATCH="$batch" -e IMAGE="$image" -e DATASETS="$dataset" -e RANKING="$ranking" -e STARS="$*" -e MAX_MB="$max_mb")
+        -e BATCH="$batch" -e IMAGE="$image" -e CODE_COMMIT="$code_commit" -e CODE_COMMITTED="$code_committed" -e DATASETS="$dataset" -e RANKING="$ranking" -e STARS="$*" -e MAX_MB="$max_mb")
 unpack='tar --no-same-owner --warning=no-unknown-keyword -xf -'
 docker run "${limits[@]}" --name roman-stamp-plan --network none -e ROMAN_NETWORK_DISABLED=1 \
     --mount "type=bind,src=$PWD/$source,dst=/ranking,readonly" --entrypoint sh "$image" -ec "$unpack; python src/$module.py plan" \
