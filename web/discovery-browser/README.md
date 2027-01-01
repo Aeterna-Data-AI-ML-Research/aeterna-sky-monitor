@@ -57,7 +57,8 @@ Open **New scan** in the sidebar. Each card starts one scan. Change a setting, p
 | Search existing photos | `run_roman_lmc_discovery.sh search` | Include `wfi09-fresh` (off) | 2 to 6 min |
 | Rank stars by variability | `run_roman_lmc_variability_ranking.sh` | Shortest period (0.45 h, 0.2–6), longest period (12 h, 1–48), fewest measurements (40, 24–400), review the top (1%, 0.1–5), shared trend limit (0.5, 0.1–1), random seed | about 1 min |
 | Check stars in the pixels | `run_roman_lmc_star_checks.sh` | Stars (1 to 4 names), neighbor window (15 min, 6–60), control stars (30, 10–60) | 3 to 8 min per star |
-| Check for new Roman releases | `check_mast_lmc_releases.sh` | none | 1 to 2 min, needs the internet |
+| Watch the whole Roman archive | `watch_mast_archive.sh` | Regions to list (15, 5–25) | about 3 min the first time, then under 1 min, needs the internet |
+| Check for new LMC releases | `check_mast_lmc_releases.sh` | none | 1 to 2 min, needs the internet |
 
 The scripts take the same settings on the command line, for example `--min-period-h 0.3`. The finder's thresholds and the pixel gate are frozen, so they are not settings. Results of the ranking and the star checks are exploratory and promote nothing.
 
@@ -80,11 +81,11 @@ The other scans show the elapsed time, their settings and their output.
 
 The finder does not launch the science MAST acquire script. New exposures are the separate sidebar download. If the pinned finder image `sha256:e30b983c…` is not on this computer, the dashboard uses the local ARM64 rebuild `sha256:9665fba5…` (`roman-lmc-pilot:wfi10-rebuild-20261211`) and does not retag it as the old digest.
 
-A command-line catalog check, without downloading ASDF files, is `bash scripts/check_mast_lmc_releases.sh` from the repository root. It reuses this search client and MAST CAOM TAP.
+Two command-line catalog checks download no ASDF files. `bash scripts/watch_mast_archive.sh` covers every Roman program and maps repeated sky ([guide](../../docs/ARCHIVE_WATCH.md)). `bash scripts/check_mast_lmc_releases.sh` covers the LMC lists and reuses this search client.
 
 ## What you can do
 
-- Run four scans from the page with your own settings and watch progress (`host` mode)
+- Run five scans from the page with your own settings and watch progress (`host` mode)
 - Read saved ranking and star-check results
 - Published findings: the five verified articles (WFI01-820, WFI09-184508, WFI09-212287, LMC-1272, WFI09-180283) with tier and a link to the report
 - Dashboard: last scan, waiting stars (need more photos), open findings, pipeline runs
