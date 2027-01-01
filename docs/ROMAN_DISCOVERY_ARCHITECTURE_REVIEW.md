@@ -511,9 +511,10 @@ State on 1 January 2027, after the plan was carried out.
 What the results suggest doing next, in order:
 
 1. **Follow the three unmatched moving objects.** Search the other 17 detectors of the same night, and look for later nights near the predicted places. Two nights are the minimum for a report to the Minor Planet Center.
-2. **Search the second 1098 spot** (227 exposures), and the M13 and NGC 6811 series, with the catalog ranking. They are long, and the method is now tested.
-3. **Repeat the deep-field search after its next pass.** Lower the minimum number of reference stars per exposure from 30 to 15 in version 1.1 of the rules, before the new data is read.
-4. **Add a blend check to the few-visit rules** in the same version. Most unexplained finds in the test came from close pairs.
+2. **Follow the third 1098 series as it arrives.** The watcher found it on 1 January, hours after it began (31 December 23:24 UTC, near 52.97°, −8.65°). Freeze its list when the series ends, and keep the second half unread for confirmation.
+3. **Search the second 1098 spot** (227 exposures when frozen; a few more have arrived since), and the M13 and NGC 6811 series, with the catalog ranking. They are long, and the method is now tested.
+4. **Repeat the deep-field search after its next pass.** Lower the minimum number of reference stars per exposure from 30 to 15 in version 1.1 of the rules, before the new data is read.
+5. **Add a blend check to the few-visit rules** in the same version. Most unexplained finds in the test came from close pairs.
 
 ## 8. What was not confirmed
 
