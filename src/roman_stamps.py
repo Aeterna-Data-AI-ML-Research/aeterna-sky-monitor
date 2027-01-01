@@ -31,9 +31,10 @@ BAD_BITS = ('DO_NOT_USE', 'SATURATED', 'DEAD', 'HOT', 'TELEGRAPH', 'NO_LIN_CORR'
 MAX_OFFSET_PX = .15           # Stage 3 radius rule of the main protocol
 MAX_CHI2_P = .0027            # Stage 3 consistency rule of the main protocol
 NEIGHBOUR_PX, NEIGHBOUR_Z = 12., 2.   # Stage 3 rule on a shift toward a known neighbour
+PEAK_SHARE = .75               # a star always spills light into the pixels around it; a faulty pixel does not
 CLEAR, HINT = 5., 3.          # sigma: a change that can be placed, and one that is only suggested
 COLUMNS = ('name', 'kind', 'for_star', 'magnitude', 'change_percent', 'catalog_percent', 'significance', 'dx_px', 'dy_px',
-           'sigma_px', 'offset_px', 'offset_p', 'core_bad_pixels', 'neighbour_change', 'verdict')
+           'sigma_px', 'offset_px', 'offset_p', 'core_bad_pixels', 'neighbour_change', 'peak_share', 'verdict')
 
 
 def plan(series, ranking, names, controls=3, each=EACH):
@@ -143,6 +144,12 @@ def combine(images, masks):
     return np.nanmean(data, axis=0), np.nanstd(data, axis=0, ddof=1)/np.sqrt(np.maximum(count, 1)), count
 
 
+def peak_share(image, radius):
+    """Share of the light within 3 x 3 pixels that falls in the brightest one. Stars in F129 show 0.14 to 0.42."""
+    y, x = np.unravel_index(np.nanargmax(np.where(radius <= CORE, image, np.nan)), image.shape)
+    return float(image[y, x]/np.nansum(image[y-1:y+2, x-1:x+2]))
+
+
 def locate(bright, faint, bright_ok, faint_ok, centre):
     """Size and position of the change, by fitting the star's own image and its two shifts to the difference."""
     yy, xx = np.mgrid[:bright.shape[1], :bright.shape[2]]
@@ -173,7 +180,8 @@ def locate(bright, faint, bright_ok, faint_ok, centre):
     peak = float(np.max(np.abs(change[far]/error[far]))) if far.any() else 0.
     core = (change/error)[use]
     return dict(change=size, significance=size/size_error, offset=offset, sigma=sigma,
-                neighbour=peak/max(float(np.max(np.abs(core))), 1e-9), pixels=int(use.sum()))
+                neighbour=peak/max(float(np.max(np.abs(core))), 1e-9), pixels=int(use.sum()),
+                peak_share=peak_share(star, radius))
 
 
 def toward_neighbour(result, neighbours):
@@ -196,6 +204,8 @@ def judge(result, bad, neighbours=()):
         return ('TOO_WEAK' if abs(result['significance']) >= HINT else 'NO_CHANGE'), p
     if bad:
         return 'BAD_PIXELS', p
+    if result['peak_share'] > PEAK_SHARE:
+        return 'SINGLE_PIXEL', p
     if np.hypot(*result['offset']) > MAX_OFFSET_PX and p < MAX_CHI2_P:
         return 'OFF_CENTRE', p
     if toward_neighbour(result, neighbours):
@@ -244,7 +254,8 @@ def check():
             row.update(change_percent=round(100*result['change'], 2), significance=round(result['significance'], 1),
                        dx_px=round(float(result['offset'][0]), 3), dy_px=round(float(result['offset'][1]), 3),
                        sigma_px=round(float(np.mean(result['sigma'])), 3),
-                       offset_px=round(float(np.hypot(*result['offset'])), 3), neighbour_change=round(result['neighbour'], 2))
+                       offset_px=round(float(np.hypot(*result['offset'])), 3), neighbour_change=round(result['neighbour'], 2),
+                       peak_share=round(result['peak_share'], 2))
         if row['catalog_percent'] is not None:
             row['catalog_percent'] = round(row['catalog_percent'], 2)
         rows.append(row)

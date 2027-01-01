@@ -47,15 +47,30 @@ class PixelCheckTests(unittest.TestCase):
             self.assertNotEqual(verdict, 'ON_STAR', distance)
 
     def test_a_hint_is_not_called_steady(self):
-        result = dict(significance=4., offset=np.zeros(2), sigma=np.ones(2), neighbour=.5)
+        result = dict(significance=4., offset=np.zeros(2), sigma=np.ones(2), neighbour=.5, peak_share=.3)
         self.assertEqual(stamps.judge(result, 0)[0], 'TOO_WEAK')
         self.assertEqual(stamps.judge(dict(result, significance=2.), 0)[0], 'NO_CHANGE')
 
     def test_a_shift_toward_a_neighbour_fails(self):
-        result = dict(significance=9., offset=np.array([.3, 0.]), sigma=np.array([.12, .12]), neighbour=.5)
+        result = dict(significance=9., offset=np.array([.3, 0.]), sigma=np.array([.12, .12]), neighbour=.5, peak_share=.3)
         self.assertEqual(stamps.judge(result, 0, [(6., 0.)])[0], 'TOWARD_NEIGHBOUR')
         self.assertEqual(stamps.judge(result, 0, [(0., 6.), (-6., 0.)])[0], 'ON_STAR')
         self.assertEqual(stamps.judge(dict(result, sigma=np.array([.2, .2])), 0, [(6., 0.)])[0], 'ON_STAR')
+
+    def test_a_flickering_pixel_is_not_a_star(self):
+        def pixel(level):
+            stack, ok = self.stack((15., 15., 0.))
+            stack[:, 15, 15] += level
+            for y, x in ((14, 15), (16, 15), (15, 14), (15, 16)):
+                stack[:, y, x] += .02*level           # Charge coupling between pixels.
+            return stack, ok
+        self.assertEqual(self.verdict(pixel(320), pixel(220))[0], 'SINGLE_PIXEL')
+
+    def test_the_sharpest_star_is_still_a_star(self):
+        bright, faint = (self.stack((15., 15., flux, .45)) for flux in (4200, 3800))
+        verdict, result = self.verdict(bright, faint)
+        self.assertEqual(verdict, 'ON_STAR')
+        self.assertGreater(result['peak_share'], .4)
 
     def test_bad_pixels_in_the_core_are_reported(self):
         verdict, _result = self.verdict(self.stack((15.3, 14.8, 4200)), self.stack((15.3, 14.8, 3800)), bad=2)

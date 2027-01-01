@@ -121,9 +121,9 @@ The [source 820 verification audit](ROMAN_LMC_SOURCE_820_VERIFICATION.md) traces
 - The project is a general search engine for public Roman data. Start from the [archive watcher](ARCHIVE_WATCH.md), freeze a list with `scripts/watch_mast_archive.py freeze`, and fetch official catalogs with `scripts/fetch_roman_products.py`. Do not write a new LMC-style fetcher for another field.
 - The [first catalog searches](research/ROMAN_CATALOG_SEARCHES_2027_01.md) cover programs 1098, 1400 and 1083. Official catalogs are steady to 0.3–0.7% between magnitudes 19 and 22 in an uncrowded field. Everything there is exploratory. Keep its trial counts separate from the LMC searches.
 - [Few-visit](protocols/FEW_VISIT_TRACK.md) and [moving-object](protocols/MOVING_OBJECT_TRACK.md) candidates have their own frozen rules and grades. Never write them as tiers of the main protocol. Change a rule only in a new version, before reading the data it will be used on.
-- A few-visit find needs `scripts/run_roman_stamp_checks.sh` before it counts. Most unexplained finds in the test were close pairs of stars.
+- A few-visit find needs `scripts/run_roman_stamp_checks.sh` before it counts. Most unexplained finds in the test were close pairs of stars. Where the telescope held still, a faulty pixel looks like a faint star: 65 of 3,707 entries in program 1098 are probably that.
 - Use `scripts/match_known_asteroids.py` for known objects. It sends Roman's own place, and it refuses an answer that fails its cross-check. A failed lookup never means that nothing is there.
-- Three moving objects in program 1083 match no known object and need a second night. Their frozen places are in `configs/tracks-1083-f106-wfi09-a.json`.
+- Three moving objects in program 1083 match no known object. They need the image check (stage M3) and a second night. Their frozen places are in `configs/tracks-1083-f106-wfi09-a.json`.
 - Open decisions for the owner: run the watcher on a schedule, subscribe to MAST emails, and whether to lift the pause on ML. The [plan](ROMAN_DISCOVERY_ARCHITECTURE_REVIEW.md#7-next-steps) lists the state of every step. The [Bulge plan](BULGE_FIRST_DAY_PLAN.md) starts with checks in January 2027.
 
 ## TESS transit validation

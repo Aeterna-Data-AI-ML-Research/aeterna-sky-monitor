@@ -51,6 +51,7 @@ A candidate is a reason to look again. Only `FEW_VISIT_CONFIRMED` may be called 
 - **Veto limit.** If single exposures still supply the candidates after three have been removed, the field is `UNDERPOWERED` and nothing is graded.
 - **Large fields.** When there are so many sources that one changing star could not pass the cut, the result is `UNDERPOWERED`, not `NO_CANDIDATES`. With 200 shuffles this starts at about 4,000 sources. Larger fields need more shuffles, and so a new rules version.
 - **Missing catalogs.** F0 now fails when any listed exposure is missing.
+- **Faulty pixels.** The pixel check of F3 now rejects a source with more than 75% of its light in one pixel.
 - **Planted changes** are judged one at a time. Planted together, they made the cut easier for each other.
 
 ## Trial count
