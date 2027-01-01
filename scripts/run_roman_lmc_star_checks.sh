@@ -25,6 +25,7 @@ docker run --rm --name roman-lmc-star-checks --pull=never --init --read-only --n
     --tmpfs /work:rw,size=100m -w /work -e TMPDIR=/work -e HOME=/work -e ROMAN_NETWORK_DISABLED=1 \
     -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e NUMEXPR_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
     -e PYTHONHASHSEED=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/work/src \
+    -e RANKING="${RANKING:-}" \
     -e CODE_COMMIT="$code_commit" -e CODE_COMMITTED="$code_committed" \
     -v "$PWD/src:/work/src:ro" -v "$PWD/outputs:/work/outputs:ro" ${mounts[@]+"${mounts[@]}"} \
     -v "$PWD/tmp/roman-lmc-holdout:/work/tmp/roman-lmc-holdout:ro" \

@@ -1,6 +1,6 @@
 """Search the 25-catalog roster around ranked stars.
 
-    PYTHONPATH=src python3 src/roman_lmc_star_checks_catalogs.py [NAME ...]
+    bash scripts/run_roman_lmc_star_check_catalogs.sh [NAME ...]
 
 Uses RANKING, or the newest sealed folder under outputs/roman-lmc-variability-ranking/.
 Only positions are sent out. Saves every receipt; decides nothing about the stars.
@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from progress import file_sha256, parse_sha256sums
+from progress import file_sha256, parse_sha256sums, write_sha256sums
 
 RANKING_ROOT = Path('outputs/roman-lmc-variability-ranking')
 STARS = ('WFI09-243430', 'WFI03-80941', 'WFI09-244831')
@@ -75,6 +75,7 @@ def main():
         for k, r in summary[name].items():
             print(name, k, r['status'], r['separations_arcsec'][:4], r['error'][:90], flush=True)
     (Path('result')/'remote_summary.json').write_text(json.dumps(summary, indent=1)+'\n')
+    write_sha256sums(Path('result'))
 
 
 if __name__ == '__main__':

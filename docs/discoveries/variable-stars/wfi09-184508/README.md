@@ -15,6 +15,8 @@ The second signal repeated at the predicted phase in 133 additional WFI09 visits
 
 The v2026.2.2 audit passed provenance and catalog checks. The detector history is incomplete, the limits on light from neighboring stars remain open, and the available colors do not establish a stellar class.
 
+Replay the frozen catalog stages with `bash scripts/run_roman_lmc_184508_catalogs.sh query RUN`, then `assess` and `preflight`. Pass `QUERY_RUN` and `ASSESS_RUN` when those earlier stages used a different run ID. `preflight` exits 1 when the requested 12.6-day baseline is still absent.
+
 ## Files
 
 - [Sealed v2026.2.2 verification receipt · run 20261213T230833Z](files/verification-gate-receipt.json)

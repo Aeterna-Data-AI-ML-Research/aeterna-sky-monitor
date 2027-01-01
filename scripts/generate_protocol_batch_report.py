@@ -7,10 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-DEFAULT_STORE_DOCS = Path(
-    "/Users/mz/Library/Application Support/Cursor/AgentStores/"
-    "cursor_agent_stores/bc-a03b52d0-38b8-4b9f-b265-3c2aa0dafe5b/files/docs"
-)
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def sha256(path: Path) -> str:
@@ -47,9 +44,9 @@ def write_report(text: str, paths: list[Path]):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch", type=Path, help="Batch directory containing screening.json")
-    parser.add_argument("--root", type=Path, default=Path("/Volumes/pics/kaggle/roman"))
+    parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--extra", action="append", default=[], type=Path)
-    parser.add_argument("--store-docs", type=Path, default=DEFAULT_STORE_DOCS)
+    parser.add_argument("--store-docs", type=Path, help="Optional extra directory for a copy of the report")
     parser.add_argument("--print", dest="show", action="store_true", help="Print the report")
     args = parser.parse_args(argv)
     root = args.root.resolve()
@@ -59,9 +56,10 @@ def main(argv=None):
     outputs = [
         batch / "protocol-14-leads.md",
         root / "tmp/roman-lmc-discovery/protocol-14-leads.md",
-        args.store_docs / "protocol-14-leads.md",
         *args.extra,
     ]
+    if args.store_docs is not None:
+        outputs.append(args.store_docs / "protocol-14-leads.md")
     write_report(text, outputs)
     print(text, end="" if text.endswith("\n") else "\n")
 

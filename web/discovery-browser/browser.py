@@ -540,7 +540,7 @@ def live_scan():
                     dec_deg=payload.get("dec_deg"),
                     period_hours=payload.get("period_hours"),
                 ))
-    except (FileNotFoundError, sqlite3.OperationalError):
+    except FileNotFoundError:
         pass
     return dict(
         scored=scored,
@@ -909,7 +909,7 @@ def _patch_found_cached(mtime_ns, size, path_str):
                     scored[patch] = row["recorded_at"]
                 else:
                     other[patch] = row["recorded_at"]
-    except (FileNotFoundError, sqlite3.OperationalError, OSError):
+    except (FileNotFoundError, OSError):
         return {}
     found = dict(other)
     found.update(scored)

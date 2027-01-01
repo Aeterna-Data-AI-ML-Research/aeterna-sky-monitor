@@ -45,6 +45,23 @@ class StarChecks(unittest.TestCase):
         return dict(tests=dict(discovery=tests(discovery), holdout=tests(holdout), combined=tests(combined)),
                     controls_same_frames=[dict(half='combined', significance=control)])
 
+    def test_ranking_archive_uses_the_named_or_newest_sealed_run(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            older, newer = root/'20261222T105129Z', root/'20261223T000000Z'
+            for path in (older, newer):
+                path.mkdir()
+                (path/'SHA256SUMS').write_text('x  ranking.csv\n')
+            with patch.object(self.checks, 'RANKING_ROOT', root), patch.dict(os.environ, {}, clear=False):
+                os.environ.pop('RANKING', None)
+                self.assertEqual(self.checks.ranking_archive(), newer)
+            with patch.object(self.checks, 'RANKING_ROOT', root), patch.dict(os.environ, RANKING='20261222T105129Z'):
+                self.assertEqual(self.checks.ranking_archive(), older)
+
     def test_verdict(self):
         verdict = lambda *a, **k: self.checks.verdict(self.entry(*a, **k))['code']  # noqa: E731
         self.assertEqual(verdict(True, True, True), 'passes')

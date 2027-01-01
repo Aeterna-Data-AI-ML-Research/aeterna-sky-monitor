@@ -49,6 +49,8 @@ COPYFILE_DISABLE=1 tar --no-xattrs --exclude='._*' --exclude='.DS_Store' -cf - \
 
 The homepage shows four labeled candidates on the WFI09/F146 exposure from visit `0101802001001001001`. **Full sky map** opens a static figure that also locates WFI01-820. **Sky map** in the header and **Interactive map** below the image open the [interactive explorer](../site/sky-map/index.html) at `site/sky-map/`.
 
+Regenerate the static homepage figure with `bash scripts/render_dashboard_map.sh`. It needs the discovery exposure, the graphics wheels under `tmp/roman-lmc-graphics/wheels/`, and writes `site/images/lmc-five-sources.png`.
+
 ## Interactive sky map
 
 The overview uses [Aladin Lite 3.9.5](https://github.com/cds-astro/aladin-lite#embed-it-into-your-project) from CDS. Its linked viewer logo stays visible. The browser reads the [SAGE-LMC color survey](https://irsa.ipac.caltech.edu/data/hips/Spitzer/SAGE-LMC/properties) directly from NASA/IPAC IRSA. This is an infrared composite from Spitzer observations. Red maps to MIPS 24 µm, green to IRAC 8 µm and blue to IRAC 3.6 µm. Blank margins are outside survey coverage. The site does not redistribute survey tiles. The original Roman detector viewer remains available if the Aladin script or WebGL 2 cannot initialize.

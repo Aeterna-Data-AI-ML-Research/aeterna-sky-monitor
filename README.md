@@ -47,7 +47,7 @@ Start with a small integrity check. From the repository root, verify the archive
 
 This checks that the files match the archived hashes. To evaluate the scientific conclusion, read the [detector-history analysis](docs/research/roman-lmc-classes/WFI09-180283/wing-followup/README.md) alongside the [receipt](docs/discoveries/variable-stars/wfi09-180283/files/gate_receipt.json).
 
-For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.md). Science runs separate network acquisition from offline analysis, pin the image digest, run `--read-only --network none`, and log progress to SQLite. The large exposure archives and working databases stay outside Git. The [Integrity tests workflow](.github/workflows/integrity.yml) runs the verification unit tests and Docker-launcher checks on pull requests.
+For a full replay, follow the [Docker setup and data guide](docs/PROJECT_GUIDE.md). Science runs separate network acquisition from offline analysis, pin the image digest, run `--read-only --network none`, and log progress to SQLite. The large exposure archives and working databases stay outside Git. The [Integrity tests workflow](.github/workflows/integrity.yml) runs the verification unit tests and Docker-launcher checks on pushes and pull requests.
 
 ## Run the local research dashboard
 
@@ -88,7 +88,8 @@ The project is not tied to the Large Magellanic Cloud. These tools work on every
 | Search a field seen in a few visits | `bash scripts/run_roman_catalog_search.sh few-visit NAME ...` ([rules](docs/protocols/FEW_VISIT_TRACK.md)) |
 | Search for moving objects | `bash scripts/run_roman_catalog_search.sh movers NAME` ([rules](docs/protocols/MOVING_OBJECT_TRACK.md)) |
 | Check chosen stars or moving objects in the images | `bash scripts/run_roman_stamp_checks.sh RUN MAX_MB NAME ...` |
-| Search the 25-catalog roster around ranked LMC stars | `PYTHONPATH=src python3 src/roman_lmc_star_checks_catalogs.py [NAME ...]` |
+| Search the 25-catalog roster around ranked LMC stars | `bash scripts/run_roman_lmc_star_check_catalogs.sh [NAME ...]` |
+| Match known asteroids to a frozen moving-object list | `python3 scripts/match_known_asteroids.py configs/tracks-1083-f106-wfi09-a.json` ([rules](docs/protocols/MOVING_OBJECT_TRACK.md)) |
 
 Read the [first results](docs/research/ROMAN_CATALOG_SEARCHES_2027_01.md). They are exploratory.
 

@@ -9,6 +9,7 @@ frames, and also their own groups, to show what ordinary stars do.
 import argparse
 import csv
 import json
+import os
 import re
 import resource
 import warnings
@@ -22,7 +23,7 @@ from progress import file_sha256, network_disabled, parse_sha256sums, write_sha2
 from roman_lmc_variability_ranking import (EPOCH_GAP_HOURS, BLOCK_HOURS, block_order, frequencies, positive_range, sinusoid_scores,
                                            standardize)
 
-RANKING = Path('outputs/roman-lmc-variability-ranking/20261222T105129Z')
+RANKING_ROOT = Path('outputs/roman-lmc-variability-ranking')
 FIELD = Path('outputs/roman-lmc-class-search/20261213T174013Z')
 HOLD = Path('outputs/roman-lmc-holdout/20261211T044638Z')
 PACKS = Path('tmp/roman-lmc-holdout/20261211T044638Z')
@@ -114,6 +115,21 @@ def sealed(root, name):
             check(sums[name] == file_sha256(root/name), f'{root/name} changed')
             return root/name
     raise ValueError(f'{root/name} is not sealed')
+
+
+def ranking_archive():
+    """Newest sealed ranking, unless RANKING names one run folder."""
+    chosen = os.environ.get('RANKING', '').strip()
+    if chosen:
+        path = Path(chosen)
+        if not path.is_absolute():
+            path = RANKING_ROOT/chosen if '/' not in chosen else Path(chosen)
+        check((path/'SHA256SUMS').is_file(), f'{path} is not a sealed ranking archive')
+        return path
+    runs = sorted(path for path in RANKING_ROOT.iterdir()
+                  if re.fullmatch(r'\d{8}T\d{6}Z', path.name) and (path/'SHA256SUMS').is_file())
+    check(runs, 'No sealed ranking archive')
+    return runs[-1]
 
 
 def neighbor_prediction(t, y):
@@ -551,12 +567,14 @@ def main():
 
     def log(stage, status, **details):
         events.append(dict(stage=stage, status=status, **details))
-    with sealed(RANKING, 'ranking.csv').open() as stream:
+    ranking = ranking_archive()
+    with sealed(ranking, 'ranking.csv').open() as stream:
         peaks = {r['name']: float(r['search_peak_h']) for r in csv.DictReader(stream)}
     stars, shared, images, table = {}, {}, {}, []
     for name in names:
         if name == ELSEWHERE:
             continue
+        check(name in peaks, f'{name} is not in that ranking')
         stars[name], shared[name], extra, rows = wfi09(curves, name, log)
         images.update(extra)
         table.extend(rows)
@@ -574,7 +592,7 @@ def main():
             writer.writeheader()
             writer.writerows(table)
     report = dict(stars=stars, wfi09=shared, events=events, code=code_version(), code_sha256=file_sha256(Path(__file__)),
-                  ranking_sha256=file_sha256(sealed(RANKING, 'ranking.csv')),
+                  ranking_sha256=file_sha256(sealed(ranking, 'ranking.csv')),
                   settings=dict(settings['values'], changed=settings['changed'], references=REFERENCES, seed=SEED),
                   peak_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024)
     (OUT/'pixel_checks.json').write_text(json.dumps(report, indent=1, allow_nan=False, default=float)+'\n')

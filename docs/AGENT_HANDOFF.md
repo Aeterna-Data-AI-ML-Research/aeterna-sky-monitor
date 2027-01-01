@@ -123,6 +123,8 @@ The [source 820 verification audit](ROMAN_LMC_SOURCE_820_VERIFICATION.md) traces
 - [Few-visit](protocols/FEW_VISIT_TRACK.md) and [moving-object](protocols/MOVING_OBJECT_TRACK.md) candidates have their own frozen rules and grades. Never write them as tiers of the main protocol. Change a rule only in a new version, before reading the data it will be used on.
 - A few-visit find needs `scripts/run_roman_stamp_checks.sh` before it counts. Most unexplained finds in the test were close pairs of stars. Where the telescope held still, a faulty pixel looks like a faint star: 65 of 3,707 entries in program 1098 are probably that.
 - Use `scripts/match_known_asteroids.py` for known objects. It sends Roman's own place, and it refuses an answer that fails its cross-check. A failed lookup never means that nothing is there.
+- Ranked-star catalog checks use `bash scripts/run_roman_lmc_star_check_catalogs.sh`. The frozen WFI09-184508 catalog stages use `bash scripts/run_roman_lmc_184508_catalogs.sh`.
+- Rebuild a screening report from a batch folder with `python3 scripts/generate_protocol_batch_report.py BATCH`.
 - Three moving objects in program 1083 match no known object. They passed the image check (stage M3) and need a second night, which Roman's public archive did not have on 1 January 2027. Their frozen places are in `configs/tracks-1083-f106-wfi09-a.json`.
 - Open decisions for the owner: run the watcher on a schedule, subscribe to MAST emails, and whether to lift the pause on ML. The [plan](ROMAN_DISCOVERY_ARCHITECTURE_REVIEW.md#7-next-steps) lists the state of every step. The [Bulge plan](BULGE_FIRST_DAY_PLAN.md) starts with checks in January 2027.
 

@@ -20,4 +20,4 @@ The follow-up used commit 438c44bed88df0c0557f9fe25c50e56f7988e67b and two froze
 
 Use outputs/roman-verification/20261219T092757Z-sprint14/ for the sealed archive. See verified/gate_receipt.json, followup.csv, supplement.json, history.json, supplement_history.json, registration_check.json, joint.json and refined.json. The latter gives 16th, 50th and 84th percentiles and per-detector noise intervals. The ±35 s clock stress test is a sensitivity check. The joint filter fit is diagnostic and uses the original geometry, not an independent calibration.
 
-Science ran offline in pinned read-only Docker, 1.5 CPUs, 2 GiB including swap, one numerical thread, seed 20261213. Only metadata and bounded acquisitions had network access. Each step has a code snapshot and events in progress.sqlite3.
+Science ran offline in pinned read-only Docker, 1.5 CPUs, 2 GiB including swap, one numerical thread, seed 20261213. Only metadata and bounded acquisitions had network access. Each step has a code snapshot and events in progress.sqlite3. Replay the grade with `bash scripts/run_roman_lmc_sprint14.sh`.

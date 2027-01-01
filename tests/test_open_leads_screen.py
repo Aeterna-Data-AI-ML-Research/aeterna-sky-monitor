@@ -212,5 +212,28 @@ class SharedPeriodAndParking(unittest.TestCase):
         self.assertEqual(text.strip().splitlines()[-1], "SQLite: `/tmp/progress.sqlite3`")
 
 
+class ProtocolBatchReport(unittest.TestCase):
+    def test_report_stays_inside_the_chosen_root(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "generate_protocol_batch_report",
+            Path(__file__).resolve().parents[1] / "scripts/generate_protocol_batch_report.py",
+        )
+        report = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(report)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            batch = root / "batch"
+            batch.mkdir()
+            (batch / "screening.json").write_text(json.dumps(dict(
+                scanned=1, title_field="LMC", confirmed=[], real_leads=[],
+                rejected_groups=[], parked=0, sqlite=str(root / "progress.sqlite3"),
+            )))
+            report.main([str(batch), "--root", str(root)])
+            self.assertTrue((batch / "protocol-14-leads.md").is_file())
+            self.assertTrue((root / "tmp/roman-lmc-discovery/protocol-14-leads.md").is_file())
+            self.assertEqual(report.ROOT, Path(__file__).resolve().parents[1])
+
+
 if __name__ == "__main__":
     unittest.main()

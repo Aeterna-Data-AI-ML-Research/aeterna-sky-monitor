@@ -5,7 +5,8 @@
     fetch_roman_products.py configs/datasets/1098-f129-wfi09-a.json --max-total-mb 1500
 
 Files go to data/roman-datasets/<dataset>/<product>/ with a manifest of sizes and checksums. A second
-run skips files that are already there and intact. Nothing is fetched beyond the byte limit.
+run rechecks each local file against the MAST digest and fetches anything missing or stale. Nothing
+is fetched beyond the byte limit.
 """
 from __future__ import annotations
 

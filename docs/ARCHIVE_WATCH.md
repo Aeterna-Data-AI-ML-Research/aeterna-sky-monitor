@@ -10,7 +10,7 @@ It replaces the habit of judging new data by place and filter, which hid two 48-
 bash scripts/watch_mast_archive.sh
 ```
 
-The first run takes about 2 minutes and reads every image footprint. Later runs re-read only the program and filter groups whose file count changed, and take about 35 seconds. The dashboard has the same check under **New scan**.
+The first run takes about 2 minutes and reads every image footprint. Later runs re-read only the program and filter groups whose file count or first or last exposure time changed, and take about 35 seconds. The dashboard has the same check under **New scan**.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -53,7 +53,7 @@ This writes `configs/datasets/<name>.json` with the exposure names, times and a 
 python3 scripts/fetch_roman_products.py configs/datasets/1098-f129-wfi09-a.json --pick 5
 ```
 
-This downloads the official source catalogs of the list to `data/roman-datasets/`, with a checksum for every file. It stops at 100 MB unless `--max-total-mb` allows more, and a second run fetches only what is missing. The searches that use them are described in the [first results](research/ROMAN_CATALOG_SEARCHES_2027_01.md#7-reproduce).
+This downloads the official source catalogs of the list to `data/roman-datasets/`, with a checksum for every file. It stops at 100 MB unless `--max-total-mb` allows more. A second run rechecks each local file against the MAST digest and fetches anything missing or stale. The searches that use them are described in the [first results](research/ROMAN_CATALOG_SEARCHES_2027_01.md#7-reproduce).
 
 ## Limits
 

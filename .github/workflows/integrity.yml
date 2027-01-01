@@ -8,12 +8,14 @@ on:
       - "tests/**"
       - "config/**"
       - "configs/**"
-      - "docs/protocols/**"
-      - "docs/discoveries/**"
+      - "docs/**"
       - "web/discovery-browser/**"
       - "Dockerfile"
       - "requirements.txt"
       - "ruff.toml"
+      - "README.md"
+      - "LICENSE"
+      - ".gitignore"
       - ".github/workflows/integrity.yml"
   pull_request:
     paths:
@@ -22,12 +24,14 @@ on:
       - "tests/**"
       - "config/**"
       - "configs/**"
-      - "docs/protocols/**"
-      - "docs/discoveries/**"
+      - "docs/**"
       - "web/discovery-browser/**"
       - "Dockerfile"
       - "requirements.txt"
       - "ruff.toml"
+      - "README.md"
+      - "LICENSE"
+      - ".gitignore"
       - ".github/workflows/integrity.yml"
   workflow_dispatch:
 

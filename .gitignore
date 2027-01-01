@@ -2,6 +2,7 @@
 /data/
 /outputs/
 /tmp/
+/result/
 *.asdf
 *.fits
 *.fit

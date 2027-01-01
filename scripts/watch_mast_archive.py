@@ -143,7 +143,7 @@ def image_groups(groups):
 
 
 def refresh(db, groups, run_id, opener=urlopen, step=lambda text: None):
-    """Re-read every group whose file count differs from the local copy. Returns what was added and removed."""
+    """Re-read every group whose file count or first/last time differs from the local copy."""
     have = {(program, optical): (count, first, last) for program, optical, count, first, last in
             db.execute("SELECT program, filter, COUNT(*), MIN(t_min), MAX(t_min) FROM exposure GROUP BY program, filter")}
     wanted = image_groups(groups)

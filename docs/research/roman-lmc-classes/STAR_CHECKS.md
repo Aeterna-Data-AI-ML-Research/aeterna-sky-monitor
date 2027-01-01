@@ -57,7 +57,8 @@ These stars were not new to the project when the ranking listed them.
 ## Reproduce
 
 ```bash
-bash scripts/run_roman_lmc_star_checks.sh --stars WFI09-243430,WFI09-244831,WFI09-226212
+RANKING=20261222T105129Z bash scripts/run_roman_lmc_star_checks.sh --stars WFI09-243430,WFI09-244831,WFI09-226212
+RANKING=20261222T105129Z bash scripts/run_roman_lmc_star_check_catalogs.sh WFI09-243430 WFI03-80941 WFI09-244831
 ```
 
-The same check is on the **New scan** tab of the [local dashboard](../../../web/discovery-browser/README.md#run-a-scan). Archives, kept out of Git, are in `outputs/roman-lmc-star-checks/` and `outputs/roman-lmc-star-check-catalogs/20261222T113500Z/`. Run `20261222T112401Z` holds the WFI03-80941 result. Run `20261222T111633Z` is superseded. Run `20261222T113026Z` is an earlier copy of the final run with the same pixel results. Code: [roman_lmc_star_checks.py](../../../src/roman_lmc_star_checks.py).
+The pixel check is also on the **New scan** tab of the [local dashboard](../../../web/discovery-browser/README.md#run-a-scan). The catalog command needs the network and writes a sealed folder under `outputs/roman-lmc-star-check-catalogs/`. Without `RANKING`, both commands use the newest sealed ranking. Archives, kept out of Git, are in `outputs/roman-lmc-star-checks/` and `outputs/roman-lmc-star-check-catalogs/20261222T113500Z/`. Run `20261222T112401Z` holds the WFI03-80941 result. Run `20261222T111633Z` is superseded. Run `20261222T113026Z` is an earlier copy of the final run with the same pixel results. Code: [roman_lmc_star_checks.py](../../../src/roman_lmc_star_checks.py) and [roman_lmc_star_checks_catalogs.py](../../../src/roman_lmc_star_checks_catalogs.py).

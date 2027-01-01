@@ -510,6 +510,11 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual(scan["alerts"], 0)
         self.assertEqual(scan["findings"], [])
 
+    def test_live_scan_raises_when_the_ledger_is_locked(self):
+        with patch.object(browser, "connect", side_effect=sqlite3.OperationalError("database is locked")):
+            with self.assertRaises(sqlite3.OperationalError):
+                browser.live_scan()
+
     def test_scan_modal_contract(self):
         html = (ROOT / "web/discovery-browser/static/index.html").read_text()
         self.assertIn('data-action="live"', html)
