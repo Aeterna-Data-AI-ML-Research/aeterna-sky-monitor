@@ -166,6 +166,8 @@ bash scripts/run_roman_stamp_checks.sh 20270101T100222Z 550 M303.51828-19.89178 
 
 Each run writes a folder with checksums under `outputs/`, which stays out of Git.
 
+Runs made after this report also save the commit and the checksums of their source files in `summary.json`, and stop when the code, rules or lists differ from the last commit. To try out uncommitted code, set `ALLOW_UNCOMMITTED=1`; the result then says so.
+
 | Run | Folder |
 | --- | --- |
 | Ranking and few-visit test, 1098 | `outputs/roman-catalog-search/20270101T102518Z` (first run: `20270101T094657Z`) |

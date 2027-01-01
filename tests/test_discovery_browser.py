@@ -171,7 +171,7 @@ class DiscoveryBrowser(unittest.TestCase):
             import app as webapp
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
-        client = TestClient(webapp.app)
+        client = TestClient(webapp.app, base_url="http://127.0.0.1:8080")
         health = client.get("/api/health")
         self.assertEqual(health.status_code, 200)
         self.assertFalse(health.json()["jobs"])
@@ -371,6 +371,23 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertEqual((saved, errors), (1, 0))
         self.assertEqual(written, b"#ASDF")
 
+    def test_only_local_host_names_are_served(self):
+        try:
+            from fastapi.testclient import TestClient
+            import app as webapp
+        except ImportError:
+            self.skipTest("fastapi TestClient unavailable")
+        local = {"X-Aeterna-Request": "1"}
+        for name in ("http://127.0.0.1:8080", "http://localhost:8123"):
+            self.assertEqual(TestClient(webapp.app, base_url=name).get("/api/tables").status_code, 200)
+        for name in ("http://attacker.example:8080", "http://127.0.0.1.attacker.example", "http://localhost.attacker.example"):
+            client = TestClient(webapp.app, base_url=name, headers=local)
+            self.assertEqual(client.get("/").status_code, 400)
+            self.assertEqual(client.get("/api/tables").status_code, 400)
+            with patch("jobs.start") as start:
+                self.assertEqual(client.post("/api/jobs?job=ranking").status_code, 400)
+            start.assert_not_called()
+
     def test_source_download_requires_a_check_and_a_local_request(self):
         import sources
         try:
@@ -379,10 +396,10 @@ class DiscoveryBrowser(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
         sources.reset_for_tests()
-        open_client = TestClient(webapp.app)
+        open_client = TestClient(webapp.app, base_url="http://127.0.0.1:8080")
         self.assertEqual(open_client.post("/api/sources/check").status_code, 403)
         self.assertEqual(open_client.post("/api/sources/download").status_code, 403)
-        client = TestClient(webapp.app, headers={"X-Aeterna-Request": "1"})
+        client = TestClient(webapp.app, base_url="http://127.0.0.1:8080", headers={"X-Aeterna-Request": "1"})
         denied = client.post("/api/sources/download")
         self.assertEqual(denied.status_code, 400)
         self.assertIn("Check", denied.json()["detail"])
@@ -734,7 +751,7 @@ class DiscoveryJobs(unittest.TestCase):
 
         from fastapi.testclient import TestClient
         from app import app
-        client = TestClient(app)
+        client = TestClient(app, base_url="http://127.0.0.1:8080")
         self.assertIsNone(client.get("/api/results/ranking").json()["run"])
         folder = self.repo / "outputs/roman-lmc-variability-ranking/20261222T100030Z"
         folder.mkdir(parents=True)
@@ -755,7 +772,7 @@ class DiscoveryJobs(unittest.TestCase):
     def test_http_start_takes_settings(self):
         from fastapi.testclient import TestClient
         from app import app
-        client = TestClient(app)
+        client = TestClient(app, base_url="http://127.0.0.1:8080")
         local = {"X-Aeterna-Request": "1"}
         for body in (b"{not json", b"\xff\xfe"):
             self.assertEqual(client.post("/api/jobs?job=ranking", headers=local, content=body).status_code, 400)
@@ -927,7 +944,7 @@ class DiscoveryJobs(unittest.TestCase):
             import app as webapp
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
-        client = TestClient(webapp.app)
+        client = TestClient(webapp.app, base_url="http://127.0.0.1:8080")
         first = client.get("/api/jobs")
         self.assertEqual(first.status_code, 200)
         self.assertTrue(first.json()["pipeline"]["events"])
@@ -945,7 +962,7 @@ class DiscoveryJobs(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
         self.script.write_text("#!/bin/sh\necho hold\nexec sleep 30\n")
-        client = TestClient(webapp.app, headers={"X-Aeterna-Request": "1"})
+        client = TestClient(webapp.app, base_url="http://127.0.0.1:8080", headers={"X-Aeterna-Request": "1"})
         self.assertEqual(client.post("/api/jobs?job=search").status_code, 200)
         paused = client.post("/api/jobs/pause")
         self.assertEqual(paused.status_code, 200)
@@ -972,7 +989,7 @@ class DiscoveryJobs(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
         self.script.write_text("#!/bin/sh\necho hold\nexec sleep 30\n")
-        client = TestClient(webapp.app, headers={"X-Aeterna-Request": "1"})
+        client = TestClient(webapp.app, base_url="http://127.0.0.1:8080", headers={"X-Aeterna-Request": "1"})
         started = client.post("/api/jobs?job=search")
         self.assertEqual(started.status_code, 200)
         self.assertEqual(started.json()["status"], "running")
@@ -989,7 +1006,7 @@ class DiscoveryJobs(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi TestClient unavailable")
         self.script.write_text("#!/bin/sh\nexec sleep 30\n")
-        client = TestClient(webapp.app)
+        client = TestClient(webapp.app, base_url="http://127.0.0.1:8080")
         denied = client.post("/api/jobs?job=search")
         self.assertEqual(denied.status_code, 403)
         allowed = client.post(

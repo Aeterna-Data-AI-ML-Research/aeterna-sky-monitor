@@ -21,10 +21,11 @@ Each receipt follows a [shared JSON schema](docs/protocols/gate_schema.json) and
 
 The first campaign uses Roman commissioning observations. Dataset M (program 1018) provides repeated F146 images for measuring brightness changes. Dataset Q (program 1006) adds multiband measurements where the fields overlap.
 
-The showcase follows five variable-star candidates. Open a source record to inspect its measurements, figures and limitations.
+The showcase follows six variable-star candidates. Open a source record to inspect its measurements, figures and limitations.
 
 | Candidate | Question under investigation |
 | --- | --- |
+| [WFI09-2986](docs/discoveries/variable-stars/wfi09-2986/README.md) | Is the cycle 4.20 hours, or is this an 8.40-hour binary? |
 | [WFI01-820](docs/discoveries/variable-stars/wfi01-820/README.md) | Can nearby stars explain the repeating signal near 1.60 hours? |
 | [WFI09-184508](docs/discoveries/variable-stars/wfi09-184508/README.md) | Can a new observing epoch distinguish the 2.6241-hour audit result from the original two-period fit? |
 | [WFI09-212287](docs/discoveries/variable-stars/wfi09-212287/README.md) | Does the 10.067-hour signal keep its phase across detectors? |

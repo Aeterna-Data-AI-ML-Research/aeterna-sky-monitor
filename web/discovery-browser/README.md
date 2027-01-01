@@ -4,7 +4,7 @@ Graphic local web server for [Aeterna Sky Monitor](https://github.com/Aeterna-Da
 
 Use this when you already have discovery files on disk and want to browse them in a browser: `progress.sqlite3`, screening JSON, light curves, and native stamps.
 
-The default launcher (`host`) can start four scans from the page, change their settings, show live progress and list saved results. See [Run a scan](#run-a-scan). None of them downloads photos. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk. **Select files to download** opens that list grouped by detector and date, with the visit and program on each row. Click a detector row for a map and counts of the files already saved.
+The default launcher (`host`) can start five scans from the page, change their settings, show live progress and list saved results. See [Run a scan](#run-a-scan). None of them downloads photos. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk. **Select files to download** opens that list grouped by detector and date, with the visit and program on each row. Click a detector row for a map and counts of the files already saved.
 
 This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/). That static site is a separate Docker preview on port 8000; see [docs/DASHBOARD.md](../../docs/DASHBOARD.md#serve-with-docker).
 
@@ -66,6 +66,8 @@ Below the cards, the tab lists saved runs from `outputs/roman-lmc-variability-ra
 
 One scan runs at a time. The first three run offline in a container limited to 1.5 CPUs and 2 GiB. The page warns when the computer is already busy.
 
+The ranking and the star checks save the commit and the checksums of their source files with each result. They stop when `src/` or their script differs from the last commit. To try out uncommitted code, start the script or the dashboard with `ALLOW_UNCOMMITTED=1`; the result then says that its code was not committed.
+
 ### Live progress
 
 Click the in-progress status chip to open the live progress modal. Its counts, progress bar, elapsed time, and ETA are for this run. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running, and the open modal refreshes the clock about once a second. For the finder it shows:
@@ -87,7 +89,7 @@ Two command-line catalog checks download no ASDF files. `bash scripts/watch_mast
 
 - Run five scans from the page with your own settings and watch progress (`host` mode)
 - Read saved ranking and star-check results
-- Published findings: the five verified articles (WFI01-820, WFI09-184508, WFI09-212287, LMC-1272, WFI09-180283) with tier and a link to the report
+- Published findings: the six candidate articles (WFI09-2986, WFI01-820, WFI09-184508, WFI09-212287, LMC-1272, WFI09-180283) with tier and a link to the report
 - Dashboard: last scan, waiting stars (need more photos), open findings, pipeline runs
 - Charts: how the last scan ended, pipeline activity, discovery scores, photos on hand for waiting stars
 - Top findings ranked by score (human names such as WFI01-820)
