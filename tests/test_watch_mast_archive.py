@@ -149,6 +149,14 @@ class Watching(unittest.TestCase):
         self.assertIn("Nothing new", watch.render(third))
         self.assertEqual(len(archive.queries) - queries, 2, "unchanged groups must not be read again")
 
+    def test_a_replaced_exposure_is_read_again_when_the_count_stays_the_same(self):
+        archive = Archive(self.dense())
+        self.run_watch(archive)
+        archive.rows = archive.rows[:-1] + [exposure(999, start=61410)]
+        report = self.run_watch(archive, self.later(1))
+        self.assertEqual([(row["program"], row["files"]) for row in report["added"]], [("1098", 1)])
+        self.assertEqual([(row["program"], row["files"]) for row in report["removed"]], [("1098", 1)])
+
     def test_a_failed_check_loses_no_news(self):
         archive = Archive(self.dense())
         self.run_watch(archive)

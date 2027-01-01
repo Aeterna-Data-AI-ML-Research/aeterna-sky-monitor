@@ -105,9 +105,21 @@ def extract_product(stream, row, reference, output, source, patch_origins=PATCHE
     stream.seek(0)
     checksum = hashlib.file_digest(stream, 'sha256').hexdigest()
     stream.seek(0)
-    if row.get('raw_sha256', checksum) != checksum:
+    locked = row.get('raw_sha256')
+    if locked is not None and locked != checksum:
         raise ValueError('Level 2 source checksum differs from the locked manifest')
-    verify_archive_digest(checksum, archive_receipt)
+    if source == 'cached_level2':
+        if not locked:
+            raise ValueError('Cached Level 2 file has no locked SHA-256')
+    else:
+        stream.seek(0)
+        if archive_receipt and archive_receipt.get('sha256'):
+            verify_archive_digest(checksum, archive_receipt)
+        else:
+            verify_archive_digest(checksum, archive_receipt, body=stream.read())
+            stream.seek(0)
+        if not locked:
+            row['raw_sha256'] = checksum
     with datamodels.open(stream) as model:
         if not isinstance(model, datamodels.ImageModel):
             raise ValueError('Expected an ImageModel')
@@ -172,7 +184,9 @@ def prepare_visit(row, archive, archive_rows, reference, output, work, patch_ori
                 raise ValueError('Existing cutout disagrees with the planned visit')
         digest = sha(saved)
         expected = row.get('cutout_sha256') or result.get('cutout_sha256') or locked_cutout_digest(output, row['visit'])
-        if expected not in (None, digest):
+        if not expected:
+            raise ValueError('Cached cutout has no locked SHA-256')
+        if expected != digest:
             raise ValueError('Cached cutout checksum mismatch')
         return {**result, 'cutout_sha256': digest}
     cached = archive_rows.get(row['visit'])

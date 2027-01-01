@@ -1,4 +1,5 @@
 """Synthetic verification inputs only. These are not science products."""
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -533,6 +534,11 @@ class Verification(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match"):
             verify_archive_digest("c"*64, {"sha256": "d"*64})
         verify_archive_digest("d"*64, {"sha256": "d"*64})
+        with self.assertRaisesRegex(ValueError, "no SHA-256 or MD5"):
+            verify_archive_digest("d"*64, {"etag": "a"*32})
+        with self.assertRaisesRegex(ValueError, "MD5 cannot be checked"):
+            verify_archive_digest("d"*64, {"md5": "b"*32})
+        verify_archive_digest("d"*64, {"md5": hashlib.md5(b"asdf").hexdigest()}, body=b"asdf")
 
     def test_unique_json_pairs(self):
         unique_pairs([("a", 1), ("b", 2)])

@@ -140,8 +140,10 @@ def official_csv(dataset, opener=urlopen):
     if not local_path.is_file():
         raise QueryIncomplete(f"Local {dataset} visit list missing")
     local = local_path.read_bytes()
+    if sha256_bytes(live) != sha256_bytes(local):
+        raise QueryIncomplete(f"Official {dataset} visit list does not match the local copy")
     visits = []
-    with io.StringIO(local.decode("utf-8-sig")) as stream:
+    with io.StringIO(live.decode("utf-8-sig")) as stream:
         for row in csv.DictReader(stream):
             if row.get("exposure_type") == "WFI_IMAGE":
                 visits.append(row["visit_id"])
@@ -151,7 +153,7 @@ def official_csv(dataset, opener=urlopen):
         "local_path": str(local_path),
         "live_sha256": sha256_bytes(live),
         "local_sha256": sha256_bytes(local),
-        "live_matches_local": sha256_bytes(live) == sha256_bytes(local),
+        "live_matches_local": True,
         "visits": len(visits),
     }
 
@@ -306,16 +308,13 @@ def compare(tap_m, tap_q, search_m, search_q, official_m, official_q, unseen, la
         new.append(f"MAST 1006 F146 detector rows {tap_q['rows']} vs last {last['mast_q_f146_detector_rows']}")
     if tap_q["wfi09"] != last["mast_q_f146_wfi09"]:
         new.append(f"MAST 1006 F146 WFI09 {tap_q['wfi09']} vs last {last['mast_q_f146_wfi09']}")
-    if search_m["files"] != tap_m["rows"]:
-        new.append(f"Roman search 1018 F146 files {search_m['files']} != TAP {tap_m['rows']}")
-    if search_q["files"] != tap_q["rows"]:
-        new.append(f"Roman search 1006 F146 files {search_q['files']} != TAP {tap_q['rows']}")
     for (program, optical), count in sorted(Counter((item["program"], item["filter"]) for item in unseen).items()):
         new.append(f"{count} LMC-field {optical} detector products after Dataset M (program {program})")
     return new
 
 
-def run_check(opener=urlopen, search=search_program, last=LAST_INVENTORY, step=lambda text: None):
+def run_check(opener=urlopen, search=None, last=LAST_INVENTORY, step=lambda text: None):
+    search = search or search_program
     checked_at = now_jerusalem()
     step("1/4 official visit lists")
     official_m = official_csv("M", opener=opener)
@@ -328,6 +327,10 @@ def run_check(opener=urlopen, search=search_program, last=LAST_INVENTORY, step=l
     step("4/4 MAST product search")
     search_m = search("1018")
     search_q = search("1006")
+    if search_m["files"] != tap_m["rows"]:
+        raise QueryIncomplete(f"Roman search 1018 F146 files {search_m['files']} != TAP {tap_m['rows']}")
+    if search_q["files"] != tap_q["rows"]:
+        raise QueryIncomplete(f"Roman search 1006 F146 files {search_q['files']} != TAP {tap_q['rows']}")
     manifests = [manifest_summary(path) for path in MANIFESTS if path.is_file()]
     local = local_cal_asdf()
     unseen = unseen_images(later, last)

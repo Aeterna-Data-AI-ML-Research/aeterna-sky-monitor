@@ -830,6 +830,8 @@ class DiscoveryJobs(unittest.TestCase):
             self.assertEqual(list(dest.parent.iterdir()), [])
         self.assertEqual(fetch(sha256=hashlib.sha256(body).hexdigest()), len(body))
         self.assertEqual(dest.read_bytes(), body)
+        with self.assertRaisesRegex(sources.ArchiveError, "no SHA-256 or MD5"):
+            fetch()
 
     def test_cached_download_is_rechecked_against_the_archive_digest(self):
         import hashlib
@@ -845,6 +847,8 @@ class DiscoveryJobs(unittest.TestCase):
                 sources._verify_local_product(dest, "0" * 64, None)
         dest.write_bytes(b"NOTASDF")
         with self.assertRaisesRegex(sources.ArchiveError, "not a Roman ASDF"):
+            sources._verify_local_product(dest, digest, None)
+        with self.assertRaisesRegex(sources.ArchiveError, "no SHA-256 or MD5"):
             sources._verify_local_product(dest, None, None)
 
     def test_a_corrupt_cached_download_is_replaced_and_the_batch_continues(self):

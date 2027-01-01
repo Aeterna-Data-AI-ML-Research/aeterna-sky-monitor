@@ -112,10 +112,7 @@ def repo_root():
 def job_dir():
     path = browser.sqlite_path().parent / "jobs"
     if enabled():
-        try:
-            path.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            pass
+        path.mkdir(parents=True, exist_ok=True)
     return path
 
 

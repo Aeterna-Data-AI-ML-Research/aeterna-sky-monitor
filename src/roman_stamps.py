@@ -81,6 +81,10 @@ def read_job(job, folder, budget):
     from roman_lmc_microstamps_transport import read_stamps
     path = folder/f"{job['star']}_{job['side']}_{job['exposure']}.npz"
     if path.is_file():
+        with np.load(path) as item:
+            saved = json.loads(str(item['job']))
+            if saved != job or 'data' not in item.files or 'dq' not in item.files:
+                raise RuntimeError(f"{path.name}: cached cutout does not match this plan")
         return 0
     for attempt in range(1, ATTEMPTS+1):
         remote = None

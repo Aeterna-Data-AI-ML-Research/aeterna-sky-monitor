@@ -88,6 +88,7 @@ The project is not tied to the Large Magellanic Cloud. These tools work on every
 | Search a field seen in a few visits | `bash scripts/run_roman_catalog_search.sh few-visit NAME ...` ([rules](docs/protocols/FEW_VISIT_TRACK.md)) |
 | Search for moving objects | `bash scripts/run_roman_catalog_search.sh movers NAME` ([rules](docs/protocols/MOVING_OBJECT_TRACK.md)) |
 | Check chosen stars or moving objects in the images | `bash scripts/run_roman_stamp_checks.sh RUN MAX_MB NAME ...` |
+| Search the 25-catalog roster around ranked LMC stars | `PYTHONPATH=src python3 src/roman_lmc_star_checks_catalogs.py [NAME ...]` |
 
 Read the [first results](docs/research/ROMAN_CATALOG_SEARCHES_2027_01.md). They are exploratory.
 

@@ -22,7 +22,7 @@ from expanded_sample import publish, stop, write_json
 from m13_known_variables import digest
 from m13_sample import EPOCH, fetch
 from m13_sparse_patch import patch_bounds
-from progress import progress_run
+from progress import progress_run, verify_archive_digest
 from real_photometry import resource_log
 from roman_pilot import cloud_download, copy_product
 
@@ -44,7 +44,7 @@ def selection(spread):
 
 
 def read_archive_product(name):
-    url, cloud_object, _receipt = cloud_download(name)
+    url, cloud_object, receipt = cloud_download(name)
     with urlopen(url, timeout=60) as response:
         size = int(response.headers['Content-Length'])
         if not 0 < size < 300_000_000:
@@ -52,6 +52,7 @@ def read_archive_product(name):
         payload = response.read()
     if len(payload) != size or not payload.startswith(b'#ASDF'):
         raise ValueError('Unexpected archive product header or incomplete transfer')
+    verify_archive_digest(hashlib.sha256(payload).hexdigest(), receipt, body=payload)
     return payload, cloud_object
 
 
@@ -100,19 +101,23 @@ def download_or_verify(data, row, lock, ref):
     path = data / row['path']
     if path.exists() or row['original']:
         item = fetch(data, row, lock)
+        if not row['original']:
+            _, _, receipt = cloud_download(path.name)
+            verify_archive_digest(item['sha256'], receipt, path=path)
         with lock:
             bounds = verify_footprint(path, ref)
         return {**item, 'patch_bounds': bounds}
     scratch = Path(gettempdir()) / 'cadence-products'
     scratch.mkdir(exist_ok=True)
     staged = scratch / path.name
-    url, cloud_object, _receipt = cloud_download(path.name)
+    url, cloud_object, receipt = cloud_download(path.name)
     copy_product(url, staged)
     # External mounts can delay visibility of a completed file. Verify the
     # footprint on the staged file and publish only after both checks pass.
     for delay in (0.25, 0.5, 1., 2., 4.):
         try:
             item = fetch(scratch, {**row, 'path': staged.name, 'original': True}, lock)
+            verify_archive_digest(item['sha256'], receipt, path=staged)
             with lock:
                 bounds = verify_footprint(staged, ref)
                 publish(staged, path)

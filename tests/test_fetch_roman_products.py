@@ -17,6 +17,7 @@ import watch_mast_archive as watch  # noqa: E402
 
 SIGNATURE = "X-Amz-Signature=do-not-print-this"
 HOST = "https://bucket.s3.us-east-1.amazonaws.com"
+INFO = "https://mast.stsci.edu/search/roman/api/v0.1/get_product_dl_info?product_name="
 
 
 def headers(**values):
@@ -37,11 +38,17 @@ class Archive:
 
     def __init__(self, host=HOST):
         self.host, self.files, self.sent, self.fail, self.etag, self.length = host, {}, [], [], {}, {}
+        self.digest = {}
 
     def body(self, product):
         return self.files.setdefault(product, b"PAR1" + product.encode() * 20 + b"PAR1")
 
     def __call__(self, url, headers_=None, timeout=60):
+        if url.startswith(INFO):
+            product = url.removeprefix(INFO)
+            body = self.body(product)
+            digest = self.digest.get(product, {"sha256": hashlib.sha256(body).hexdigest()})
+            return Reply(json.dumps(digest).encode())
         if url.startswith(fetcher.RETRIEVE):
             product = url.removeprefix(fetcher.RETRIEVE)
             raise HTTPError(url, 307, "redirect", headers(Location=f"{self.host}/roman/{product}?{SIGNATURE}"), None)
@@ -82,6 +89,9 @@ class FetcherTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256((self.folder() / name).read_bytes()).hexdigest(), row["sha256"])
         self.assertEqual(self.fetch()["fetched"], 0)
         self.assertEqual(len(self.archive.sent), 3)
+        self.archive.digest[self.names[0]] = {"sha256": "0" * 64}
+        with self.assertRaises(fetcher.FetchError):
+            self.fetch()
 
     def test_a_damaged_file_is_fetched_again(self):
         self.fetch()
@@ -115,7 +125,8 @@ class FetcherTests(unittest.TestCase):
     def test_wrong_content_is_refused(self):
         name = self.names[0]
         for change in (lambda: self.archive.files.update({name: b"<html>error</html>"}),
-                       lambda: self.archive.etag.update({name: '"' + "0" * 32 + '"'}),
+                       lambda: self.archive.digest.update({name: {"sha256": "0" * 64}}),
+                       lambda: self.archive.digest.update({name: {}}),
                        lambda: self.archive.length.update({name: fetcher.FILE_CAP + 1}),
                        lambda: self.archive.length.update({name: 10 ** 4})):
             self.archive = Archive()
@@ -135,6 +146,15 @@ class FetcherTests(unittest.TestCase):
         self.assertEqual(fetcher.spread(list(range(10)), 4), [0, 3, 6, 9])
         self.assertEqual(fetcher.spread([1, 2], 5), [1, 2])
         self.assertEqual(fetcher.spread([1, 2], 1), [1])
+
+    def test_an_etag_is_not_accepted_as_the_archive_digest(self):
+        name = self.names[0]
+        body = self.archive.body(name)
+        self.archive.etag[name] = '"' + hashlib.md5(body, usedforsecurity=False).hexdigest() + '"'
+        self.archive.digest[name] = {}
+        with self.assertRaisesRegex(fetcher.FetchError, "no SHA-256 or MD5"):
+            self.fetch(pick=1)
+        self.assertFalse((self.folder() / name).exists())
 
 
 if __name__ == "__main__":

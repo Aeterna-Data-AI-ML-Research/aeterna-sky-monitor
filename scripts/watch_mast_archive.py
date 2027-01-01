@@ -33,6 +33,15 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from mast_tap import QueryIncomplete, mjd_to_utc, tap_rows  # noqa: E402
 
 LEVEL2 = "obs_collection='ROMAN' AND calib_level=2"
+SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def _safe(value):
+    text = str(value)
+    if not SAFE.fullmatch(text):
+        raise QueryIncomplete(f"Refusing catalog value {text!r}")
+    return text
+
 IMAGING = re.compile(r"F\d{3}")
 OBS_RE = re.compile(r"r(\d{19})_(\d{4})_(wfi\d{2})_([a-z0-9]+)")
 STORE = ROOT / "tmp/roman-archive-watch/watch.sqlite3"
@@ -109,7 +118,7 @@ def fetch_group(program, optical, opener=urlopen):
     found = {}
     for row in tap_rows(
             "SELECT obs_id, t_min, t_exptime, s_region FROM dbo.obspointing "
-            f"WHERE {LEVEL2} AND proposal_id='{program}' AND filters='{optical}'", MAXREC, opener=opener):
+            f"WHERE {LEVEL2} AND proposal_id='{_safe(program)}' AND filters='{_safe(optical)}'", MAXREC, opener=opener):
         name = OBS_RE.fullmatch(row["obs_id"].lower())
         corners = parse_region(row["s_region"])
         if name is None:
@@ -135,13 +144,14 @@ def image_groups(groups):
 
 def refresh(db, groups, run_id, opener=urlopen, step=lambda text: None):
     """Re-read every group whose file count differs from the local copy. Returns what was added and removed."""
-    have = {(program, optical): count for program, optical, count in
-            db.execute("SELECT program, filter, COUNT(*) FROM exposure GROUP BY program, filter")}
+    have = {(program, optical): (count, first, last) for program, optical, count, first, last in
+            db.execute("SELECT program, filter, COUNT(*), MIN(t_min), MAX(t_min) FROM exposure GROUP BY program, filter")}
     wanted = image_groups(groups)
-    stale = sorted(key for key, row in wanted.items() if have.get(key, 0) != row["files"])
+    stale = sorted(key for key, row in wanted.items()
+                   if have.get(key, (0, None, None)) != (row["files"], row["first"], row["last"]))
     added, removed = Counter(), Counter()
     for key in set(have) - set(wanted):
-        removed[key] = have[key]
+        removed[key] = have[key][0]
         db.execute("DELETE FROM exposure WHERE program=? AND filter=?", key)
     step(f"2/4 reading footprints for {len(stale)} of {len(wanted)} program and filter groups")
     with ThreadPoolExecutor(WORKERS) as pool:

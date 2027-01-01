@@ -232,6 +232,8 @@ def _verify_local_product(path, sha256, md5):
     size = path.stat().st_size
     if not 0 < size <= MAX_BYTES:
         raise ArchiveError("Unexpected exposure size")
+    if not sha256 and not md5:
+        raise ArchiveError("MAST supplied no SHA-256 or MD5 digest")
     with path.open("rb") as handle:
         if handle.read(5) != b"#ASDF":
             raise ArchiveError("Download is not a Roman ASDF file")
@@ -240,7 +242,7 @@ def _verify_local_product(path, sha256, md5):
             if hashlib.file_digest(handle, "sha256").hexdigest() != sha256:
                 raise ArchiveError("SHA-256 does not match the MAST digest")
             return
-        if md5 and hashlib.file_digest(handle, "md5").hexdigest() != md5:
+        if hashlib.file_digest(handle, "md5").hexdigest() != md5:
             raise ArchiveError("MD5 does not match the MAST digest")
 
 
@@ -284,6 +286,8 @@ def transfer_product(name, dest, progress):
                         raise ArchiveError("Exposure transfer exceeds the size cap")
             if expected is not None and received != expected:
                 raise ArchiveError("Incomplete exposure transfer")
+            if not sha256 and not md5:
+                raise ArchiveError("MAST supplied no SHA-256 or MD5 digest")
             if sha256 and digest.hexdigest() != sha256:
                 raise ArchiveError("SHA-256 does not match the MAST digest")
             if md5 and not sha256 and digest_md5.hexdigest() != md5:

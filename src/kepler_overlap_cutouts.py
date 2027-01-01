@@ -218,7 +218,9 @@ def retain(row, sky, output):
             raise ValueError('Saved cutout does not match the locked position or product')
         digest = sha(path)
         expected = row.get('cutout_sha256') or previous.get('cutout_sha256') or locked_cutout_digest(output, row['product'])
-        if expected not in (None, digest):
+        if not expected:
+            raise ValueError('Cached cutout has no locked SHA-256')
+        if expected != digest:
             raise ValueError('Cached cutout checksum mismatch')
         return dict(previous, cutout_sha256=digest)
     for attempt in range(3):

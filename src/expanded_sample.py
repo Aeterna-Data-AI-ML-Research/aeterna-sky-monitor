@@ -18,7 +18,7 @@ from urllib.request import urlopen
 
 import numpy as np
 
-from progress import progress_run
+from progress import progress_run, verify_archive_digest
 from real_photometry import resource_log
 from roman_pilot import PRODUCTS, DownloadError, cloud_download, copy_product, inspect
 
@@ -81,7 +81,13 @@ def download_visit(data, row, validation_lock, *, detector='WFI09', optical_filt
     path = data / row['path']
     if path.exists():
         with validation_lock:
-            return verifier(path, detector, optical_filter, row['visit'])
+            result = verifier(path, detector, optical_filter, row['visit'])
+        # Frozen originals are locked by their local manifest hash. A later download
+        # is rechecked against the archive digest so a replaced file cannot resume.
+        if not row.get('original'):
+            _, _, receipt = cloud_download(path.name)
+            verify_archive_digest(result['sha256'], receipt, path=path)
+        return result
     if row['original']:
         raise FileNotFoundError(f'Original product is missing: {path.name}')
 
@@ -91,10 +97,11 @@ def download_visit(data, row, validation_lock, *, detector='WFI09', optical_filt
             # Transfer and validate on the container filesystem first, then publish under lock.
             with TemporaryDirectory(prefix='roman-download-') as directory:
                 staged = Path(directory) / path.name
-                url, object_path, _receipt = cloud_download(path.name)
+                url, object_path, receipt = cloud_download(path.name)
                 copy_product(url, staged)
                 with validation_lock:
                     result = verifier(staged, detector, optical_filter, row['visit'])
+                    verify_archive_digest(result['sha256'], receipt, path=staged)
                     publish(staged, path)
                 return {'cloud_object': object_path, 'attempt': attempt + 1, **result}
         except DownloadError as exc:

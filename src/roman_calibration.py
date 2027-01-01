@@ -1795,35 +1795,20 @@ def bundle_staging(staging):
             if item.is_file():
                 handle.add(item, arcname=item.name)
     bundle = TMP / "v2026.4-calibrated.tar"
-    try:
-        TMP.mkdir(parents=True, exist_ok=True)
-        if tmp_bundle.is_file() and tmp_bundle.stat().st_size > 0:
-            copy_with_retry(tmp_bundle, bundle)
-    except OSError:
-        return tmp_bundle
+    TMP.mkdir(parents=True, exist_ok=True)
+    if not tmp_bundle.is_file() or tmp_bundle.stat().st_size == 0:
+        raise OSError("Calibration staging bundle is missing")
+    copy_with_retry(tmp_bundle, bundle)
     return bundle
 
 
 def publish_artifacts(staging, dest):
-    failed = []
-    try:
-        dest.mkdir(parents=True, exist_ok=True)
-        writable = True
-    except OSError:
-        writable = False
-        failed.append(str(dest))
-    if writable:
-        for item in staging.iterdir():
-            if not item.is_file() or item.name.startswith("._"):
-                continue
-            try:
-                copy_with_retry(item, dest / item.name)
-            except OSError:
-                failed.append(item.name)
-    try:
-        bundle_staging(staging)
-    except OSError:
-        pass
+    dest.mkdir(parents=True, exist_ok=True)
+    for item in staging.iterdir():
+        if not item.is_file() or item.name.startswith("._"):
+            continue
+        copy_with_retry(item, dest / item.name)
+    bundle_staging(staging)
     require(any(item.is_file() for item in staging.iterdir()), "staging artifacts missing")
 
 
@@ -1860,12 +1845,9 @@ def write_outputs(out, null, recovery, pre, assertions, core_src, verdict, reaso
     write_svg_qq(staging / "stage2_pvalue_qq.svg", null["pvals"])
     report = six_sections(core_src, assertions, recovery, null, verdict, reasons)
     (staging / "report.md").write_text(report)
-    try:
-        with progress_run(staging / "progress.sqlite3", "v2026.4-calibrated") as record:
-            record("calibration", "succeeded", n_null=null["n"], n_inject=len(recovery),
-                   verdict=verdict, seed=SEED, verify_calls=STATE["verify_calls"])
-    except sqlite3.Error:
-        pass
+    with progress_run(staging / "progress.sqlite3", "v2026.4-calibrated") as record:
+        record("calibration", "succeeded", n_null=null["n"], n_inject=len(recovery),
+               verdict=verdict, seed=SEED, verify_calls=STATE["verify_calls"])
     publish_artifacts(staging, out)
     return report
 

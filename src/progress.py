@@ -187,19 +187,30 @@ def archive_receipt(payload):
     return dict(url=payload['url'], sha256=sha256 or None, md5=md5 or None, etag=etag)
 
 
-def verify_archive_digest(digest_sha256, receipt, *, body=None):
-    if not receipt:
-        return
+def _md5(body=None, path=None):
+    digest = hashlib.md5()
+    if body is not None:
+        digest.update(body)
+        return digest.hexdigest()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_archive_digest(digest_sha256, receipt, *, body=None, path=None):
+    """Compare a local SHA-256 to the archive digest. An ETag is never a digest."""
+    if not receipt or not (receipt.get('sha256') or receipt.get('md5')):
+        raise ValueError('Archive supplied no SHA-256 or MD5 digest')
     expected = receipt.get('sha256')
     if expected:
         if digest_sha256 != expected:
             raise ValueError('Local SHA-256 does not match the archive-supplied digest')
         return
-    expected_md5 = receipt.get('md5')
-    if expected_md5 and body is not None:
-        actual_md5 = hashlib.md5(body).hexdigest()
-        if actual_md5 != expected_md5:
-            raise ValueError('Local MD5 does not match the archive-supplied digest')
+    if body is None and path is None:
+        raise ValueError('Archive MD5 cannot be checked without the file bytes')
+    if _md5(body, path) != receipt['md5']:
+        raise ValueError('Local MD5 does not match the archive-supplied digest')
 
 
 @contextmanager

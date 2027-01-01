@@ -31,6 +31,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from watch_mast_archive import load_dataset, write_whole  # noqa: E402
 
 RETRIEVE = "https://mast.stsci.edu/search/roman/api/v0.1/retrieve_product?product_name="
+DOWNLOAD_INFO = "https://mast.stsci.edu/search/roman/api/v0.1/get_product_dl_info?product_name="
+SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
+MD5_HEX = re.compile(r"^[0-9a-f]{32}$")
 OUT = ROOT / "data/roman-datasets"
 MIB = 1 << 20
 FILE_CAP = 300 * MIB      # The project's limit for any single transfer.
@@ -57,6 +60,32 @@ _OPENER = build_opener(_NoRedirect)
 def open_url(url, headers=None, timeout=60):
     """One request without following redirects, so the storage host can be checked first."""
     return _OPENER.open(Request(url, headers=headers or {}), timeout=timeout)
+
+
+def _digest(payload, name, pattern):
+    checksums = payload.get("checksums") if isinstance(payload.get("checksums"), dict) else {}
+    value = payload.get(name) or checksums.get(name) or payload.get(name.upper())
+    if not value:
+        return None
+    value = str(value).strip().strip('"').lower()
+    if pattern.fullmatch(value) is None:
+        raise FetchError(f"MAST returned a malformed {name} digest")
+    return value
+
+
+def archive_digests(product, opener=open_url):
+    """MAST-supplied SHA-256 and MD5. An ETag is never a content hash."""
+    try:
+        with opener(DOWNLOAD_INFO + quote(product)) as response:
+            payload = json.loads(response.read().decode())
+    except (HTTPError, OSError, ValueError) as error:
+        raise FetchError(f"{product}: MAST download info failed ({type(error).__name__})") from None
+    if not isinstance(payload, dict):
+        raise FetchError(f"{product}: MAST download info was not an object")
+    sha256, md5 = _digest(payload, "sha256", SHA256_HEX), _digest(payload, "md5", MD5_HEX)
+    if not sha256 and not md5:
+        raise FetchError(f"{product}: MAST supplied no SHA-256 or MD5 digest")
+    return sha256, md5
 
 
 def signed_url(product, opener=open_url):
@@ -109,6 +138,7 @@ def download(product, folder, budget, opener=open_url, sleep=time.sleep):
     for attempt in range(1, ATTEMPTS + 1):
         taken = 0
         try:
+            sha256_archive, md5_archive = archive_digests(product, opener)
             url, address = signed_url(product, opener)
             with opener(url, {"Accept-Encoding": "identity"}) as response:
                 size = int(response.headers.get("Content-Length") or 0)
@@ -128,8 +158,10 @@ def download(product, folder, budget, opener=open_url, sleep=time.sleep):
                         md5.update(block)
             if got != size:
                 raise OSError(f"{product}: received {got} of {size} bytes")
-            if re.fullmatch(r"[0-9a-f]{32}", etag) and md5.hexdigest() != etag:
-                raise OSError(f"{product}: checksum differs from the archive's")
+            if sha256_archive and sha.hexdigest() != sha256_archive:
+                raise FetchError(f"{product}: SHA-256 does not match the MAST digest")
+            if md5_archive and not sha256_archive and md5.hexdigest() != md5_archive:
+                raise FetchError(f"{product}: MD5 does not match the MAST digest")
             with staged.open("rb") as stream:
                 head = stream.read(4)
                 stream.seek(-4, 2)
@@ -178,8 +210,23 @@ def fetch(dataset_path, kind="cat", pick=None, limit=1500 * MIB, out=OUT, opener
     if manifest["exposures_sha256"] != dataset["exposures_sha256"]:
         raise FetchError(f"{folder} holds files of a different exposure list")
     products = [row["obs_id"] + PRODUCTS[kind] for row in spread(dataset["exposures"], pick)]
-    needed = [name for name in products
-              if name not in manifest["files"] or not intact(folder / name, manifest["files"][name])]
+    needed = []
+    for name in products:
+        row = manifest["files"].get(name)
+        local = folder / name
+        if row is None or not intact(local, row):
+            needed.append(name)
+            continue
+        sha256_archive, md5_archive = archive_digests(name, opener)
+        if sha256_archive and row["sha256"] != sha256_archive:
+            needed.append(name)
+        elif md5_archive and not sha256_archive:
+            digest = hashlib.md5(usedforsecurity=False)
+            with local.open("rb") as stream:
+                for block in iter(lambda: stream.read(MIB), b""):
+                    digest.update(block)
+            if digest.hexdigest() != md5_archive:
+                needed.append(name)
     step(f"{len(products)} products wanted, {len(products)-len(needed)} already here and intact")
     budget, failures, lock, stop = Budget(limit), [], threading.Lock(), threading.Event()
 

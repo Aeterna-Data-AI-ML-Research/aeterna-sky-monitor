@@ -92,17 +92,16 @@ class CompareInventory(unittest.TestCase):
         )
         self.assertTrue(any("1028" in item for item in new))
 
-    def test_search_tap_mismatch_fails_as_new_listing(self):
-        new = check.compare(
-            dict(visits=865, rows=15570, wfi09=865),
-            dict(visits=93, rows=1674, wfi09=93),
-            dict(files=15569),
-            dict(files=1674),
-            dict(visits=795, live_sha256=check.LAST_INVENTORY["visits_M_sha256"]),
-            dict(visits=744, live_sha256=check.LAST_INVENTORY["visits_Q_sha256"]),
-            [],
-        )
-        self.assertTrue(any("search" in item.lower() for item in new))
+    def test_search_tap_mismatch_is_incomplete(self):
+        official = dict(visits=795, live_sha256=check.LAST_INVENTORY["visits_M_sha256"])
+        with patch.object(check, "official_csv", return_value=official), \
+             patch.object(check, "tap_program_f146", side_effect=[
+                 dict(visits=865, rows=15570, wfi09=865), dict(visits=93, rows=1674, wfi09=93)]), \
+             patch.object(check, "tap_later_lmc", return_value=([], {})), \
+             patch.object(check, "search_program", side_effect=[dict(files=15569), dict(files=1674)]), \
+             patch.object(check, "local_cal_asdf", return_value=dict(files=0, groups={})):
+            with self.assertRaisesRegex(check.QueryIncomplete, "!= TAP"):
+                check.run_check(last=check.LAST_INVENTORY)
 
 
 class LaterListings(unittest.TestCase):

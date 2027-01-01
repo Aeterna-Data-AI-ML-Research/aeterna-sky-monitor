@@ -128,7 +128,10 @@ def cloud_download(product):
 
 def fetch_and_inspect(path, url, detector, optical_filter, *, visit=None):
     if path.exists():
-        return inspect(path, detector, optical_filter, visit)
+        result = inspect(path, detector, optical_filter, visit)
+        _, _, receipt = cloud_download(path.name)
+        verify_archive_digest(result['sha256'], receipt, path=path)
+        return result
 
     with TemporaryDirectory(dir=path.parent, prefix='.download-') as temporary:
         staged = Path(temporary) / path.name
@@ -153,12 +156,9 @@ def fetch_and_inspect(path, url, detector, optical_filter, *, visit=None):
                           else type(cloud_error).__name__)
                 raise RuntimeError(f'S3 object {cloud_object}: {detail}') from None
         else:
-            try:
-                _, _, receipt = cloud_download(path.name)
-            except (DownloadError, ValueError, OSError, KeyError):
-                receipt = None
+            _, _, receipt = cloud_download(path.name)
         result = inspect(staged, detector, optical_filter, visit)
-        verify_archive_digest(result['sha256'], receipt)
+        verify_archive_digest(result['sha256'], receipt, path=staged)
         staged.replace(path)
         return {'downloaded_from': download_source, **result,
                 **({k: receipt[k] for k in ('sha256', 'md5', 'etag') if receipt and receipt.get(k)}

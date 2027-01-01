@@ -161,7 +161,9 @@ def acquire(output, record, *, retry_fits=False):
                     fallback=next((entry.get('cutout_sha256') for entry in independently_seen
                                    if entry.get('product')==cached['product']),None)
                     expected=prior.get('cutout_sha256',fallback)
-                    if expected not in (None,cached['cutout_sha256']):
+                    if not expected:
+                        raise ValueError('Cached Dataset Q cutout has no locked SHA-256')
+                    if expected != cached['cutout_sha256']:
                         raise ValueError('Cached Dataset Q cutout checksum mismatch')
                     rows[band] = cached
                     break
