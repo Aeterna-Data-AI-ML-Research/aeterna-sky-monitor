@@ -16,7 +16,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "web/discovery-browser"))
+sys.path[:0] = [str(ROOT / "web/discovery-browser"), str(ROOT / "src")]
 import browser  # noqa: E402
 
 
@@ -205,7 +205,8 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIsNone(board["top_findings"][1]["observed_at"])
         self.assertIsNone(board["top_findings"][1]["found_at"])
         self.assertEqual(board["top_findings"][1]["display_name"], "WFI01-820")
-        recent = browser.dashboard(preset="7d")
+        # Anchor the window to the fixture date so the test does not expire.
+        recent = browser.dashboard(until="2026-12-17T00:00:00Z", preset="7d")
         self.assertEqual(recent["scans_ran"], 1)
         self.assertEqual(recent["recent_scans"][0]["job"], "lmc_m_search")
         mix = {row["key"]: row["count"] for row in board["outcome_mix"]}
@@ -525,7 +526,7 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn('data-action="download-selected"', html)
         self.assertIn("Elapsed", html)
         self.assertIn(">ETA<", html)
-        self.assertIn("Findings this run", html)
+        self.assertIn("Strongest alerts in the ledger", html)
         self.assertIn('data-source="', html)
         self.assertNotIn("Alerts already on disk", html)
         self.assertNotIn("Download ${archive.new_files} new files", html)
@@ -540,6 +541,9 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertIn("localStorage", html)
         self.assertIn("Showing the last saved overview", html)
         self.assertIn("restoreCache()", html)
+        for part in ('data-tab="Scans"', 'data-action="launch"', 'data-action="reset-form"', 'data-action="check-star"',
+                     "data-param=", "/api/results/", "formError"):
+            self.assertIn(part, html)
 
 
 class DiscoveryJobs(unittest.TestCase):
@@ -642,11 +646,121 @@ class DiscoveryJobs(unittest.TestCase):
             payload = jobs.status()
         return payload
 
-    def test_catalog_is_search_only(self):
+    def test_catalog_lists_allowlisted_scans_and_their_settings(self):
         import jobs
-        self.assertEqual([row["id"] for row in jobs.catalog()], ["search"])
+        rows = {row["id"]: row for row in jobs.catalog()}
+        self.assertEqual(list(rows), ["search", "ranking", "stars", "releases"])
+        self.assertNotIn("flag", json.dumps(rows))
+        for job, row in jobs.CATALOG.items():
+            self.assertTrue((ROOT / row["argv"][0]).is_file(), job)
+            self.assertEqual(jobs.settings(job), {item["name"]: jobs._value(item, item["default"]) for item in row["params"]})
         with self.assertRaises(ValueError):
             jobs.start("acquire")
+
+    def test_dashboard_settings_match_each_script(self):
+        """Defaults and limits on the page are the ones the command line enforces."""
+        import jobs
+        import roman_lmc_star_checks as checks
+        import roman_lmc_variability_ranking as ranking
+        kept = {name: getattr(ranking, name) for name in
+                ("PERIODS", "MIN_POINTS", "REVIEW_SHARE", "CUTS", "TREND_CORRELATION", "SEED")}
+        self.addCleanup(lambda: [setattr(ranking, name, value) for name, value in kept.items()])
+        for job, parse in (("ranking", ranking.configure), ("stars", lambda words: dict(changed=checks.configure(words)["changed"]))):
+            self.assertEqual(parse(jobs.arguments(job, jobs.settings(job)))["changed"], [], job)
+            for item in jobs.CATALOG[job]["params"]:
+                if "min" not in item:
+                    continue
+                for bound, outside in ((item["min"], item["min"]-1), (item["max"], item["max"]+1)):
+                    pair = {"min_period_h": ["--max-period-h", "48"], "max_period_h": ["--min-period-h", "0.2"]}.get(item["name"], [])
+                    parse([item["flag"], str(bound), *pair])
+                    with self.assertRaises(ValueError):
+                        jobs.settings(job, {item["name"]: outside})
+                    with self.assertRaises(SystemExit), patch("sys.stderr"):
+                        parse([item["flag"], str(outside), *pair])
+
+    def test_bad_settings_are_refused_before_anything_starts(self):
+        import jobs
+        for job, given, message in (
+                ("ranking", {"min_points": "many"}, "whole number"), ("ranking", {"min_points": 40.5}, "whole number"),
+                ("ranking", {"min_points": True}, "whole number"), ("ranking", {"max_period_h": "nan"}, "a number"),
+                ("ranking", {"min_period_h": 5, "max_period_h": 6}, "1.5 times"),
+                ("ranking", {"image": "x"}, "Unknown setting"), ("ranking", ["x"], "names and values"),
+                ("search", {"include_fresh": "yes"}, "on or off"), ("releases", {"accept": True}, "Unknown setting"),
+                ("stars", {"stars": ""}, "1 to 4"), ("stars", {"stars": "WFI09-1 WFI09-2 WFI09-3 WFI09-4 WFI09-5"}, "1 to 4"),
+                ("stars", {"stars": "WFI09-1;rm -rf /"}, "no stamps"), ("stars", {"stars": "WFI05-83636"}, "no stamps")):
+            with self.subTest(job=job, given=given), self.assertRaisesRegex(ValueError, message):
+                jobs.start(job, given)
+        self.assertFalse(jobs.state_path().is_file())
+
+    def test_settings_reach_the_script_and_the_saved_state(self):
+        import jobs
+        script = self.repo / "scripts" / "run_roman_lmc_variability_ranking.sh"
+        script.write_text('#!/bin/sh\nfor word in "$@"; do echo "[$word]"; done\n')
+        script.chmod(0o755)
+        started = jobs.start("ranking", {"min_period_h": "0.3", "min_points": "60"})
+        self.assertEqual(started["params"]["min_period_h"], .3)
+        self.assertEqual(started["container"], "roman-lmc-variability-ranking")
+        done = self._status_until("succeeded")
+        log = " ".join(done["log"])
+        self.assertIn("[--min-period-h] [0.3]", log)
+        self.assertIn("[--min-points] [60]", log)
+        self.assertEqual(jobs.arguments("search", {"include_fresh": True}), ["--include-fresh"])
+        self.assertEqual(jobs.arguments("search", {"include_fresh": False}), [])
+
+    def test_a_release_check_that_finds_new_images_is_a_success(self):
+        import jobs
+        script = self.repo / "scripts" / "check_mast_lmc_releases.sh"
+        for code, wanted in ((2, "succeeded"), (0, "succeeded"), (1, "failed")):
+            script.write_text(f"#!/bin/sh\necho listed\nexit {code}\n")
+            script.chmod(0o755)
+            jobs.start("releases")
+            self.assertEqual(self._status_until(wanted)["job"]["returncode"], code)
+
+    def test_a_scan_that_outlives_the_server_is_judged_by_its_archive(self):
+        import jobs
+        state = dict(id="x-ranking", job="ranking", pid=2**22+1, status="running", started_at="2026-12-22T10:00:00Z")
+        jobs._write_state(state)
+        self.assertEqual(jobs.status()["job"]["status"], "failed")
+        folder = self.repo / "outputs/roman-lmc-variability-ranking/20261222T100030Z"
+        folder.mkdir(parents=True)
+        (folder / "SHA256SUMS").write_text("")
+        jobs._write_state(state)
+        self.assertEqual(jobs.status()["job"]["status"], "succeeded")
+
+    def test_saved_results_are_read_from_sealed_archives(self):
+        import hashlib
+
+        from fastapi.testclient import TestClient
+        from app import app
+        client = TestClient(app)
+        self.assertIsNone(client.get("/api/results/ranking").json()["run"])
+        folder = self.repo / "outputs/roman-lmc-variability-ranking/20261222T100030Z"
+        folder.mkdir(parents=True)
+        files = {"summary.json": json.dumps(dict(stars_ranked=10, wall_seconds=3, settings=dict(values={"seed": 1}, changed=["seed"]),
+                                                review=dict(structured_expected_by_chance=.5))),
+                 "review.csv": "name,score\nWFI09-1,9.5\n"}
+        for name, text in files.items():
+            (folder / name).write_text(text)
+        (folder / "SHA256SUMS").write_text("".join(
+            f"{hashlib.sha256(text.encode()).hexdigest()}  {name}\n" for name, text in files.items()))
+        data = client.get("/api/results/ranking").json()
+        self.assertEqual((data["run"], data["rows"][0]["name"], data["changed"]), ("20261222T100030Z", "WFI09-1", ["seed"]))
+        for bad in ("/api/results/ranking?run=../../etc", "/api/results/search"):
+            self.assertEqual(client.get(bad).status_code, 400)
+        (folder / "review.csv").write_text("name,score\nWFI09-1,99\n")
+        self.assertEqual(client.get("/api/results/ranking").status_code, 400)
+
+    def test_http_start_takes_settings(self):
+        from fastapi.testclient import TestClient
+        from app import app
+        client = TestClient(app)
+        local = {"X-Aeterna-Request": "1"}
+        for body in (b"{not json", b"\xff\xfe"):
+            self.assertEqual(client.post("/api/jobs?job=ranking", headers=local, content=body).status_code, 400)
+        refused = client.post("/api/jobs?job=ranking", headers=local, json={"params": {"min_points": 1}})
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("between 24 and 400", refused.json()["detail"])
+        self.assertEqual(client.post("/api/jobs?job=ranking", json={"params": {}}).status_code, 403)
 
     def test_failed_job_shows_log_error_not_stale_pipeline(self):
         import jobs
@@ -713,6 +827,48 @@ class DiscoveryJobs(unittest.TestCase):
         dest.write_bytes(b"NOTASDF")
         with self.assertRaisesRegex(sources.ArchiveError, "not a Roman ASDF"):
             sources._verify_local_product(dest, None, None)
+
+    def test_a_corrupt_cached_download_is_replaced_and_the_batch_continues(self):
+        import hashlib
+        import sources
+        good = b"#ASDF good exposure"
+        digest = hashlib.sha256(good).hexdigest()
+        names = [f"r010180200100100219{index}_0001_wfi09_f146_cal.asdf" for index in range(3)]
+        data = self.root / "archives"
+        inbox = data / "mast-inbox"
+        inbox.mkdir(parents=True)
+        (inbox / names[0]).write_bytes(good)
+        (inbox / names[1]).write_bytes(b"#ASDF truncated")
+        fetched = []
+
+        def transfer(name, dest, progress):
+            fetched.append(name)
+            dest.write_bytes(good)
+
+        def run(lookup, send=transfer):
+            fetched.clear()
+            sources.reset_for_tests()
+            with patch.dict(os.environ, ROMAN_DATA_ROOT=str(data)), \
+                    patch.object(sources, "_cloud_download", side_effect=lookup):
+                return sources.perform_download(names, send)
+
+        try:
+            self.assertEqual(run(lambda _name: ("https://x.amazonaws.com/a", digest, None)), (3, 0))
+            self.assertEqual(fetched, names[1:])
+            self.assertEqual({path.read_bytes() for path in inbox.iterdir()}, {good})
+
+            # MAST unavailable for one file: keep the unchecked copy and go on.
+            def flaky(name):
+                if name == names[0]:
+                    raise sources.ArchiveError("MAST unavailable")
+                return "https://x.amazonaws.com/a", digest, None
+
+            self.assertEqual(run(flaky), (2, 1))
+            self.assertEqual(fetched, [])
+            self.assertTrue((inbox / names[0]).is_file())
+        finally:
+            browser._source_downloads_cached.cache_clear()
+            sources.reset_for_tests()
 
     def test_view_only_refuses_start(self):
         import jobs

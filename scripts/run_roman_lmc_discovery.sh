@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-work="$PWD/tmp/roman-lmc-discovery"
+work="${ROMAN_DISCOVERY_ROOT:-$PWD/tmp/roman-lmc-discovery}"
 metadata="${ROMAN_VISIT_LIST_DIR:-$PWD/tmp/roman-independent-transits/metadata}"
 siaf="${ROMAN_SIAF_XML:-$PWD/data/kepler-ngc6811/roman_siaf.xml}"
 image="${ROMAN_DISCOVERY_IMAGE:-sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502}"

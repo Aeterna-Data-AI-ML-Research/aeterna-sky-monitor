@@ -288,8 +288,9 @@ def transfer_product(name, dest, progress):
                 raise ArchiveError("SHA-256 does not match the MAST digest")
             if md5 and not sha256 and digest_md5.hexdigest() != md5:
                 raise ArchiveError("MD5 does not match the MAST digest")
+        # Check the bytes on disk before they can replace an earlier copy.
+        _verify_local_product(partial, sha256, md5)
         partial.replace(dest)
-        _verify_local_product(dest, sha256, md5)
     except Exception:
         partial.unlink(missing_ok=True)
         raise
@@ -306,6 +307,14 @@ def perform_download(names, transfer=None):
     saved = 0
     errors = 0
     total = len(names)
+
+    def failed():
+        nonlocal errors
+        errors += 1
+        _update(progress={"errors": errors})
+        if errors >= 3:
+            raise ArchiveError("Stopped after 3 files failed")
+
     for index, name in enumerate(list(names)):
         if _STOP.is_set():
             raise Stopped()
@@ -314,11 +323,20 @@ def perform_download(names, transfer=None):
             continue
         dest = inbox / name
         if dest.is_file():
-            _, sha256, md5 = _cloud_download(name)
-            _verify_local_product(dest, sha256, md5)
-            saved += 1
-            _update(progress={"done": index + 1, "saved": saved, "current": name, "bytes": dest.stat().st_size})
-            continue
+            try:
+                _, sha256, md5 = _cloud_download(name)
+            except ArchiveError:
+                # Without the archive digest the copy is unchecked, not known to be bad. Keep it.
+                failed()
+                continue
+            try:
+                _verify_local_product(dest, sha256, md5)
+            except (ArchiveError, OSError):
+                pass  # A bad copy is fetched again below.
+            else:
+                saved += 1
+                _update(progress={"done": index + 1, "saved": saved, "current": name, "bytes": dest.stat().st_size})
+                continue
         if shutil.disk_usage(inbox).free < MIN_FREE:
             raise ArchiveError("Stopped because less than 2 GB is free")
         _update(progress={"done": index, "total": total, "current": name, "bytes": 0, "saved": saved, "errors": errors})
@@ -331,11 +349,8 @@ def perform_download(names, transfer=None):
         except Stopped:
             raise
         except (ArchiveError, OSError, ValueError):
-            errors += 1
             dest.unlink(missing_ok=True)
-            _update(progress={"errors": errors})
-            if errors >= 3:
-                raise ArchiveError("Stopped after 3 files failed")
+            failed()
             continue
         saved += 1
         _update(progress={"done": index + 1, "saved": saved, "bytes": dest.stat().st_size if dest.is_file() else 0})

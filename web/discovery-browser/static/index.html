@@ -253,6 +253,25 @@
     .log { margin: 12px 0 0; max-height: 220px; overflow: auto; background: #0d1929; border: 1px solid #2a3d56; border-radius: 8px; padding: 10px 12px; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; color: #c5d4e6; }
     .feed { list-style: none; margin: 8px 0 0; padding: 0; }
     .feed li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #223147; font-size: 11px; color: #c5d4e6; }
+    .scan-grid { columns: 2 360px; column-gap: 16px; }
+    .scan-card { break-inside: avoid; margin-bottom: 16px; }
+    .secondary-button:disabled { opacity: .45; cursor: not-allowed; }
+    .scan-card h2 { margin: 0 0 4px; }
+    .scan-card .candidate-description { margin: 0 0 6px; }
+    .scan-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0; }
+    .scan-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #b7c5d7; min-width: 0; }
+    .scan-field.wide { grid-column: 1 / -1; }
+    .scan-field.check { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .scan-field.check small { flex-basis: 100%; }
+    .scan-field input:not([type="checkbox"]) { width: 100%; min-width: 0; height: 35px; padding: 0 9px; border: 1px solid #30425a; border-radius: 7px; background: #0d1929; color: var(--foreground); font-size: 12px; }
+    .scan-field input:disabled { opacity: .6; }
+    .scan-field small { color: #8ea0b8; font-size: 10px; }
+    .scan-error { margin: 0 0 14px; padding: 9px 12px; border: 1px solid #6d4b3a; border-radius: 8px; background: #2a1d18; color: #f3c9a5; font-size: 12px; }
+    .scan-busy { margin: 0 0 14px; color: var(--amber); font-size: 12px; }
+    .result-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .result-head select { height: 32px; max-width: 100%; border: 1px solid #30425a; border-radius: 7px; background: #0d1929; color: var(--foreground); font: inherit; font-size: 11px; padding: 0 8px; }
+    .result-panel { margin-bottom: 16px; }
+    .result-panel td .text-button { padding: 0; }
     [hidden] { display: none !important; }
     @keyframes pulse { 50% { box-shadow: 0 0 0 8px #80d3ae0d; } }
     @media (max-width: 1050px) {
@@ -295,6 +314,7 @@
       <span class="nav-heading">WORKSPACE</span>
       <nav class="side-nav" aria-label="Main navigation">
         <button class="nav-item active" data-tab="Overview" type="button"><span class="nav-icon">▦</span>Overview</button>
+        <button class="nav-item" data-tab="Scans" type="button"><span class="nav-icon">▷</span>New scan</button>
         <button class="nav-item" data-tab="Candidates" type="button"><span class="nav-icon">✦</span>Candidates <span class="nav-count" id="nav-count">0</span></button>
         <button class="nav-item" data-tab="Observations" type="button"><span class="nav-icon">◎</span>Observations</button>
         <button class="nav-item" data-tab="Sources" type="button"><span class="nav-icon">↓</span>Downloaded sources</button>
@@ -366,6 +386,11 @@
     let archive = null;
     let sourcePoll = null;
     let sourceSavedAt = "";
+    let forms = {};
+    let formError = {};
+    let resets = 0;
+    let saved = {};
+    const RESULT_KINDS = { ranking: "Variability ranking", stars: "Star checks" };
     const $ = (id) => document.getElementById(id);
     const CACHE_PREFIX = "aeterna-cache:v1:";
     let dashFromCache = false;
@@ -670,6 +695,106 @@
         return `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" title="${esc(row.name)}"></i>`;
       }).join("")}</div>`;
     }
+    function scanLive() { return jobStatus() === "running" || jobStatus() === "paused"; }
+    function settingsText(job) {
+      const row = ((jobs && jobs.catalog) || []).find((item) => item.id === job.job);
+      return ((row && row.params) || []).filter((item) => job.params && item.name in job.params)
+        .map((item) => `${item.label}: ${String(job.params[item.name]).replaceAll(",", ", ")}`).join(" · ");
+    }
+    function isSearch() { return !(jobs && jobs.job) || (jobs.job.job || "search") === "search"; }
+    function fieldValue(kind, item) {
+      const typed = forms[kind] || {};
+      return item.name in typed ? typed[item.name] : item.default;
+    }
+    function changedCount(row) {
+      return row.params.filter((item) => String(fieldValue(row.id, item)) !== String(item.default)).length;
+    }
+    function scanField(row, item, locked) {
+      const id = `p-${row.id}-${item.name}`;
+      const value = fieldValue(row.id, item);
+      const common = `id="${esc(id)}" data-scan="${esc(row.id)}" data-param="${esc(item.name)}" aria-describedby="${esc(id)}-help" ${locked ? "disabled" : ""}`;
+      const range = item.min == null ? "" : ` ${item.min.toLocaleString()} to ${item.max.toLocaleString()}.`;
+      const help = `<small id="${esc(id)}-help">${esc(item.help)}${esc(range)}</small>`;
+      if (item.type === "bool") return `<label class="scan-field check" for="${esc(id)}"><input type="checkbox" ${common} ${value ? "checked" : ""}><span>${esc(item.label)}</span>${help}</label>`;
+      if (item.type === "stars") return `<label class="scan-field wide" for="${esc(id)}"><span>${esc(item.label)}</span><input type="text" autocomplete="off" spellcheck="false" ${common} value="${esc(value)}">${help}</label>`;
+      return `<label class="scan-field" for="${esc(id)}"><span>${esc(item.label)}${item.unit ? ` (${esc(item.unit)})` : ""}</span><input type="number" step="${item.type === "int" ? 1 : "any"}" min="${item.min}" max="${item.max}" ${common} value="${esc(value)}">${help}</label>`;
+    }
+    function resultTable(kind) {
+      const data = saved[kind];
+      const title = RESULT_KINDS[kind];
+      if (!data) return `<article class="panel wide-panel result-panel"><h2>${title}</h2><p class="empty-state">Loading…</p></article>`;
+      if (data.error) return `<article class="panel wide-panel result-panel"><h2>${title}</h2><p class="empty-state">${esc(data.error)}</p></article>`;
+      if (!data.run) return `<article class="panel wide-panel result-panel"><h2>${title}</h2><p class="empty-state">No saved run yet. Start one above.</p></article>`;
+      const picker = `<label><span class="page-subtitle">Run </span><select data-results="${kind}" aria-label="${title} run">${data.runs.map((run) => `<option value="${esc(run)}" ${run === data.run ? "selected" : ""}>${esc(runName(run))}</option>`).join("")}</select></label>`;
+      const changed = (data.changed || []).length ? ` Changed settings: ${data.changed.map((name) => `${name.replaceAll("_", " ")} ${data.settings[name]}`).join(", ")}.` : "";
+      if (kind === "ranking") {
+        const note = `${data.review} unlisted stars vary in a time-ordered way, out of ${Number(data.stars).toLocaleString()}. About ${Number(data.by_chance).toFixed(0)} are expected by chance. None is a discovery.${changed}`;
+        return `<article class="panel wide-panel result-panel"><div class="result-head"><h2>${title}</h2>${picker}</div><p class="page-subtitle">${esc(note)}</p>
+          <div class="table-wrap"><table><thead><tr><th>Star</th><th>Score</th><th>First / second part</th><th>Search peak</th><th>Points</th><th>Earlier outcome</th><th></th></tr></thead><tbody>${data.rows.map((row) => `<tr>
+            <td><strong>${esc(row.name)}</strong></td><td>${Number(row.score).toFixed(1)}</td><td>${Number(row.discovery_score).toFixed(1)} / ${Number(row.holdout_score).toFixed(1)}</td>
+            <td>${Number(row.search_peak_h).toFixed(2)} h</td><td>${esc(row.points)}</td><td>${esc(row.earlier_disposition ? row.earlier_disposition.replaceAll("_", " ").toLowerCase() : "no scanner record")}</td>
+            <td>${/^WFI09-/.test(row.name) ? `<button class="text-button" type="button" data-action="check-star" data-star="${esc(row.name)}">Check pixels</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
+          <p class="page-subtitle">Files: ${esc(data.folder)}</p></article>`;
+      }
+      return `<article class="panel wide-panel result-panel"><div class="result-head"><h2>${title}</h2>${picker}</div>
+        <div class="table-wrap"><table><thead><tr><th>Star</th><th>Result</th><th>Why</th></tr></thead><tbody>${data.rows.map((row) => `<tr><td><strong>${esc(row.name)}</strong></td><td>${esc(row.label)}</td><td>${esc(row.reason)}</td></tr>`).join("")}</tbody></table></div>
+        <p class="page-subtitle">Files: ${esc(data.folder)}</p></article>`;
+    }
+    function runName(run) {
+      const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/.exec(run);
+      return m ? `${dayText(`${m[1]}-${m[2]}-${m[3]}T12:00:00`)}, ${m[4]}:${m[5]} UTC` : run;
+    }
+    function scansView() {
+      if (activeTab !== "Scans") return "";
+      const rows = (jobs && jobs.catalog) || [];
+      const live = scanLive();
+      const off = !jobs || !jobs.enabled;
+      const machine = jobs && jobs.machine;
+      const busy = machine && machine.load > 1.5 * machine.cores
+        ? `<p class="scan-busy">This computer is busy: load ${machine.load} on ${machine.cores} cores. Scans use at most 1.5 cores and 2 GB, but will take longer.</p>` : "";
+      return `<section>
+        ${off ? `<p class="scan-busy">View only. Start the local server to launch scans.</p>` : busy}
+        <div class="scan-grid">${rows.map((row) => {
+          const params = row.params || [];
+          const changed = changedCount({ ...row, params });
+          const mine = live && jobs.job.job === row.id;
+          return `<article class="panel wide-panel scan-card"><h2>${esc(row.title)}</h2><p class="candidate-description">${esc(row.detail)}</p><p class="page-subtitle">${esc(row.note || "")}</p>
+            <div class="scan-fields">${params.map((item) => scanField(row, item, live || off)).join("")}</div>
+            ${formError[row.id] ? `<p class="scan-error" role="alert">${esc(formError[row.id])}</p>` : ""}
+            <div class="source-actions"><button class="primary-button" type="button" data-action="launch" data-scan="${esc(row.id)}" ${live || off || scanBusy ? "disabled" : ""}>${mine ? "Running…" : "Start"}</button>
+            ${params.length ? `<button class="secondary-button" type="button" data-action="reset-form" data-scan="${esc(row.id)}" ${changed && !live ? "" : "disabled"}>Reset to defaults</button>` : ""}</div></article>`;
+        }).join("")}</div>
+        ${releaseView()}${Object.keys(RESULT_KINDS).map(resultTable).join("")}
+      </section>`;
+    }
+    function releaseView() {
+      const job = jobs && jobs.job;
+      if (!job || job.job !== "releases" || !(jobs.log || []).length) return "";
+      return `<article class="panel wide-panel result-panel"><h2>Latest release check</h2><pre class="log">${esc(jobs.log.join("\n"))}</pre></article>`;
+    }
+    async function loadResults(kind, run) {
+      try { saved[kind] = await json(`/api/results/${kind}${run ? `?run=${encodeURIComponent(run)}` : ""}`); }
+      catch (err) { saved[kind] = { error: err.message }; }
+      render();
+    }
+    function openScans() {
+      activeTab = "Scans";
+      render();
+      Object.keys(RESULT_KINDS).forEach((kind) => loadResults(kind));
+    }
+    async function launchScan(kind) {
+      if (scanBusy) return;
+      scanBusy = true;
+      formError = {};
+      const row = ((jobs && jobs.catalog) || []).find((item) => item.id === kind);
+      const params = {};
+      ((row && row.params) || []).forEach((item) => { params[item.name] = fieldValue(kind, item); });
+      try {
+        await postJson(`/api/jobs?job=${encodeURIComponent(kind)}`, { params });
+        scanOpen = true;
+      } catch (err) { formError[kind] = err.message; }
+      try { await loadJobs(); } finally { scanBusy = false; render(); }
+    }
     function sourceView() {
       const rows = (dash && dash.sources) || [];
       const phase = (archive && archive.phase) || "idle";
@@ -879,7 +1004,8 @@
         sourceMapped: activeTab === "Sources" && sourceMap ? (sourceMap.mapped || sourceMap.error || "loading") : "",
         pubs: dash && dash.published && dash.published.length,
         starId: star && star.candidate_id,
-        extra: extraHits.length
+        extra: extraHits.length,
+        scans: activeTab === "Scans" ? [scanBusy, formError, resets, Object.keys(RESULT_KINDS).map((kind) => saved[kind] && [saved[kind].run, saved[kind].error, (saved[kind].runs || []).length]), jobs && jobs.catalog && jobs.catalog.length, jobs && jobs.machine && jobs.machine.load > 1.5 * jobs.machine.cores] : ""
       });
       if (mark === drawn && $("content").childElementCount) {
         if (clock !== drawnClock) {
@@ -906,6 +1032,9 @@
       const content = $("content");
       const prior = document.activeElement;
       const restoreName = prior && content.contains(prior) && prior.dataset ? prior.dataset.action : "";
+      const restoreField = prior && content.contains(prior) && prior.dataset && prior.dataset.param ? prior.id : "";
+      let caret = null;
+      try { caret = restoreField ? prior.selectionStart : null; } catch { caret = null; }
       const count = $("nav-count");
       if (count) count.textContent = String(openCount || scan.alerts || rows.length || 0);
       document.querySelectorAll("[data-tab]").forEach((node) => {
@@ -923,7 +1052,7 @@
             <button class="secondary-button" type="button" data-action="filters">Filters</button>
             ${activeTab === "Sources"
               ? `<button class="primary-button" type="button" data-action="check-sources" ${(archive && (archive.phase === "checking" || archive.phase === "downloading")) ? "disabled" : ""}>${archive && archive.phase === "checking" ? "Checking…" : "Check for new files"}</button>`
-              : `<button class="primary-button" type="button" data-action="scan" ${button.disabled ? "disabled" : ""}>${esc(button.label)}</button>`}
+              : activeTab === "Scans" && !live ? "" : `<button class="primary-button" type="button" data-action="scan" ${button.disabled ? "disabled" : ""}>${esc(button.label)}</button>`}
             ${showFilters ? `<div class="filter-popover"><strong>Time window</strong><span>Pipeline runs and the last-scan card use this window.</span>
               <div class="chips">${["24h", "7d", "30d", "all"].map((key) => `<button type="button" class="chip" data-preset="${key}" aria-checked="${preset === key}">${key === "all" ? "All time" : key}</button>`).join("")}</div>
             </div>` : ""}
@@ -937,7 +1066,7 @@
         </section>
         <section class="discovery-layout" ${activeTab === "Overview" ? "" : "hidden"}>
           <article class="panel sky-panel">
-            <div class="panel-heading"><div><div class="panel-title-row"><h2>Discovery field</h2><span class="field-badge"><span class="live-dot"></span>${status === "paused" ? "PAUSED" : live ? "SCANNING" : "LIVE DATA"}</span></div><p>${esc(live ? ((jobs && jobs.error) || "Searching photos already on this computer.") : "The strongest alerts, placed from their sky position when we have one.")}</p></div>
+            <div class="panel-heading"><div><div class="panel-title-row"><h2>Discovery field</h2><span class="field-badge"><span class="live-dot"></span>${status === "paused" ? "PAUSED" : live ? "SCANNING" : "LIVE DATA"}</span></div><p>${esc(live ? ((jobs && jobs.error) || (isSearch() ? "Searching photos already on this computer." : jobs.job.title)) : "The strongest alerts, placed from their sky position when we have one.")}</p></div>
               <button class="quiet-button" type="button" data-action="cycle">${preset === "all" ? "All time" : preset}</button></div>
             <div class="sky-map" role="group" aria-label="Star candidates">
               <div class="sky-coordinate coordinate-one">${esc(raText(anchor.ra_deg))}</div>
@@ -956,6 +1085,7 @@
           <article class="panel findings-panel"><div class="panel-heading"><div><h2>Top discoveries</h2><p>Highest-scoring candidates from the live queue.</p></div><button class="text-link" type="button" data-tab="Candidates">View all ↗</button></div><div class="table-wrap">${tableRows(rows)}</div></article>
           <article class="panel runs-panel" ${activeTab === "Candidates" ? "hidden" : ""}><div class="panel-heading"><div><h2>Recent scan activity</h2><p>Latest work from the discovery pipeline.</p></div></div>${runRows()}<button class="text-link" type="button" data-tab="Pipeline" style="margin-top:11px">See all scan activity ↗</button></article>
         </section>
+        ${scansView()}
         ${sourceView()}
         <section ${activeTab === "Observations" ? "" : "hidden"}>
           <article class="panel wide-panel"><h2>Published findings</h2><p class="page-subtitle">The verification articles. The first automated label can still say crowded field.</p>
@@ -972,7 +1102,10 @@
       paintStar();
       renderToast(status, live, scan);
       watchScan();
-      if (!scanOpen && restoreName) {
+      if (!scanOpen && restoreField && $(restoreField)) {
+        $(restoreField).focus();
+        try { if (caret != null) $(restoreField).setSelectionRange(caret, caret); } catch { /* number fields have no caret */ }
+      } else if (!scanOpen && restoreName) {
         const again = content.querySelector(`[data-action="${restoreName}"]`);
         if (again) again.focus();
       }
@@ -1010,11 +1143,11 @@
       const showToast = (live || failed) && !hidden;
       const title = status === "paused" ? "Scan paused" : stopped ? "Scan stopped" : failed ? "Scan failed" : status === "succeeded" ? "Scan finished" : "Scan in progress";
       const detail = (jobs && jobs.error) || jobError || (
-        status === "paused" ? "Paused. Resume to continue this field."
+        status === "paused" ? (isSearch() ? "Paused. Resume to continue this field." : "Paused. Resume to continue.")
         : stopped ? "You stopped this scan."
         : failed ? "The scan stopped before it finished."
         : status === "succeeded" ? "This scan finished."
-        : "Searching your local observation archive"
+        : isSearch() ? "Searching your local observation archive" : (jobs && jobs.job && jobs.job.title) || "Working"
       );
       const chronological = ((jobs && jobs.pipeline && jobs.pipeline.events) || []).slice();
       const events = chronological.slice().reverse();
@@ -1042,15 +1175,16 @@
       }
       const runScored = chronological.reduce((sum, row) => sum + Number((row.details && row.details.scored) || 0), 0);
       const runAlerts = chronological.reduce((sum, row) => sum + Number((row.details && row.details.alerts) || 0), 0);
-      const finishedFields = RUN_FIELDS.filter((name) => {
+      const runFields = jobs && jobs.job && jobs.job.params && jobs.job.params.include_fresh ? [...RUN_FIELDS, "wfi09-fresh"] : RUN_FIELDS;
+      const finishedFields = runFields.filter((name) => {
         const row = seen.get(name);
         return row && row.status !== "started";
       }).length;
       const startedAt = jobs && jobs.job && jobs.job.started_at;
       const elapsedMs = startedAt ? Math.max(0, Date.now() - Date.parse(startedAt)) : 0;
-      const remaining = RUN_FIELDS.length - finishedFields;
+      const remaining = runFields.length - finishedFields;
       const eta = live && finishedFields > 0 ? clockText((elapsedMs / finishedFields) * remaining) : "Estimating";
-      const width = Math.min(100, Math.round(100 * finishedFields / RUN_FIELDS.length));
+      const width = Math.min(100, Math.round(100 * finishedFields / runFields.length));
       const dots = placed((scan.findings || []).slice(0, 18));
       const shell = document.querySelector(".app-shell");
       if (shell) shell.toggleAttribute("inert", !!scanOpen);
@@ -1060,22 +1194,28 @@
       const priorAction = prior && toast.contains(prior) && prior.dataset ? prior.dataset.action : "";
       const opening = scanOpen && !priorModal;
       const modal = scanOpen ? `<div class="modal-back" data-action="close-live"><section class="live-modal" role="dialog" aria-modal="true" aria-labelledby="live-title" data-action="keep">
-        <div class="live-head"><div><div class="eyebrow"><span class="live-dot ${live ? "" : "wait"}"></span>LIVE SEARCH</div><h2 id="live-title">${esc(title)}</h2><p class="page-subtitle">${esc(detail)}</p></div><button class="live-close" type="button" data-action="close-live" aria-label="Close">×</button></div>
-        <div class="live-metrics">
+        <div class="live-head"><div><div class="eyebrow"><span class="live-dot ${live ? "" : "wait"}"></span>${isSearch() ? "LIVE SEARCH" : "LIVE SCAN"}</div><h2 id="live-title">${esc(title)}</h2><p class="page-subtitle">${esc(detail)}</p></div><button class="live-close" type="button" data-action="close-live" aria-label="Close">×</button></div>
+        ${isSearch() ? `<div class="live-metrics">
           <article><span>Scored this run</span><strong>${runScored.toLocaleString()}</strong></article>
           <article><span>Alerts this run</span><strong>${runAlerts.toLocaleString()}</strong></article>
           <article><span>Elapsed</span><strong>${esc(clockText(elapsedMs))}</strong></article>
           <article><span>ETA</span><strong>${esc(eta)}</strong></article>
-          <article><span>Fields finished</span><strong>${finishedFields} / ${RUN_FIELDS.length}</strong></article>
+          <article><span>Fields finished</span><strong>${finishedFields} / ${runFields.length}</strong></article>
         </div>
         <div class="live-bar" aria-label="Progress through this run"><i style="width:${width}%"></i></div>
         <div class="step-track">${steps.join("")}</div>
-        <p class="live-note">Findings this run</p>
+        <p class="live-note">Strongest alerts in the ledger, earlier runs included</p>
         <div class="live-sky" aria-hidden="true">${dots.map((row) => `<i style="left:${row.x}%;top:${row.y}%;--s:${Math.max(4, row.size * 0.7).toFixed(1)}px"></i>`).join("")}</div>
         <ul class="feed">${events.slice(0, 8).map((row) => {
           const extra = [row.details && row.details.patch, row.details && row.details.alerts != null ? `${row.details.alerts} alerts` : ""].filter(Boolean).join(" · ");
           return `<li><span>${esc(stepLabel(row.stage))}${extra ? " · " + esc(extra) : ""}</span><span>${esc(row.status)} · ${esc(relative(row.at))}</span></li>`;
-        }).join("") || `<li><span>Waiting for the first progress update.</span><span></span></li>`}</ul>
+        }).join("") || `<li><span>Waiting for the first progress update.</span><span></span></li>`}</ul>` : `<div class="live-metrics">
+          <article><span>Elapsed</span><strong>${esc(clockText(live ? elapsedMs : Math.max(0, Date.parse(jobs.job.finished_at || jobs.job.started_at) - Date.parse(startedAt))))}</strong></article>
+        </div>
+        ${settingsText(jobs.job) ? `<p class="live-note">${esc(settingsText(jobs.job))}</p>` : ""}
+        ${live ? `<div class="live-bar" aria-hidden="true"><i style="width:100%"></i></div>` : ""}
+        <p class="live-note">Output</p>
+        <pre class="log">${esc(((jobs && jobs.log) || []).slice(live ? -16 : 0).join("\n") || (live ? "Waiting for the first output." : "No output."))}</pre>`}
         <div class="live-actions">
           <button class="primary-button" type="button" data-action="scan" ${jobs && jobs.enabled ? "" : "disabled"}>${esc(scanButton().label)}</button>
           ${live ? `<button class="secondary-button" type="button" data-action="stop">Stop</button>` : ""}
@@ -1179,6 +1319,7 @@
         const status = data.job && data.job.status;
         if ((lastJobStatus === "running" || lastJobStatus === "paused") && status && status !== "running" && status !== "paused") {
           loadDashboard().catch(() => {});
+          if (data.job && RESULT_KINDS[data.job.job]) loadResults(data.job.job);
         }
         lastJobStatus = status;
         jobs = data;
@@ -1204,7 +1345,7 @@
       try {
         if (status === "running") await post("/api/jobs/pause");
         else if (status === "paused") await post("/api/jobs/resume");
-        else await post("/api/jobs?job=search");
+        else { scanOpen = false; openScans(); }
       } catch (err) { jobError = err.message; }
       try { await loadJobs(); } finally { scanBusy = false; }
     }
@@ -1213,7 +1354,7 @@
       if (!scanOpen || event.key !== "Tab") return;
       const modal = document.querySelector(".live-modal");
       if (!modal) return;
-      const items = [...modal.querySelectorAll("button, a, input")].filter((node) => !node.disabled);
+      const items = [...modal.querySelectorAll("button, a, input, select")].filter((node) => !node.disabled);
       if (!items.length) return;
       const first = items[0];
       const last = items[items.length - 1];
@@ -1254,6 +1395,7 @@
       const sourceButton = event.target.closest("[data-source]");
       if (sourceButton && sourceButton.dataset.source) { openDetector(sourceButton.dataset.source); return; }
       const tab = event.target.closest("[data-tab]");
+      if (tab && tab.dataset.tab === "Scans") { openScans(); return; }
       if (tab && tab.dataset.tab) { activeTab = tab.dataset.tab; render(); return; }
       const presetButton = event.target.closest("[data-preset]");
       if (presetButton) { preset = presetButton.dataset.preset; showFilters = false; loadDashboard(); return; }
@@ -1263,7 +1405,16 @@
         if (name === "keep") return;
         if (name === "live") { scanOpen = true; render(); return; }
         if (name === "close-live") { scanOpen = false; render(); return; }
-        if (name === "scan") scanAction();
+        if (name === "launch") launchScan(action.dataset.scan);
+        else if (name === "reset-form") { delete forms[action.dataset.scan]; formError = {}; resets += 1; render(); }
+        else if (name === "check-star") {
+          forms.stars = { ...(forms.stars || {}), stars: action.dataset.star };
+          resets += 1;
+          render();
+          const box = $("p-stars-stars");
+          if (box) { box.scrollIntoView({ block: "center" }); box.focus(); }
+        }
+        else if (name === "scan") scanAction();
         else if (name === "check-sources") {
           post("/api/sources/check").then((row) => { archive = row; activeTab = "Sources"; render(); watchSources(); }).catch((err) => {
             archive = Object.assign({}, archive, { phase: "error", message: err.message });
@@ -1327,7 +1478,18 @@
       const row = event.target.closest("[data-id]");
       if (row && !event.target.closest("a")) openStar(row.dataset.id);
     });
+    document.body.addEventListener("input", (event) => {
+      const field = event.target.closest("[data-param]");
+      if (!field) return;
+      const kind = field.dataset.scan;
+      forms[kind] = { ...(forms[kind] || {}), [field.dataset.param]: field.type === "checkbox" ? field.checked : field.value };
+      const row = ((jobs && jobs.catalog) || []).find((item) => item.id === kind);
+      const reset = document.querySelector(`[data-action="reset-form"][data-scan="${kind}"]`);
+      if (row && reset) reset.disabled = !changedCount(row);
+    });
     document.body.addEventListener("change", (event) => {
+      const chosenRun = event.target.closest("[data-results]");
+      if (chosenRun) { loadResults(chosenRun.dataset.results, chosenRun.value); return; }
       const box = event.target.closest("[data-file]");
       if (!box) return;
       if (box.checked) picked[box.dataset.file] = true;

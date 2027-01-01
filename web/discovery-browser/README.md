@@ -4,7 +4,7 @@ Graphic local web server for [Aeterna Sky Monitor](https://github.com/Aeterna-Da
 
 Use this when you already have discovery files on disk and want to browse them in a browser: `progress.sqlite3`, screening JSON, light curves, and native stamps.
 
-The default launcher (`host`) can start a new search from the page and show live progress. That search only runs the finder on photos already on this computer. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk. **Select files to download** opens that list grouped by detector and date, with the visit and program on each row. Click a detector row for a map and counts of the files already saved.
+The default launcher (`host`) can start four scans from the page, change their settings, show live progress and list saved results. See [Run a scan](#run-a-scan). None of them downloads photos. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST whether Dataset M 1018 F146 or Dataset Q 1006 F146 has exposures that are not on disk. **Select files to download** opens that list grouped by detector and date, with the visit and program on each row. Click a detector row for a map and counts of the files already saved.
 
 This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/). That static site is a separate Docker preview on port 8000; see [docs/DASHBOARD.md](../../docs/DASHBOARD.md#serve-with-docker).
 
@@ -14,7 +14,7 @@ This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-researc
 - `tmp/roman-lmc-discovery/progress.sqlite3`
 - `tmp/roman-verification/` (screening JSON from local research runs)
 - Python 3 with `venv` (for the default `host` server)
-- Docker running, if you want **Start new scan** (the finder still uses the science image) or the read-only `view` container
+- Docker running, if you want to run a scan (all but the release check use the science image) or the read-only `view` container
 
 ## Start
 
@@ -24,9 +24,9 @@ bash scripts/run_discovery_browser.sh
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine only (`127.0.0.1`).
 
-The default `host` mode installs pinned FastAPI/Uvicorn into `web/discovery-browser/.venv`, binds localhost, and turns **Start new scan** on. Stop with Ctrl-C.
+The default `host` mode installs pinned FastAPI/Uvicorn into `web/discovery-browser/.venv`, binds localhost, and turns scans on. Stop with Ctrl-C. Start it again after updating the code, because a running server keeps the old version. `ROMAN_DASHBOARD_PORT=8081` uses another port.
 
-On the page, **Start new scan** starts the finder. The same button becomes **Pause scan** and **Resume scan**. While the scan is running, paused, or failed, click the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) to open the live progress modal. It shows this run’s pipeline steps, elapsed time, ETA, stars scored, alerts, a small sky of alerts, and the event feed. The elapsed clock and progress bar keep moving while the finder runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls. Those actions send a local header so another website cannot start a scan on this server.
+On the page, **Start new scan** opens the **New scan** tab. While a scan runs, the same button becomes **Pause scan** and **Resume scan**. While the scan is running, paused, or failed, click the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) to open the live progress modal. For the finder it shows this run’s pipeline steps, elapsed time, ETA, stars scored, alerts, a small sky of alerts, and the event feed. The elapsed clock and progress bar keep moving while the finder runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls. Those actions send a local header so another website cannot start a scan on this server.
 
 Read-only Docker UI (no search from the page):
 
@@ -42,14 +42,32 @@ bash scripts/run_discovery_browser.sh view
 | `tmp/roman-verification` | `/data/verification` | read-only |
 | `docs/discoveries` | `/data/discoveries` | read-only |
 | `site` | `/data/site` | read-only |
+| `outputs` | `/data/outputs` | read-only |
 
 The image and container are named `aeterna-sky-monitor`. Stop with Ctrl-C. The container uses `--rm`.
 
 Health check: `GET /api/health` (`jobs` is `true` in `host` mode).
 
-## Run a new search
+## Run a scan
 
-On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh search` (existing photos only). The same button becomes **Pause scan** and **Resume scan**. Click the in-progress status chip to open the live progress modal. Its counts, progress bar, elapsed time, and ETA are for this run. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running, and the open modal refreshes the clock about once a second. It shows:
+Open **New scan** in the sidebar. Each card starts one scan. Change a setting, press **Start**, or press **Reset to defaults**. Values outside the limits are refused before anything starts.
+
+| Scan | Script | Settings (default, limits) | Time |
+| --- | --- | --- | --- |
+| Search existing photos | `run_roman_lmc_discovery.sh search` | Include `wfi09-fresh` (off) | 2 to 6 min |
+| Rank stars by variability | `run_roman_lmc_variability_ranking.sh` | Shortest period (0.45 h, 0.2–6), longest period (12 h, 1–48), fewest measurements (40, 24–400), review the top (1%, 0.1–5), shared trend limit (0.5, 0.1–1), random seed | about 1 min |
+| Check stars in the pixels | `run_roman_lmc_star_checks.sh` | Stars (1 to 4 names), neighbor window (15 min, 6–60), control stars (30, 10–60) | 3 to 8 min per star |
+| Check for new Roman releases | `check_mast_lmc_releases.sh` | none | 1 to 2 min, needs the internet |
+
+The scripts take the same settings on the command line, for example `--min-period-h 0.3`. The finder's thresholds and the pixel gate are frozen, so they are not settings. Results of the ranking and the star checks are exploratory and promote nothing.
+
+Below the cards, the tab lists saved runs from `outputs/roman-lmc-variability-ranking/` and `outputs/roman-lmc-star-checks/` after checking their `SHA256SUMS`. A run with changed settings says so. **Check pixels** on a ranked WFI09 star fills in the star form.
+
+One scan runs at a time. The first three run offline in a container limited to 1.5 CPUs and 2 GiB. The page warns when the computer is already busy.
+
+### Live progress
+
+Click the in-progress status chip to open the live progress modal. Its counts, progress bar, elapsed time, and ETA are for this run. The page polls `GET /api/jobs` about every 1.5 seconds while a scan is running, and the open modal refreshes the clock about once a second. For the finder it shows:
 
 - scanning / paused / succeeded / failed
 - stars scored, interesting alerts, and fields written so far
@@ -58,13 +76,16 @@ On the dashboard, **Start new scan** starts `scripts/run_roman_lmc_discovery.sh 
 - the log tail
 - **Stop**, which ends the running job
 
-Only one search at a time. The scan does not launch the science MAST acquire script. New exposures are the separate sidebar download. If the pinned finder image `sha256:e30b983c…` is not on this computer, the dashboard uses the local ARM64 rebuild `sha256:9665fba5…` (`roman-lmc-pilot:wfi10-rebuild-20261211`) and does not retag it as the old digest.
+The other scans show the elapsed time, their settings and their output.
+
+The finder does not launch the science MAST acquire script. New exposures are the separate sidebar download. If the pinned finder image `sha256:e30b983c…` is not on this computer, the dashboard uses the local ARM64 rebuild `sha256:9665fba5…` (`roman-lmc-pilot:wfi10-rebuild-20261211`) and does not retag it as the old digest.
 
 A command-line catalog check, without downloading ASDF files, is `bash scripts/check_mast_lmc_releases.sh` from the repository root. It reuses this search client and MAST CAOM TAP.
 
 ## What you can do
 
-- Run a new search from the page and watch progress (`host` mode)
+- Run four scans from the page with your own settings and watch progress (`host` mode)
+- Read saved ranking and star-check results
 - Published findings: the five verified articles (WFI01-820, WFI09-184508, WFI09-212287, LMC-1272, WFI09-180283) with tier and a link to the report
 - Dashboard: last scan, waiting stars (need more photos), open findings, pipeline runs
 - Charts: how the last scan ended, pipeline activity, discovery scores, photos on hand for waiting stars
@@ -86,9 +107,11 @@ docker run --rm --name aeterna-sky-monitor --read-only --tmpfs /tmp --cpus 1.5 -
   -e ROMAN_VERIFICATION_ROOT=/data/verification \
   -e ROMAN_DISCOVERIES_ROOT=/data/discoveries \
   -e ROMAN_SITE_ROOT=/data/site \
+  -e ROMAN_OUTPUTS_ROOT=/data/outputs \
   --mount "type=bind,src=$(cd ../.. && pwd)/tmp/roman-lmc-discovery,dst=/data/discovery,readonly" \
   --mount "type=bind,src=$(cd ../.. && pwd)/tmp/roman-verification,dst=/data/verification,readonly" \
   --mount "type=bind,src=$(cd ../.. && pwd)/docs/discoveries,dst=/data/discoveries,readonly" \
   --mount "type=bind,src=$(cd ../.. && pwd)/site,dst=/data/site,readonly" \
+  --mount "type=bind,src=$(cd ../.. && pwd)/outputs,dst=/data/outputs,readonly" \
   aeterna-sky-monitor
 ```
