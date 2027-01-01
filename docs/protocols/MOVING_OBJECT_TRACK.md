@@ -33,7 +33,11 @@ Only an object that reaches `MOVING_CONFIRMED` and has no match in M4 may be cal
 - *Chance level:* the exposure times are shuffled 20 times and the same search is repeated. The mean number of tracks is the expected number of false ones. If it is above 0.5, the field is `UNDERPOWERED` and no candidate is graded.
 - *Trail check:* above 0.5″ of motion per exposure, the median catalog size and angle must agree with the trail that the speed predicts. Disagreement is noted on the candidate.
 
-**M3. Pixels.** Cutouts along the track show the source at each predicted place, and nothing there before or after.
+**M3. Pixels.** Cutouts along the track show the source at each predicted place, and nothing there before or after. Limits: [moving_object_pixels_v1.json](../../configs/moving_object_pixels_v1.json).
+- *Difference:* each place is read when the object should be there, and again at least an hour earlier or later. Subtracting the two removes everything that stays in place.
+- *Independent exposures:* the signal must reach 5 sigma in all chosen exposures together. It must also reach 3 sigma in at least five exposures where the catalog did not list the object, because those played no part in finding it.
+- *Shape:* the fitted trail must lie within 1.5 pixels of the predicted place, have 0.5 to 2 times the expected length, and point within 30° of the motion.
+- *Controls:* the same test runs on four places of empty sky beside each object, and on a known asteroid. A signal above 4 sigma on empty sky makes the result `UNCLEAR`.
 
 **M4. Known objects.** Predicted places of known objects are computed for Roman's own position. From the ground they would be off by up to a few tenths of a degree. The track is frozen before the lookup. A match needs the same place within 5″ and the same motion within 10%. The lookup counts only if one listed object, computed a second time directly from Roman, agrees within 2″.
 
@@ -49,6 +53,7 @@ Only an object that reaches `MOVING_CONFIRMED` and has no match in M4 may be cal
 
 - 1 January 2027, after the first search: the match limits of M4 and its cross-check were written down here. The first lookup had placed the telescope at the Earth's centre by mistake, and was discarded. The search rules did not change.
 - 1 January 2027, after an independent code review: a series is now refused when its recorded pointings differ by more than 0.1″. The code had looked for a shift in a way that let ordinary dithers through. A missing catalog now stops the search. The three series searched so far were still and complete.
+- 1 January 2027: the limits of stage M3 were written down before any image of a tracked object was opened.
 
 ## Trial count
 

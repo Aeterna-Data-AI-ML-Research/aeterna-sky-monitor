@@ -502,7 +502,7 @@ State on 1 January 2027, after the plan was carried out.
 | 5 | Pre-check of official catalogs | **Done, passed** (21.8 MB) |
 | 6 | Catalog-first pass on program 1098 | **Done** (1.1 GB). Twelve entries on the review list, 0.64 expected by chance. In the pixels, four changes sit on their star and six are rejected. |
 | 7 | Deep-field pilot, program 1400 | **Done** (129 MB). No candidate. The field has too few epochs so far for a blind search of 2,500 sources. |
-| 8 | Moving-object pilot, program 1083 | **Done** (450 MB). [Rules](protocols/MOVING_OBJECT_TRACK.md) frozen first. Six tracks. Five were seen again in unread data: two are known asteroids, three match nothing. The sixth failed that test. |
+| 8 | Moving-object pilot, program 1083 | **Done** (450 MB). [Rules](protocols/MOVING_OBJECT_TRACK.md) frozen first. Six tracks. Five were seen again in unread data: two are known asteroids, three match nothing and passed the image check. The sixth failed the repeat test. |
 | 9 | General fetcher, and the end of the 1098 trial | **Done.** `scripts/fetch_roman_products.py` and `scripts/run_roman_stamp_checks.sh` |
 | 10 | Bulge first-day plan | **Done.** [Plan](BULGE_FIRST_DAY_PLAN.md) |
 | 11 | Decide on "Keep ML paused" | **Waiting for your decision.** The rule still stands and no ML was added. |
@@ -510,7 +510,7 @@ State on 1 January 2027, after the plan was carried out.
 
 What the results suggest doing next, in order:
 
-1. **Follow the three unmatched moving objects.** Check their images first, because two of them look shorter than their speed predicts. Then search the other 17 detectors of the same night, and look for later nights near the predicted places. Two nights are the minimum for a report to the Minor Planet Center.
+1. **Find a second night for the three unmatched moving objects.** All three passed the image check. Roman's public archive has no other night within 3° of them, so the second night must come from another telescope's archive or from new Roman data. The other 17 detectors of the same night have not been searched and may hold more objects.
 2. **Follow the third 1098 series as it arrives.** The watcher found it on 1 January, hours after it began (31 December 23:24 UTC, near 52.97°, −8.65°). Freeze its list when the series ends, and keep the second half unread for confirmation.
 3. **Search the second 1098 spot** (227 exposures when frozen; a few more have arrived since), and the M13 and NGC 6811 series, with the catalog ranking. They are long, and the method is now tested.
 4. **Repeat the deep-field search after its next pass.** Lower the minimum number of reference stars per exposure from 30 to 15 in version 1.1 of the rules, before the new data is read.

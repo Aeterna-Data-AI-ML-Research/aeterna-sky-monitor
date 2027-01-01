@@ -86,7 +86,7 @@ The project is not tied to the Large Magellanic Cloud. These tools work on every
 | Rank stars in a long series | `bash scripts/run_roman_catalog_search.sh rank NAME` |
 | Search a field seen in a few visits | `bash scripts/run_roman_catalog_search.sh few-visit NAME ...` ([rules](docs/protocols/FEW_VISIT_TRACK.md)) |
 | Search for moving objects | `bash scripts/run_roman_catalog_search.sh movers NAME` ([rules](docs/protocols/MOVING_OBJECT_TRACK.md)) |
-| Check chosen stars in the images | `bash scripts/run_roman_stamp_checks.sh RUN MAX_MB STAR ...` |
+| Check chosen stars or moving objects in the images | `bash scripts/run_roman_stamp_checks.sh RUN MAX_MB NAME ...` |
 
 Read the [first results](docs/research/ROMAN_CATALOG_SEARCHES_2027_01.md). They are exploratory.
 
