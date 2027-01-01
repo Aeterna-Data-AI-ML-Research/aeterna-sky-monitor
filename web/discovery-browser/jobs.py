@@ -75,8 +75,19 @@ CATALOG = {
                  label="Control stars", unit="stars", help="More controls give a better comparison and take longer."),
         ),
     ),
+    "watch": dict(
+        title="Watch the whole Roman archive",
+        detail="Ask MAST what is new in every program, and map where the same sky was photographed more than once. Reads the catalog only.",
+        note="About 3 minutes the first time and under 1 minute after that, depending on MAST. Needs the internet. Downloads no images.",
+        argv=("scripts/watch_mast_archive.sh",),
+        ok_codes=(0, 2),
+        params=(
+            dict(name="limit", flag="--limit", type="int", default=15, min=5, max=25,
+                 label="Regions to list", unit="per group", help="The saved report always holds all of them."),
+        ),
+    ),
     "releases": dict(
-        title="Check for new Roman releases",
+        title="Check for new LMC releases",
         detail="Ask MAST for LMC images this project has not listed yet, in any program. Reads the catalog only.",
         note="1 to 2 minutes, depending on MAST. Needs the internet. Downloads no images and does not change the saved inventory.",
         argv=("scripts/check_mast_lmc_releases.sh",),

@@ -649,7 +649,7 @@ class DiscoveryJobs(unittest.TestCase):
     def test_catalog_lists_allowlisted_scans_and_their_settings(self):
         import jobs
         rows = {row["id"]: row for row in jobs.catalog()}
-        self.assertEqual(list(rows), ["search", "ranking", "stars", "releases"])
+        self.assertEqual(list(rows), ["search", "ranking", "stars", "watch", "releases"])
         self.assertNotIn("flag", json.dumps(rows))
         for job, row in jobs.CATALOG.items():
             self.assertTrue((ROOT / row["argv"][0]).is_file(), job)
@@ -686,6 +686,7 @@ class DiscoveryJobs(unittest.TestCase):
                 ("ranking", {"min_period_h": 5, "max_period_h": 6}, "1.5 times"),
                 ("ranking", {"image": "x"}, "Unknown setting"), ("ranking", ["x"], "names and values"),
                 ("search", {"include_fresh": "yes"}, "on or off"), ("releases", {"accept": True}, "Unknown setting"),
+                ("watch", {"limit": 500}, "between 5 and 25"),
                 ("stars", {"stars": ""}, "1 to 4"), ("stars", {"stars": "WFI09-1 WFI09-2 WFI09-3 WFI09-4 WFI09-5"}, "1 to 4"),
                 ("stars", {"stars": "WFI09-1;rm -rf /"}, "no stamps"), ("stars", {"stars": "WFI05-83636"}, "no stamps")):
             with self.subTest(job=job, given=given), self.assertRaisesRegex(ValueError, message):
@@ -709,12 +710,13 @@ class DiscoveryJobs(unittest.TestCase):
 
     def test_a_release_check_that_finds_new_images_is_a_success(self):
         import jobs
-        script = self.repo / "scripts" / "check_mast_lmc_releases.sh"
-        for code, wanted in ((2, "succeeded"), (0, "succeeded"), (1, "failed")):
-            script.write_text(f"#!/bin/sh\necho listed\nexit {code}\n")
-            script.chmod(0o755)
-            jobs.start("releases")
-            self.assertEqual(self._status_until(wanted)["job"]["returncode"], code)
+        for job, name in (("releases", "check_mast_lmc_releases.sh"), ("watch", "watch_mast_archive.sh")):
+            script = self.repo / "scripts" / name
+            for code, wanted in ((2, "succeeded"), (0, "succeeded"), (1, "failed")):
+                script.write_text(f"#!/bin/sh\necho listed\nexit {code}\n")
+                script.chmod(0o755)
+                jobs.start(job)
+                self.assertEqual(self._status_until(wanted)["job"]["returncode"], code)
 
     def test_a_scan_that_outlives_the_server_is_judged_by_its_archive(self):
         import jobs

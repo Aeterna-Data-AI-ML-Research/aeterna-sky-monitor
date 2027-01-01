@@ -20,19 +20,17 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "web/discovery-browser"))
+sys.path[:0] = [str(ROOT / "web/discovery-browser"), str(ROOT / "scripts")]
 
 import sources  # noqa: E402
+from mast_tap import QueryIncomplete, http_get, mjd_to_utc, tap_rows  # noqa: E402
 
-TAP = "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync"
 OFFICIAL = {
     "M": (
         "https://roman-docs.stsci.edu/files/278176851/278176858/1/1796739026355/visits_M.csv",
@@ -46,7 +44,6 @@ OFFICIAL = {
     ),
 }
 ZONE = ZoneInfo("Asia/Jerusalem")
-MJD_EPOCH = datetime(1858, 11, 17, tzinfo=timezone.utc)
 OBS_RE = re.compile(r"^r(\d{19})_(\d{4})_(wfi\d{2})_([a-z0-9]+)$", re.I)
 # After Dataset M TAP t_max (2026-11-30 20:36:14 UTC).
 MJD_AFTER_DATASET_M = 61374.86
@@ -64,16 +61,8 @@ LAST_INVENTORY = json.loads(INVENTORY.read_text())
 IMAGING_FILTER = re.compile(r"F\d{3}")
 
 
-class QueryIncomplete(RuntimeError):
-    """MAST returned a truncated or unusable catalog page."""
-
-
 def now_jerusalem():
     return datetime.now(ZONE)
-
-
-def mjd_to_utc(value):
-    return MJD_EPOCH + timedelta(days=float(value))
 
 
 def jerusalem(stamp):
@@ -106,33 +95,6 @@ def parse_obs(obs_id):
         "program": _program_id(visit),
         "product": f"{obs_id}_cal.asdf",
     }
-
-
-def http_get(url, timeout=90, headers=None, opener=urlopen):
-    request = Request(url, headers=headers or {"Accept": "text/csv"})
-    try:
-        with opener(request, timeout=timeout) as response:
-            return response.read()
-    except HTTPError as exc:
-        raise QueryIncomplete(f"HTTP {exc.code} for {url.split('?', 1)[0]}") from None
-    except (URLError, TimeoutError, OSError) as exc:
-        raise QueryIncomplete(f"{type(exc).__name__} for {url.split('?', 1)[0]}") from None
-
-
-def tap_rows(query, maxrec, opener=urlopen, allow_empty=False):
-    params = urlencode(
-        dict(REQUEST="doQuery", LANG="ADQL", FORMAT="csv", MAXREC=str(maxrec), QUERY=query)
-    )
-    body = http_get(f"{TAP}?{params}", timeout=120, opener=opener)
-    text = body.decode("utf-8-sig")
-    if "QUERY_STATUS" in text and "ERROR" in text:
-        raise QueryIncomplete(f"TAP error: {text[:300]}")
-    rows = list(csv.DictReader(io.StringIO(text)))
-    if not rows and not allow_empty:
-        raise QueryIncomplete(f"TAP returned no rows for {query[:80]}")
-    if len(rows) >= maxrec:
-        raise QueryIncomplete(f"TAP hit MAXREC={maxrec} and may be incomplete")
-    return rows
 
 
 def summarize_obs(rows):

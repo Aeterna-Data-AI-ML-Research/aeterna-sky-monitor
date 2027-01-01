@@ -1,0 +1,14 @@
+{
+  "note": "Fields that other surveys already watch for brightness changes, with approximate centres (degrees). New optically bright variables are less likely here. Used only to order the watcher's list.",
+  "fields": [
+    {"name": "LMC (OGLE, Gaia, VMC)", "ra": 80.9, "dec": -69.8, "radius": 6.0},
+    {"name": "SMC (OGLE, Gaia, VMC)", "ra": 13.2, "dec": -72.8, "radius": 3.0},
+    {"name": "Galactic Bulge (OGLE, VVV, KMTNet)", "ra": 268.0, "dec": -29.5, "radius": 8.0},
+    {"name": "Kepler field", "ra": 290.7, "dec": 44.5, "radius": 8.0},
+    {"name": "M13 (well studied globular cluster)", "ra": 250.42, "dec": 36.46, "radius": 0.3},
+    {"name": "XMM-LSS deep field (DES, HSC, VIDEO, Rubin)", "ra": 35.5, "dec": -4.8, "radius": 3.0},
+    {"name": "COSMOS deep field", "ra": 150.1, "dec": 2.2, "radius": 1.5},
+    {"name": "Chandra Deep Field South", "ra": 53.1, "dec": -28.1, "radius": 2.0},
+    {"name": "ELAIS-S1 deep field", "ra": 9.45, "dec": -44.0, "radius": 2.0}
+  ]
+}

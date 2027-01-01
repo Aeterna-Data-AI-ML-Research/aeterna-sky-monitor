@@ -769,8 +769,9 @@
     }
     function releaseView() {
       const job = jobs && jobs.job;
-      if (!job || job.job !== "releases" || !(jobs.log || []).length) return "";
-      return `<article class="panel wide-panel result-panel"><h2>Latest release check</h2><pre class="log">${esc(jobs.log.join("\n"))}</pre></article>`;
+      const title = { watch: "Latest archive watch", releases: "Latest LMC release check" }[job && job.job];
+      if (!title || !(jobs.log || []).length) return "";
+      return `<article class="panel wide-panel result-panel"><h2>${title}</h2><pre class="log">${esc(jobs.log.join("\n"))}</pre></article>`;
     }
     async function loadResults(kind, run) {
       try { saved[kind] = await json(`/api/results/${kind}${run ? `?run=${encodeURIComponent(run)}` : ""}`); }
