@@ -475,7 +475,13 @@ def load_dataset(path):
     return row
 
 
+def covers(flat, ra, dec):
+    """Whether a stored footprint holds a position, also across 0 degrees of right ascension."""
+    return inside(list(zip(flat[0::2], flat[1::2])), flat[0] + (ra - flat[0] + 180) % 360 - 180, dec)
+
+
 def freeze(name, program, optical, detector, ra, dec, radius, store=STORE, folder=DATASETS, now=None):
+    """Write one frozen list: a detector near a position, or with ANY every detector image that covers it."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,60}", name):
         raise ValueError("Dataset names use lower-case letters, digits and dashes")
     if not store.is_file():
@@ -483,8 +489,8 @@ def freeze(name, program, optical, detector, ra, dec, radius, store=STORE, folde
     db = connect(store)
     try:
         rows = db.execute("SELECT obs_id, t_min, exptime, corners FROM exposure "
-                          "WHERE program=? AND filter=? AND detector=? ORDER BY t_min, obs_id",
-                          (program, optical, detector)).fetchall()
+                          "WHERE program=? AND filter=? AND (detector=? OR ?='ANY') ORDER BY t_min, obs_id",
+                          (program, optical, detector, detector)).fetchall()
         checked = db.execute("SELECT MAX(checked_at) FROM run").fetchone()[0]
     finally:
         db.close()
@@ -492,7 +498,7 @@ def freeze(name, program, optical, detector, ra, dec, radius, store=STORE, folde
     for obs_id, start, exptime, corners in rows:
         flat = struct.unpack("<8d", corners)
         centre = sum(flat[0::2]) / 4 % 360, sum(flat[1::2]) / 4
-        if separation(*centre, ra, dec) <= radius:
+        if covers(flat, ra, dec) if detector == "ANY" else separation(*centre, ra, dec) <= radius:
             exposures.append(dict(obs_id=obs_id, t_min=start, exptime=exptime,
                                   ra=round(centre[0], 6), dec=round(centre[1], 6)))
     if not exposures:
@@ -503,7 +509,8 @@ def freeze(name, program, optical, detector, ra, dec, radius, store=STORE, folde
     dataset = dict(
         schema=DATASET_SCHEMA, name=name, source="MAST", program=program, filter=optical, detector=detector, level=2,
         frozen_at=(now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"), catalog_checked_at=checked,
-        selection=dict(ra=ra, dec=dec, radius_deg=radius), count=len(exposures),
+        selection=dict(ra=ra, dec=dec, covering=True) if detector == "ANY" else dict(ra=ra, dec=dec, radius_deg=radius),
+        count=len(exposures),
         first=utc(exposures[0]["t_min"]), last=utc(exposures[-1]["t_min"]),
         exposures_sha256=exposures_digest(exposures), exposures=exposures)
     write_whole(path, json.dumps(dataset, indent=1) + "\n")
@@ -520,9 +527,9 @@ def parse_args(argv=None):
     hold.add_argument("name")
     hold.add_argument("--program", required=True)
     hold.add_argument("--filter", required=True)
-    hold.add_argument("--detector", required=True)
+    hold.add_argument("--detector", required=True, help="Such as WFI09, or any: every detector image that covers the position")
     hold.add_argument("--near", nargs=2, type=float, metavar=("RA", "DEC"), required=True)
-    hold.add_argument("--radius", type=float, default=0.3, help="Degrees from that position to the detector centre")
+    hold.add_argument("--radius", type=float, default=0.3, help="Degrees from that position to the detector centre (not used with any)")
     return parser.parse_args(argv)
 
 

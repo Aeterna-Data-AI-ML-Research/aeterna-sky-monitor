@@ -1,6 +1,7 @@
 """Whole-archive watcher. No live archive calls."""
 import io
 import json
+import struct
 import sys
 import tempfile
 import unittest
@@ -208,6 +209,23 @@ class Watching(unittest.TestCase):
                 watch.freeze(bad, *args[1:])
         with self.assertRaisesRegex(ValueError, "No exposures"):
             watch.freeze("empty-one", "1098", "F129", "WFI09", 200, 1, .3, self.store, folder, NOW)
+
+    def test_a_position_can_be_followed_across_detectors(self):
+        square = (359.9, 1.0, 360.1, 1.0, 360.1, 1.2, 359.9, 1.2)
+        self.assertTrue(watch.covers(square, 0.05, 1.1))
+        self.assertTrue(watch.covers(square, 359.95, 1.1))
+        self.assertFalse(watch.covers(square, 0.2, 1.1))
+        store = self.root / "small.sqlite3"
+        db = watch.connect(store)
+        for k, (detector, dec) in enumerate((("WFI01", 1.0), ("WFI02", 1.05), ("WFI03", 5.0))):
+            corners = struct.pack("<8d", 10, dec, 10.2, dec, 10.2, dec + .2, 10, dec + .2)
+            db.execute("INSERT INTO exposure VALUES (?,?,?,?,?,?,?,1)", (f"e{k}", "1400", "F087", detector, 61400 + k, 294.1, corners))
+        db.execute("INSERT INTO run VALUES (1, '2027-01-01T00:00:00Z', '{}')")
+        db.commit()
+        db.close()
+        _path, dataset = watch.freeze("deep-a", "1400", "F087", "ANY", 10.1, 1.1, .3, store, self.root / "datasets", NOW)
+        self.assertEqual([row["obs_id"] for row in dataset["exposures"]], ["e0", "e1"])
+        self.assertEqual(dataset["selection"], dict(ra=10.1, dec=1.1, covering=True))
 
 
 class CatalogClient(unittest.TestCase):
