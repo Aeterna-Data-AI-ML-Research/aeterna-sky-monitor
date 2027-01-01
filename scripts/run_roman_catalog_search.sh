@@ -12,10 +12,12 @@ case "$mode" in
   *) echo 'Choose rank or few-visit' >&2; exit 1 ;;
 esac
 mounts=()
+manifests=
 for name in "$@"; do
   [[ "$name" =~ ^[a-z0-9][a-z0-9-]{2,60}$ && -f "configs/datasets/$name.json" ]] || { echo "No frozen list named $name" >&2; exit 1; }
   [[ -f "data/roman-datasets/$name/cat/manifest.json" ]] || { echo "Fetch the catalogs of $name first" >&2; exit 1; }
   mounts+=(--mount "type=bind,src=$PWD/data/roman-datasets/$name,dst=/data/$name,readonly")
+  manifests+="$(shasum -a 256 "data/roman-datasets/$name/cat/manifest.json" | cut -d" " -f1)  /data/$name/cat/manifest.json"$'\n'
 done
 batch=$(date -u +%Y%m%dT%H%M%SZ)
 archive=outputs/roman-catalog-search
@@ -33,8 +35,15 @@ docker run --rm --name roman-catalog-search --pull=never -i --init --read-only -
     --tmpfs /work:rw,size=300m -w /work -e TMPDIR=/work -e HOME=/work -e ROMAN_NETWORK_DISABLED=1 \
     -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e NUMEXPR_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
     -e PYTHONHASHSEED=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/work/src \
-    -e BATCH="$batch" -e IMAGE="$image" -e DATASETS="$*" -e MODULE="$module" --entrypoint sh "$image" -ec '
-        tar --no-same-owner -xf -
+    -e BATCH="$batch" -e IMAGE="$image" -e DATASETS="$*" -e MODULE="$module" -e MANIFESTS="$manifests" --entrypoint sh "$image" -ec '
+        tar --no-same-owner --warning=no-unknown-keyword -xf -
+        # An external disk can take several seconds to show a renamed file to Docker.
+        tries=0
+        until printf %s "$MANIFESTS" | sha256sum --check --status 2>/dev/null; do
+            tries=$((tries+1))
+            [ "$tries" -le 30 ] || { echo "The mounted catalogs do not match this computer" >&2; exit 1; }
+            sleep 1
+        done
         python -u "src/$MODULE.py" >&2
         tar -C result -cf - .
     ' < "$s/code.tar" > "$s/result.tar"

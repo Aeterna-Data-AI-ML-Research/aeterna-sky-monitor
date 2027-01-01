@@ -286,9 +286,20 @@ class LongSeries(unittest.TestCase):
             self.assertEqual(len(np.unique(labels)), 12)
             self.assertTrue(24 <= len(chosen) <= 36)
 
-    def test_area_under_the_curve(self):
-        self.assertEqual(ranking.area(np.array([1., 2, 3, 4]), np.array([False, False, True, True])), 1)
-        self.assertIsNone(ranking.area(np.array([1., 2]), np.array([True, True])))
+    def test_methods_are_compared_at_equal_false_alarms(self):
+        score = np.array([9., 8, 7, 6, 5, 4, 3])
+        ordinary = np.array([True, False, True, False, True, False, True])
+        self.assertAlmostEqual(ranking.caught(score, ~ordinary, ordinary, allowed=1), 1/3)
+        self.assertAlmostEqual(ranking.caught(score, ~ordinary, ordinary, allowed=2), 2/3)
+        self.assertIsNone(ranking.caught(score, ordinary & ~ordinary, ordinary))
+
+    def test_doubtful_stars_are_noted(self):
+        ones = np.ones((1, 4))
+        series = phot.Series(ones, ones, ones, ones, ones > 0, 12*ones, 2000*ones, np.ones(1), np.ones(1), np.zeros(1, bool),
+                             np.array([.2]), np.arange(4.), np.array(["F129"]*4), list("abcd"), {})
+        self.assertEqual(ranking.notes(dict(score=10., aperture=2.), series, 0), "aperture disagrees; blend; detector edge")
+        series.x[:], series.nearest[:] = 900, 2
+        self.assertEqual(ranking.notes(dict(score=10., aperture=8.), series, 0), "")
 
 
 class Cutting(unittest.TestCase):

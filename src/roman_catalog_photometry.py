@@ -227,8 +227,11 @@ def filter_means(flux, good, filters):
 
 def star_magnitude(series):
     """One ordering magnitude per source: the median over its filters."""
-    level = filter_means(series.flux, series.good, series.filters)
-    return magnitude(np.nanmedian(np.where(series.good, level, np.nan), axis=1))
+    level = np.where(series.good, filter_means(series.flux, series.good, series.filters), np.nan)
+    out = np.full(len(level), np.nan)
+    seen = series.good.any(1)
+    out[seen] = magnitude(np.nanmedian(level[seen], axis=1))
+    return out
 
 
 def offsets(flux, good, filters, calibrators, rounds=40):

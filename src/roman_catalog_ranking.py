@@ -18,7 +18,7 @@ import numpy as np
 
 import roman_lmc_variability_ranking as engine
 from progress import network_disabled, write_sha256sums
-from roman_catalog_photometry import (GAIN, assemble, calibrate, project, relative, scatter, star_magnitude,
+from roman_catalog_photometry import (DETECTOR_HALF, GAIN, assemble, calibrate, project, relative, scatter, star_magnitude,
                                       verified_exposures)
 from roman_few_visit import load_rules, search, write_table
 from scipy.spatial import cKDTree
@@ -29,10 +29,14 @@ BLOCK_H = .5
 DRAWS = 12
 PATTERN = (('A', (.00, .18)), ('B', (.22, .40)), ('C', (.44, .62)), ('D', (.66, .75, .84)), ('E', (.00, .50, 1.)))
 PER_EPOCH = (2, 3)            # exposures in each epoch, about ten minutes apart
-PLANTED_SHARE = .1
+PLANTED_SHARE = .03          # few enough that planted stars do not set the chance level themselves
+FALSE_ALLOWED = 2             # per draw, when comparing statistics at equal false alarms
+EDGE_PX = 30.
+BLEND_RISK_ARCSEC = .5
+APERTURE_SHARE = .5           # the aperture score must reach this share of the PSF score
 SIZES = (0, 1, 2, 4, 8, 100)  # percent
 COLUMNS = ('rank', 'name', 'ra_deg', 'dec_deg', 'magnitude', 'extended', 'points', 'score', 'first_half_score',
-           'second_half_score', 'shuffle_p', 'search_peak_h', 'cycles_covered', 'scatter_percent', 'shared_trend',
+           'second_half_score', 'aperture_score', 'notes', 'shuffle_p', 'search_peak_h', 'cycles_covered', 'scatter_percent', 'shared_trend',
            'follows', 'nearest_arcsec', 'x', 'y')
 
 
@@ -110,6 +114,20 @@ def review_list(rows):
             and abs(row['trend']) < engine.TREND_CORRELATION and not row['follows']]
 
 
+def notes(row, series, i):
+    """Reasons to doubt a star that the catalogs alone can show."""
+    seen = series.good[i]
+    x, y = np.median(series.x[i, seen]), np.median(series.y[i, seen])
+    out = []
+    if row['aperture'] < APERTURE_SHARE*row['score']:
+        out.append('aperture disagrees')
+    if series.nearest[i] < BLEND_RISK_ARCSEC:
+        out.append('blend')
+    if min(x, y, 2*DETECTOR_HALF-x, 2*DETECTOR_HALF-y) < EDGE_PX:
+        out.append('detector edge')
+    return '; '.join(out)
+
+
 def table(rows, series, mag, spread):
     out = []
     for number, row in enumerate(rows, 1):
@@ -119,7 +137,8 @@ def table(rows, series, mag, spread):
             rank=number, name=row['name'], ra_deg=round(float(series.ra[i]), 6), dec_deg=round(float(series.dec[i]), 6),
             magnitude=round(float(mag[i]), 2), extended=int(series.extended[i]), points=len(row['star']['t']),
             score=round(row['score'], 3), first_half_score=round(row['discovery'], 3),
-            second_half_score=round(row['holdout'], 3), shuffle_p='' if row['shuffle_p'] is None else row['shuffle_p'],
+            second_half_score=round(row['holdout'], 3), aperture_score=round(row['aperture'], 3),
+            notes=notes(row, series, i), shuffle_p='' if row['shuffle_p'] is None else row['shuffle_p'],
             search_peak_h=round(row['period_h'], 4), cycles_covered=round(row['cycles'], 2),
             scatter_percent=round(100*float(spread[i]), 3), shared_trend=round(row['trend'], 3), follows=row['follows'],
             nearest_arcsec=round(float(series.nearest[i]), 2), x=round(float(np.median(series.x[i, seen])), 1),
@@ -157,11 +176,11 @@ def draw_exposures(hours, blocks, pool, rng):
     return np.array(chosen)[order], np.array(names)[order]
 
 
-def area(score, positive):
-    """Chance that a positive outranks a negative (area under the ROC curve)."""
-    order = np.argsort(np.argsort(score, kind='stable'), kind='stable')+1.
-    n, m = positive.sum(), (~positive).sum()
-    return float((order[positive].sum()-n*(n+1)/2)/(n*m)) if n and m else None
+def caught(score, wanted, ordinary, allowed=FALSE_ALLOWED):
+    """Share of the wanted stars that outrank all but a few ordinary ones."""
+    if not wanted.any() or ordinary.sum() <= allowed:
+        return None
+    return float(np.mean(score[wanted] > np.sort(score[ordinary])[::-1][allowed]))
 
 
 def nuisance_score(series, rows, mag, plain, k=30):
@@ -209,17 +228,18 @@ def few_visit_test(series, truth, blocks, rules, rng):
         plain = (np.where(usable, (change/noise)**2, 0).sum(1)/np.maximum(usable.sum(1), 1))[rows]
         positive = np.isin(rows, [i for i, size in sizes.items() if size >= 2])
         negative = ~np.isin(rows, [*sizes, *truth])
-        both = positive | negative
+        nuisance = nuisance_score(small, rows, mag, plain)
+        unexplained = sorted(found-set(sizes)-set(truth.tolist()))
         draws.append(dict(
             exposures=len(chosen), trials=result['trials'], expected_false=round(result['shuffled_expected'], 2),
             held_out_share_below_5_percent=result['held_out_share_below_5_percent'], vetoed=len(result['vetoed']),
             truth_found=sum(i in found for i in truth if i in rows), truth_scored=int(np.isin(rows, truth).sum()),
-            unexplained=len(found-set(sizes)-set(truth.tolist())),
-            unexplained_rows=sorted(int(i) for i in found-set(sizes)-set(truth.tolist())),
-            separation=dict(few_visit=round(area(result['score'][both], positive[both]), 3),
-                            quoted_errors=round(area(plain[both], positive[both]), 3),
-                            brightness_crowding_position=round(
-                                area(nuisance_score(small, rows, mag, plain)[both], positive[both]), 3))))
+            unexplained=len(unexplained),
+            unexplained_stars=[f'J{series.ra[i]:.5f}{series.dec[i]:+.5f}' for i in unexplained],
+            unexplained_blends=sum(bool(series.nearest[i] < BLEND_RISK_ARCSEC) for i in unexplained),
+            caught_at_equal_false_alarms=dict(
+                few_visit=caught(result['score'], positive, negative), quoted_errors=caught(plain, positive, negative),
+                brightness_crowding_position=caught(nuisance, positive, negative))))
     recovered = [dict(rms_percent=f'{SIZES[k]}-{SIZES[k+1]}' if SIZES[k+1] < 100 else f'above {SIZES[k]}',
                       planted=n, recovered=hit, share=round(hit/n, 3) if n else None)
                  for k, (hit, n) in planted.items()]
@@ -228,8 +248,10 @@ def few_visit_test(series, truth, blocks, rules, rng):
     return dict(
         draws=draws, planted_signals=recovered, mean_unexplained=mean('unexplained'), mean_expected_false=mean('expected_false'),
         truth=dict(found=sum(row['truth_found'] for row in draws), scored=sum(row['truth_scored'] for row in draws)),
-        separation={name: round(float(np.mean([row['separation'][name] for row in draws])), 3)
-                    for name in draws[0]['separation']})
+        false_alarms_allowed=FALSE_ALLOWED,
+        caught_at_equal_false_alarms={
+            name: round(float(np.mean([row['caught_at_equal_false_alarms'][name] for row in draws])), 3)
+            for name in draws[0]['caught_at_equal_false_alarms']})
 
 
 def main():
@@ -254,6 +276,10 @@ def main():
     clean, trends = remove_trends(change, noise, usable, bright, rng)
     spread = scatter(np.where(usable, clean, np.nan), usable)
     rows = rank(series, clean, usable, rng)
+    other, _noise, other_usable = relative(series.check, series.check_error, series.good, series.filters)
+    aperture = {row['star']['row']: row['score'] for row in rank(series, other, other_usable, rng, shuffles=1)}
+    for row in rows:
+        row['aperture'] = aperture.get(row['star']['row'], 0.)
     chosen = review_list(rows)
     print(f'{len(rows)} ranked, {len(chosen)} to review, {time.time()-started:.0f} s', flush=True)
     everything = table(rows, series, mag, spread)
@@ -280,7 +306,8 @@ def main():
         exposures_sha256=dataset['exposures_sha256'], exposures=len(exposures), exposures_in_list=dataset['count'],
         span_h=round(float(hours[-1]), 2), periods_h=engine.PERIODS, seed=rules['seed'], calibration=calibration,
         rejected=series.rejected, shared_trends=trends, scatter_percent_by_magnitude=steady, trials=len(rows),
-        review=len(chosen), review_expected_by_chance=round(engine.chance_structured(
+        review=len(chosen), review_without_notes=sum(row['name'] in names and not row['notes'] for row in everything),
+        review_expected_by_chance=round(engine.chance_structured(
             np.array([row['null'] for row in rows if row['shuffle_p'] is not None]),
             rows[max(1, round(engine.REVIEW_SHARE*len(rows)))-1]['score']), 2),
         pairs_moving_together=dict(review=together(chosen), ordinary=together(ordinary)),
