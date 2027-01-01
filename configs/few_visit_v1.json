@@ -16,6 +16,7 @@
  "magnitude_bin": 0.5,
  "min_stars_per_bin": 60,
  "null_stars_per_bin": 400,
+ "noise_prior_freedom": 10,
  "shuffles": 200,
  "held_out_share_limits": [0.02, 0.10],
  "false_discovery_rate": 0.05,

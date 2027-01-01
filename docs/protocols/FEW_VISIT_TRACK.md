@@ -25,7 +25,7 @@ A candidate is a reason to look again. Only `FEW_VISIT_CONFIRMED` may be called 
 
 **F1. Measurement hygiene.** Measurements with a rejected flag are dropped, not repaired. One brightness offset per exposure and detector comes from ordinary stars. A spatial term is added only if it lowers the scatter of stars that were not used to fit it. Error bars are rescaled by magnitude, using a random half of the stars. In the other half, the share with p below 0.05 must lie between 2% and 10%.
 
-**F2. Significance.** The statistic compares the star's epoch averages with its own average in each filter. Exposures inside one epoch must therefore agree with each other, which single bad images do not.
+**F2. Significance.** The statistic divides the scatter of the star's epoch averages, about its own average in each filter, by the scatter of exposures inside epochs. Exposures inside one epoch must therefore agree with each other, which single bad images do not. The inside scatter is steadied with the expected noise, counted as ten extra measurements.
 - *Chance level:* exposures are shuffled between epochs, within each filter, in the same order for every star. The pooled result for the stars nearest in magnitude, at least 400 per group, gives the p-value. Fewer could not resolve the p-values a search of several thousand stars needs.
 - *Cut:* Benjamini-Hochberg at a 5% false discovery rate. The expected number of false candidates is written in the receipt.
 - *Second brightness column:* the change must also appear in the fixed aperture at p < 0.01.
