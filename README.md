@@ -63,7 +63,7 @@ bash scripts/run_discovery_browser.sh
 
 Then open [http://127.0.0.1:8080](http://127.0.0.1:8080) on this machine. Stop with Ctrl-C.
 
-You should see the observatory layout: scored-star totals, a discovery-field map, a selected candidate, and **Start new scan**. That button opens the **New scan** tab, where you can search the photos on this computer, rank stars by variability, check chosen stars in the pixels, or ask MAST about new releases. Each scan has its own settings and saved results. While a scan runs the button switches to **Pause scan** and **Resume scan**. **Stop** ends the job.
+You should see the observatory layout: scored-star totals, a discovery-field map, a selected candidate, and **Start new scan**. That button opens the **New scan** tab, where you can launch every discovery search: the photo finder, variability ranking, pixel checks, long-series catalog ranking, few-visit search, moving objects, stamp checks, known-asteroid lookup, catalog roster, class search, non-periodic search, stellar search, transit search, and off-center search. Archive watch and the LMC release check stay on that page as catalog helpers. Each scan has its own settings, live progress, and saved results. While a scan runs the button switches to **Pause scan** and **Resume scan**. **Stop** ends the job.
 
 While a scan is running, paused, or failed, the status chip (**Scan in progress**, **Scan paused**, **Scan stopped**, or **Scan failed**) is a button. Click it to open the live progress modal. For the photo search it shows this run’s pipeline steps, elapsed time, ETA, stars scored, alerts, a small sky of alerts, and the event feed. The modal keeps moving while the job runs. **Stop** on the chip ends the job and does not open the modal. **Dismiss** clears a stopped or failed chip. Pause, Resume, and Stop inside the modal use the same controls.
 
@@ -84,7 +84,7 @@ The project is not tied to the Large Magellanic Cloud. These tools work on every
 | See what is new and which sky was photographed repeatedly | `bash scripts/watch_mast_archive.sh` ([guide](docs/ARCHIVE_WATCH.md)) |
 | Freeze a list of exposures | `python3 scripts/watch_mast_archive.py freeze NAME ...` |
 | Download the official source catalogs of that list | `python3 scripts/fetch_roman_products.py configs/datasets/NAME.json` |
-| Rank stars in a long series | `bash scripts/run_roman_catalog_search.sh rank NAME` |
+| Rank stars in a long series | New scan, or `bash scripts/run_roman_catalog_search.sh rank NAME` |
 | Search a field seen in a few visits | `bash scripts/run_roman_catalog_search.sh few-visit NAME ...` ([rules](docs/protocols/FEW_VISIT_TRACK.md)) |
 | Search for moving objects | `bash scripts/run_roman_catalog_search.sh movers NAME` ([rules](docs/protocols/MOVING_OBJECT_TRACK.md)) |
 | Check chosen stars or moving objects in the images | `bash scripts/run_roman_stamp_checks.sh RUN MAX_MB NAME ...` |

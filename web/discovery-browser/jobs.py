@@ -21,7 +21,13 @@ CONTAINER = "roman-lmc-discovery-search"
 PINNED_IMAGE = "sha256:e30b983ce15858ae8408e6eb3e730d16e1580c4f93fb8809b864e65acc5ec502"
 FALLBACK_IMAGE = "sha256:9665fba5e966ddf97c20b23ab5e60f09f3c680f648aabf1b05d49bc8ec462d0c"
 STAR_RE = re.compile(r"^WFI(09-[0-9]{1,7}|03-80941)$")
+DATASET_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,60}$")
+TRACKS_RE = re.compile(r"^configs/tracks-[a-z0-9-]+\.json$")
+STAMP_RE = re.compile(r"^[JM][0-9]+\.[0-9]{5}[+-][0-9]+\.[0-9]{5}$")
+RUN_RE = re.compile(r"^\d{8}T\d{6}Z$")
 MAX_STARS = 4
+SCHEMA_IMAGE = "sha256:8c55677e2dd29ae4d8fdbcf1c9bfe6be4b9e0ff696ea999a835db57f3bc9017b"
+SWEEP = Path(os.environ.get("ROMAN_17DET_STORAGE_ROOT", "/Volumes/RomanSweep"))
 
 # Allowlisted scripts only, each with the settings its own command line accepts.
 # MAST acquire is not launched from the dashboard, and frozen thresholds are not settings.
@@ -94,6 +100,155 @@ CATALOG = {
         ok_codes=(0, 2),
         params=(),
     ),
+    "catalog_rank": dict(
+        title="Rank stars in a long series",
+        detail="Rank official catalog measurements from one long series, and test the few-visit method on the same series. Opens no images.",
+        note="Uses catalogs already on this computer. The result is exploratory and promotes nothing.",
+        argv=("scripts/run_roman_catalog_search.sh", "rank"),
+        container="roman-catalog-search",
+        image=FALLBACK_IMAGE,
+        params=(
+            dict(name="dataset", type="choice", place="positional", default="1098-f129-wfi09-a",
+                 label="Series", help="A frozen list whose catalogs are already on this computer."),
+        ),
+    ),
+    "few_visit": dict(
+        title="Search a field seen a few times",
+        detail="Frozen few-visit search over one or more catalog lists. Opens no images.",
+        note="Every catalog of each chosen list must already be on this computer.",
+        argv=("scripts/run_roman_catalog_search.sh", "few-visit"),
+        container="roman-catalog-search",
+        image=FALLBACK_IMAGE,
+        params=(
+            dict(name="datasets", type="datasets", place="positional",
+                 default="1400-f087-deep-a, 1400-f106-deep-a, 1400-f129-deep-a, 1400-f146-deep-a, 1400-f213-deep-a",
+                 label="Lists", help="One or more frozen list names, separated by commas."),
+        ),
+    ),
+    "movers": dict(
+        title="Search for moving objects",
+        detail="Find objects that move across a series with fixed pointing. Opens no images.",
+        note="Uses the catalogs of one frozen list already on this computer.",
+        argv=("scripts/run_roman_catalog_search.sh", "movers"),
+        container="roman-catalog-search",
+        image=FALLBACK_IMAGE,
+        params=(
+            dict(name="dataset", type="choice", place="positional", default="1083-f106-wfi09-a",
+                 label="Series", help="A frozen list with a fixed pointing."),
+        ),
+    ),
+    "movers_again": dict(
+        title="Look for those tracks again",
+        detail="Check a frozen moving-object list in later series of the same field.",
+        note="Needs the frozen track file and the catalogs of each later series.",
+        argv=("scripts/run_roman_catalog_search.sh", "movers-again"),
+        container="roman-catalog-search",
+        image=FALLBACK_IMAGE,
+        params=(
+            dict(name="tracks", type="choice", place="env", env="TRACKS", default="configs/tracks-1083-f106-wfi09-a.json",
+                 label="Frozen tracks", help="A track list saved under configs."),
+            dict(name="datasets", type="datasets", place="positional", default="1083-f158-wfi09-a, 1083-f146-wfi09-a",
+                 label="Later series", help="One or more frozen lists, separated by commas."),
+        ),
+    ),
+    "stamp_checks": dict(
+        title="Check stars or tracks in the images",
+        detail="Cut out the pixels around chosen catalog stars, or around the predicted places of moving objects.",
+        note="The first step needs the internet if the cutouts are not already here. The check itself is offline.",
+        argv=("scripts/run_roman_stamp_checks.sh",),
+        container="roman-stamp-check",
+        image=FALLBACK_IMAGE,
+        needs_network=True,
+        params=(
+            dict(name="run", type="text", place="positional", default="20270101T141004Z",
+                 label="Catalog run", help="A finished folder name from the catalog search."),
+            dict(name="max_mb", type="int", place="positional", default=200, min=1, max=20000,
+                 label="Download limit", unit="MB", help="Stop if the cutouts would exceed this."),
+            dict(name="names", type="stamps", place="positional", default="J135.77512-69.78605, J135.95719-69.84988",
+                 label="Stars or objects", help="Names from that run, such as J135.77512-69.78605. Do not mix stars and moving objects."),
+        ),
+    ),
+    "known_asteroids": dict(
+        title="Match known asteroids",
+        detail="Ask whether known asteroids stood at the places of a frozen moving-object list.",
+        note="Several minutes. Needs the internet. Sends only a sky position, a time, and the telescope.",
+        argv=("scripts/match_known_asteroids.py",),
+        needs_network=True,
+        params=(
+            dict(name="tracks", type="choice", place="positional", default="configs/tracks-1083-f106-wfi09-a.json",
+                 label="Frozen tracks", help="A track list saved under configs."),
+        ),
+    ),
+    "star_catalogs": dict(
+        title="Search catalogs around ranked stars",
+        detail="Look through the 25-catalog roster around ranked LMC stars. Downloads no photos.",
+        note="Needs the internet. Leave the names blank to use the default ranked stars.",
+        argv=("scripts/run_roman_lmc_star_check_catalogs.sh",),
+        container="roman-lmc-star-check-catalogs",
+        image=FALLBACK_IMAGE,
+        needs_network=True,
+        params=(
+            dict(name="stars", type="text", place="positional", default="",
+                 label="Stars", help="Optional names such as WFI09-243430, separated by commas. Blank uses the script default."),
+        ),
+    ),
+    "class_search": dict(
+        title="Search for eclipses and periodic stars",
+        detail="Sprint B class search on the LMC commissioning field. Flares stay off.",
+        note="Needs the RomanSweep archive and both pinned images. Writes a new run; it does not replace an archived receipt.",
+        argv=("scripts/run_dashboard_class_search.sh",),
+        image=FALLBACK_IMAGE,
+        params=(
+            dict(name="config", type="choice", place="positional", default="configs/lmc_commissioning_m.json",
+                 label="Survey plan", help="The frozen Sprint B configuration."),
+        ),
+    ),
+    "nonperiodic": dict(
+        title="Search for non-periodic changes",
+        detail="Scan the LMC photos already on this computer for changes that are not a repeating cycle.",
+        note="Offline. Uses photos and earlier discovery files already on this computer.",
+        argv=("scripts/run_roman_lmc_nonperiodic.sh",),
+        image=FALLBACK_IMAGE,
+        params=(
+            dict(name="mode", type="choice", place="positional", default="scan",
+                 label="Mode", help="Scan the LMC photos, or replay the OGLE control."),
+        ),
+    ),
+    "stellar": dict(
+        title="Search stellar light curves",
+        detail="Catalog, search, and follow up stellar light curves from the 17-detector sweep.",
+        note="Needs the RomanSweep archive. The catalog steps need the internet.",
+        argv=("scripts/run_dashboard_stellar_search.sh",),
+        image=FALLBACK_IMAGE,
+        needs_network=True,
+        params=(),
+    ),
+    "transits": dict(
+        title="Search for repeating transits",
+        detail="Replay the frozen LMC transit benchmark from an archived overnight run.",
+        note="Needs the pinned finder image and an earlier overnight archive.",
+        argv=("scripts/run_dashboard_transits.sh",),
+        image=PINNED_IMAGE,
+        params=(
+            dict(name="mode", type="choice", place="positional", default="transits",
+                 label="Search", help="The frozen transit benchmark, or the bright-star transit screen."),
+            dict(name="continue_from", type="text", place="positional", default="20261211T043401Z",
+                 label="Earlier overnight run", help="An archived run under outputs/roman-lmc-night."),
+        ),
+    ),
+    "offcenter": dict(
+        title="Search off-center sources",
+        detail="Extract, search, or check sources that do not sit on the usual star positions.",
+        note="Offline. A search or check needs the earlier extract run it continues.",
+        argv=("scripts/run_roman_lmc_offcenter.sh",),
+        image=FALLBACK_IMAGE,
+        params=(
+            dict(name="stage", type="choice", place="positional", default="search",
+                 label="Stage", help="Extract a new set, or search and check an earlier extract."),
+            dict(name="parent", type="text", place="positional", default="20261215T074759Z",
+                 label="Earlier run", help="Required for search, vet, and diagnose. Leave the extract stage without it."),
+        ),
+    ),
 }
 
 _PROC = None
@@ -120,13 +275,39 @@ def state_path():
     return job_dir() / STATE_NAME
 
 
+def _choices(item):
+    if item.get("choices"):
+        return list(item["choices"])
+    root = repo_root()
+    if item["name"] == "dataset" or item["type"] == "datasets" or (item["name"] == "datasets"):
+        folder = root / "configs" / "datasets"
+        if folder.is_dir():
+            return sorted(path.stem for path in folder.glob("*.json") if not path.name.startswith("._"))
+    if item["name"] == "tracks":
+        return sorted(f"configs/{path.name}" for path in (root / "configs").glob("tracks-*.json") if not path.name.startswith("._"))
+    if item["name"] == "config":
+        return ["configs/lmc_commissioning_m.json", "configs/known_objects_19.json"]
+    if item["name"] == "mode" and item.get("default") == "scan":
+        return ["scan", "control"]
+    if item["name"] == "mode" and item.get("default") == "transits":
+        return ["transits", "bright"]
+    if item["name"] == "stage":
+        return ["extract", "search", "vet", "diagnose"]
+    return []
+
+
 def catalog():
-    hidden = {"flag"}
-    return [
-        dict(id=key, title=row["title"], detail=row["detail"], note=row["note"],
-             params=[{k: v for k, v in item.items() if k not in hidden} for item in row["params"]])
-        for key, row in CATALOG.items()
-    ]
+    hidden = {"flag", "place", "env"}
+    rows = []
+    for key, row in CATALOG.items():
+        params = []
+        for item in row["params"]:
+            shown = {k: v for k, v in item.items() if k not in hidden}
+            if item["type"] == "choice":
+                shown["choices"] = _choices(item)
+            params.append(shown)
+        rows.append(dict(id=key, title=row["title"], detail=row["detail"], note=row["note"], params=params))
+    return rows
 
 
 def _value(item, raw):
@@ -145,6 +326,43 @@ def _value(item, raw):
             if not STAR_RE.fullmatch(name):
                 raise ValueError(f"{label}: {name[:40]} has no stamps here. Use names such as WFI09-243430")
         return ",".join(names)
+    if item["type"] in {"text", "choice", "datasets", "stamps"}:
+        text = str(raw).strip()
+        if item["type"] == "choice":
+            allowed = _choices(item) or [item["default"]]
+            if text not in allowed and text != item["default"]:
+                raise ValueError(f"{label}: choose one of the listed values")
+            return text
+        if item["type"] == "datasets":
+            names = [name for name in re.split(r"[\s,;]+", text) if name]
+            names = list(dict.fromkeys(names))
+            if not 1 <= len(names) <= 8:
+                raise ValueError(f"{label}: give 1 to 8 list names")
+            for name in names:
+                if not DATASET_RE.fullmatch(name):
+                    raise ValueError(f"{label}: {name[:40]} is not a frozen list name")
+            return " ".join(names)
+        if item["type"] == "stamps":
+            names = [name for name in re.split(r"[\s,;]+", text) if name]
+            names = list(dict.fromkeys(names))
+            if not names:
+                raise ValueError(f"{label}: give at least one name")
+            kind = names[0][:1]
+            for name in names:
+                if not STAMP_RE.fullmatch(name) or name[:1] != kind:
+                    raise ValueError(f"{label}: use star names or moving-object names, not a mix")
+            return " ".join(names)
+        if item["name"] in {"run", "parent", "continue_from"} and text and not RUN_RE.fullmatch(text):
+            raise ValueError(f"{label}: use a run name such as 20270101T141004Z")
+        if item["name"] == "tracks" and not TRACKS_RE.fullmatch(text):
+            raise ValueError(f"{label}: use a file such as configs/tracks-1083-f106-wfi09-a.json")
+        if item["name"] == "stars" and text:
+            names = [name.upper() for name in re.split(r"[\s,;]+", text) if name]
+            for name in names:
+                if not STAR_RE.fullmatch(name):
+                    raise ValueError(f"{label}: {name[:40]} is not a ranked star name")
+            return " ".join(names)
+        return text
     try:
         number = float(raw) if not isinstance(raw, bool) else math.nan
     except (TypeError, ValueError):
@@ -176,12 +394,77 @@ def arguments(job_id, values):
     """Command-line words for the settings. Lists are passed straight to the script, never through a shell."""
     words = []
     for item in CATALOG[job_id]["params"]:
+        if item.get("place") == "env":
+            continue
         value = values[item["name"]]
-        if item["type"] == "bool":
+        if item.get("place") == "positional":
+            if item["name"] == "parent" and values.get("stage") == "extract":
+                continue
+            if item["name"] == "stars" and not value:
+                continue
+            words += str(value).split()
+        elif item["type"] == "bool":
             words += [item["flag"]] if value else []
         else:
             words += [item["flag"], str(value)]
     return words
+
+
+def _need_network(reason):
+    if os.environ.get("ROMAN_NETWORK_DISABLED") == "1":
+        raise ConnectionError(f"{reason} Needs the internet, and network use is turned off.")
+    import socket
+    try:
+        socket.create_connection(("1.1.1.1", 443), timeout=3).close()
+    except OSError as exc:
+        raise ConnectionError(f"{reason} The internet is not reachable from this computer.") from exc
+
+
+def preflight(job_id, values):
+    """Refuse a launch before the script starts when a required input is missing."""
+    spec = CATALOG[job_id]
+    root = repo_root()
+    if spec.get("needs_network"):
+        _need_network(spec["title"] + ".")
+    datasets = []
+    if "dataset" in values:
+        datasets.append(values["dataset"])
+    if "datasets" in values:
+        datasets.extend(values["datasets"].split())
+    for name in datasets:
+        if not (root / "configs" / "datasets" / f"{name}.json").is_file():
+            raise FileNotFoundError(f"No frozen list named {name}")
+        if not (root / "data" / "roman-datasets" / name / "cat" / "manifest.json").is_file():
+            raise FileNotFoundError(f"Fetch the catalogs of {name} first")
+    if "tracks" in values and not (root / values["tracks"]).is_file():
+        raise FileNotFoundError(f"Missing frozen tracks {values['tracks']}")
+    if job_id == "stamp_checks":
+        source = root / "outputs" / "roman-catalog-search" / values["run"]
+        if not (source / "SHA256SUMS").is_file():
+            raise FileNotFoundError(f"No sealed catalog run named {values['run']}")
+    if job_id == "class_search":
+        if not (root / values["config"]).is_file():
+            raise FileNotFoundError(f"Missing survey plan {values['config']}")
+        if not (SWEEP / "archives").is_dir():
+            raise FileNotFoundError("Class search needs the RomanSweep archive")
+        if not _image_present(SCHEMA_IMAGE):
+            raise FileNotFoundError(f"The schema Docker image is not on this computer (need {SCHEMA_IMAGE}).")
+    if job_id == "stellar":
+        if not (SWEEP / ".roman-17det-storage").is_file() or not (SWEEP / "work" / "20261211T134603Z" / "progress.sqlite3").is_file():
+            raise FileNotFoundError("Stellar search needs the RomanSweep archive")
+    if job_id == "transits":
+        prior = root / "outputs" / "roman-lmc-night" / values["continue_from"]
+        if not prior.is_dir():
+            raise FileNotFoundError(f"No overnight run named {values['continue_from']}")
+    if job_id == "offcenter" and values["stage"] != "extract":
+        parent = root / "outputs" / "roman-lmc-offcenter" / values["parent"]
+        if not parent.is_dir():
+            raise FileNotFoundError(f"No off-center run named {values['parent']}")
+    if job_id == "nonperiodic":
+        for path in (root / "tmp" / "roman-lmc-discovery", root / "outputs" / "roman-lmc-discovery",
+                     root / "outputs" / "roman-independent-transits" / "metadata"):
+            if not path.exists():
+                raise FileNotFoundError(f"Non-periodic search needs {path.relative_to(root)}")
 
 
 def machine_load():
@@ -305,6 +588,23 @@ def _pipeline_for_job(state, pipeline):
     return pipeline
 
 
+def _progress(state, lines):
+    """A short live summary for the progress modal."""
+    useful = [line.strip() for line in lines if line.strip()]
+    latest = useful[-1] if useful else "Waiting for the first output."
+    stats = []
+    if state.get("status") == "succeeded" and state.get("job") in results.KINDS:
+        try:
+            saved = results.load(state["job"])
+        except (OSError, ValueError, KeyError):
+            saved = None
+        if saved and saved.get("run"):
+            stats = saved.get("stats") or []
+            if saved.get("note"):
+                latest = saved["note"]
+    return dict(latest=latest[:240], lines=len(useful), stats=stats)
+
+
 def _log_tail(path, limit=120):
     file = Path(path) if path else None
     if file is None or not file.is_file():
@@ -421,9 +721,11 @@ def status():
         log=[],
         error=None,
         machine=machine_load(),
+        progress=None,
     )
     if state:
         payload["log"] = _log_tail(state.get("log_path"))
+        payload["progress"] = _progress(state, payload["log"])
         if state.get("status") == "failed":
             payload["error"] = _error_message(payload["log"])
     if busy and not payload["error"]:
@@ -437,6 +739,7 @@ def start(job_id, given=None):
     if job_id not in CATALOG:
         raise ValueError("Unknown job")
     values = settings(job_id, given)
+    preflight(job_id, values)
     with _LOCK:
         return _start_locked(job_id, values)
 
@@ -470,6 +773,9 @@ def _start_locked(job_id, values):
     )
     if job_id == "search":
         env["ROMAN_DISCOVERY_IMAGE"] = image
+    for item in spec["params"]:
+        if item.get("place") == "env":
+            env[item["env"]] = str(values[item["name"]])
     global _PROC
     handle = log_path.open("w")
     try:

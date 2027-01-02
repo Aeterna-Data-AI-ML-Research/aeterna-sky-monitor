@@ -4,7 +4,7 @@ Graphic local web server for [Aeterna Sky Monitor](https://github.com/Aeterna-Da
 
 Use this when you already have discovery files on disk and want to browse them in a browser: `progress.sqlite3`, screening JSON, light curves, and native stamps.
 
-The default launcher (`host`) can start five scans from the page, change their settings, show live progress and list saved results. See [Run a scan](#run-a-scan). None of them downloads photos. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST for Dataset M 1018 F146, Dataset Q 1006 F146, and later LMC listings such as program 1028. **Select files to download** opens that catalog grouped by detector and date. Each row is marked **Already downloaded** or **Not on this computer**. Choose files that are not on disk, then **Download selected**. A transfer is digest-checked and refused when MAST supplies no digest. Click a detector row for a map and counts of the files already saved.
+The default launcher (`host`) can start every discovery search from the page, change its settings, show live progress and list saved results. See [Run a scan](#run-a-scan). Archive watch and the LMC release check stay catalog helpers. Catalog downloads stay on Downloaded sources. **Downloaded sources** in the sidebar opens that list. On **Downloaded sources**, the header button is **Check for new files**. It asks MAST for Dataset M 1018 F146, Dataset Q 1006 F146, and later LMC listings such as program 1028. **Select files to download** opens that catalog grouped by detector and date. Each row is marked **Already downloaded** or **Not on this computer**. Choose files that are not on disk, then **Download selected**. A transfer is digest-checked and refused when MAST supplies no digest. Click a detector row for a map and counts of the files already saved.
 
 This is not the [published GitHub Pages site](https://aeterna-data-ai-ml-research.github.io/aeterna-sky-monitor/site/). That static site is a separate Docker preview on port 8000; see [docs/DASHBOARD.md](../../docs/DASHBOARD.md#serve-with-docker).
 
@@ -79,7 +79,7 @@ Click the in-progress status chip to open the live progress modal. Its counts, p
 - the log tail
 - **Stop**, which ends the running job
 
-The other scans show the elapsed time, their settings and their output.
+The other scans show the elapsed time, their settings, the latest output line, and the saved stats when the run has finished.
 
 The finder does not launch the science MAST acquire script. New exposures are the separate sidebar download. If the pinned finder image `sha256:e30b983c…` is not on this computer, the dashboard uses the local ARM64 rebuild `sha256:9665fba5…` (`roman-lmc-pilot:wfi10-rebuild-20261211`) and does not retag it as the old digest.
 
@@ -87,8 +87,8 @@ Two command-line catalog checks download no ASDF files. `bash scripts/watch_mast
 
 ## What you can do
 
-- Run five scans from the page with your own settings and watch progress (`host` mode)
-- Read saved ranking and star-check results
+- Run every discovery search from the page with its own settings and watch progress (`host` mode)
+- Read saved results for those searches, including catalog ranking, few-visit, moving objects, stamp checks, and known asteroids
 - Published findings: the six candidate articles (WFI09-2986, WFI01-820, WFI09-184508, WFI09-212287, LMC-1272, WFI09-180283) with tier and a link to the report
 - Dashboard: last scan, waiting stars (need more photos), open findings, pipeline runs
 - Charts: how the last scan ended, pipeline activity, discovery scores, photos on hand for waiting stars

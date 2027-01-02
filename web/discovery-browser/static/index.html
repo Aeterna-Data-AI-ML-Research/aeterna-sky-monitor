@@ -267,7 +267,7 @@
     .scan-field.wide { grid-column: 1 / -1; }
     .scan-field.check { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
     .scan-field.check small { flex-basis: 100%; }
-    .scan-field input:not([type="checkbox"]) { width: 100%; min-width: 0; height: 35px; padding: 0 9px; border: 1px solid #30425a; border-radius: 7px; background: #0d1929; color: var(--foreground); font-size: 12px; }
+    .scan-field input:not([type="checkbox"]), .scan-field select { width: 100%; min-width: 0; height: 35px; padding: 0 9px; border: 1px solid #30425a; border-radius: 7px; background: #0d1929; color: var(--foreground); font-size: 12px; }
     .scan-field input:disabled { opacity: .6; }
     .scan-field small { color: #8ea0b8; font-size: 10px; }
     .scan-error { margin: 0 0 14px; padding: 9px 12px; border: 1px solid #6d4b3a; border-radius: 8px; background: #2a1d18; color: #f3c9a5; font-size: 12px; }
@@ -395,7 +395,13 @@
     let formError = {};
     let resets = 0;
     let saved = {};
-    const RESULT_KINDS = { ranking: "Variability ranking", stars: "Star checks" };
+    const RESULT_KINDS = {
+      ranking: "Variability ranking", stars: "Star checks", catalog_rank: "Long-series ranking",
+      few_visit: "Few-visit search", movers: "Moving objects", movers_again: "Tracks seen again",
+      stamp_checks: "Image checks", known_asteroids: "Known asteroids", star_catalogs: "Star catalogs",
+      class_search: "Class search", nonperiodic: "Non-periodic search", stellar: "Stellar search",
+      transits: "Transit search", offcenter: "Off-center search"
+    };
     const $ = (id) => document.getElementById(id);
     const CACHE_PREFIX = "aeterna-cache:v1:";
     let dashFromCache = false;
@@ -724,7 +730,11 @@
       const range = item.min == null ? "" : ` ${item.min.toLocaleString()} to ${item.max.toLocaleString()}.`;
       const help = `<small id="${esc(id)}-help">${esc(item.help)}${esc(range)}</small>`;
       if (item.type === "bool") return `<label class="scan-field check" for="${esc(id)}"><input type="checkbox" ${common} ${value ? "checked" : ""}><span>${esc(item.label)}</span>${help}</label>`;
-      if (item.type === "stars") return `<label class="scan-field wide" for="${esc(id)}"><span>${esc(item.label)}</span><input type="text" autocomplete="off" spellcheck="false" ${common} value="${esc(value)}">${help}</label>`;
+      if (item.type === "choice") {
+        const choices = item.choices && item.choices.length ? item.choices : [item.default];
+        return `<label class="scan-field" for="${esc(id)}"><span>${esc(item.label)}</span><select ${common}>${choices.map((choice) => `<option value="${esc(choice)}" ${String(choice) === String(value) ? "selected" : ""}>${esc(choice)}</option>`).join("")}</select>${help}</label>`;
+      }
+      if (item.type === "stars" || item.type === "text" || item.type === "datasets" || item.type === "stamps") return `<label class="scan-field wide" for="${esc(id)}"><span>${esc(item.label)}</span><input type="text" autocomplete="off" spellcheck="false" ${common} value="${esc(value)}">${help}</label>`;
       return `<label class="scan-field" for="${esc(id)}"><span>${esc(item.label)}${item.unit ? ` (${esc(item.unit)})` : ""}</span><input type="number" step="${item.type === "int" ? 1 : "any"}" min="${item.min}" max="${item.max}" ${common} value="${esc(value)}">${help}</label>`;
     }
     function resultTable(kind) {
@@ -744,9 +754,18 @@
             <td>${/^WFI09-/.test(row.name) ? `<button class="text-button" type="button" data-action="check-star" data-star="${esc(row.name)}">Check pixels</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
           <p class="page-subtitle">Files: ${esc(data.folder)}</p></article>`;
       }
-      return `<article class="panel wide-panel result-panel"><div class="result-head"><h2>${title}</h2>${picker}</div>
+      if (kind === "stars") return `<article class="panel wide-panel result-panel"><div class="result-head"><h2>${title}</h2>${picker}</div>
         <div class="table-wrap"><table><thead><tr><th>Star</th><th>Result</th><th>Why</th></tr></thead><tbody>${data.rows.map((row) => `<tr><td><strong>${esc(row.name)}</strong></td><td>${esc(row.label)}</td><td>${esc(row.reason)}</td></tr>`).join("")}</tbody></table></div>
         <p class="page-subtitle">Files: ${esc(data.folder)}</p></article>`;
+      const stats = (data.stats || []).map((item) => `<article><span>${esc(item.label)}</span><strong>${esc(item.value == null ? "—" : item.value)}</strong></article>`).join("");
+      const columns = data.columns || [];
+      const rows = data.rows || [];
+      const table = columns.length ? `<div class="table-wrap"><table><thead><tr>${columns.map((name) => `<th>${esc(String(name).replaceAll("_", " "))}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map((name) => `<td>${esc(row[name] == null ? "" : row[name])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+      return `<article class="panel wide-panel result-panel"><div class="result-head"><h2>${title}</h2>${picker}</div>
+        ${data.note ? `<p class="page-subtitle">${esc(data.note)}</p>` : ""}
+        ${stats ? `<div class="live-metrics">${stats}</div>` : ""}
+        ${table}
+        <p class="page-subtitle">Files: ${esc(data.folder || "")}</p></article>`;
     }
     function runName(run) {
       const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/.exec(run);
@@ -1227,6 +1246,9 @@
         </div>
         ${settingsText(jobs.job) ? `<p class="live-note">${esc(settingsText(jobs.job))}</p>` : ""}
         ${live ? `<div class="live-bar" aria-hidden="true"><i style="width:100%"></i></div>` : ""}
+        ${jobs && jobs.progress && jobs.progress.latest ? `<p class="live-note">${esc(jobs.progress.latest)}</p>` : ""}
+        ${jobs && jobs.progress && (jobs.progress.stats || []).length ? `<div class="live-metrics">${jobs.progress.stats.map((item) => `<article><span>${esc(item.label)}</span><strong>${esc(item.value == null ? "—" : item.value)}</strong></article>`).join("")}</div>` : ""}
+        ${!live && jobs && jobs.job && RESULT_KINDS[jobs.job.job] && saved[jobs.job.job] && saved[jobs.job.job].note ? `<p class="live-note">${esc(saved[jobs.job.job].note)}</p>` : ""}
         <p class="live-note">Output</p>
         <pre class="log">${esc(((jobs && jobs.log) || []).slice(live ? -16 : 0).join("\n") || (live ? "Waiting for the first output." : "No output."))}</pre>`}
         <div class="live-actions">
@@ -1506,6 +1528,11 @@
     document.body.addEventListener("change", (event) => {
       const chosenRun = event.target.closest("[data-results]");
       if (chosenRun) { loadResults(chosenRun.dataset.results, chosenRun.value); return; }
+      const field = event.target.closest("[data-param]");
+      if (field) {
+        const kind = field.dataset.scan;
+        forms[kind] = { ...(forms[kind] || {}), [field.dataset.param]: field.type === "checkbox" ? field.checked : field.value };
+      }
       const box = event.target.closest("[data-file]");
       if (!box) return;
       if (box.disabled) return;

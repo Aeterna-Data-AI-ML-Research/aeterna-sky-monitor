@@ -731,7 +731,15 @@ class DiscoveryJobs(unittest.TestCase):
     def test_catalog_lists_allowlisted_scans_and_their_settings(self):
         import jobs
         rows = {row["id"]: row for row in jobs.catalog()}
-        self.assertEqual(list(rows), ["search", "ranking", "stars", "watch", "releases"])
+        self.assertEqual(list(rows), [
+            "search", "ranking", "stars", "watch", "releases", "catalog_rank", "few_visit", "movers",
+            "movers_again", "stamp_checks", "known_asteroids", "star_catalogs", "class_search",
+            "nonperiodic", "stellar", "transits", "offcenter",
+        ])
+        self.assertEqual(jobs.arguments("catalog_rank", jobs.settings("catalog_rank")), ["1098-f129-wfi09-a"])
+        self.assertEqual(jobs.arguments("movers_again", jobs.settings("movers_again")),
+                         ["1083-f158-wfi09-a", "1083-f146-wfi09-a"])
+        self.assertEqual(jobs.settings("movers_again")["tracks"], "configs/tracks-1083-f106-wfi09-a.json")
         self.assertNotIn("flag", json.dumps(rows))
         for job, row in jobs.CATALOG.items():
             self.assertTrue((ROOT / row["argv"][0]).is_file(), job)
@@ -770,7 +778,10 @@ class DiscoveryJobs(unittest.TestCase):
                 ("search", {"include_fresh": "yes"}, "on or off"), ("releases", {"accept": True}, "Unknown setting"),
                 ("watch", {"limit": 500}, "between 5 and 25"),
                 ("stars", {"stars": ""}, "1 to 4"), ("stars", {"stars": "WFI09-1 WFI09-2 WFI09-3 WFI09-4 WFI09-5"}, "1 to 4"),
-                ("stars", {"stars": "WFI09-1;rm -rf /"}, "no stamps"), ("stars", {"stars": "WFI05-83636"}, "no stamps")):
+                ("stars", {"stars": "WFI09-1;rm -rf /"}, "no stamps"), ("stars", {"stars": "WFI05-83636"}, "no stamps"),
+                ("catalog_rank", {"dataset": "Not A List"}, "choose one"),
+                ("stamp_checks", {"names": "J1.00000+1.00000 M1.00000+1.00000"}, "not a mix"),
+                ("known_asteroids", {"tracks": "configs/other.json"}, "choose one")):
             with self.subTest(job=job, given=given), self.assertRaisesRegex(ValueError, message):
                 jobs.start(job, given)
         self.assertFalse(jobs.state_path().is_file())

@@ -23,7 +23,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost
 
 
 def fail(exc):
-    if isinstance(exc, ValueError):
+    if isinstance(exc, (ValueError, FileNotFoundError, ConnectionError)):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     raise HTTPException(status_code=503, detail=str(exc)) from exc
 
