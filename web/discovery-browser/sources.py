@@ -1,13 +1,16 @@
 """Check MAST for new Roman files and download them only when asked."""
 from __future__ import annotations
 
+import base64
+import csv
 import hashlib
+import io
 import json
 import re
 import shutil
 import threading
 from functools import lru_cache
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -16,27 +19,46 @@ import browser
 
 SEARCH = "https://mast.stsci.edu/search/roman/api/v0.1/search"
 DOWNLOAD_INFO = "https://mast.stsci.edu/search/roman/api/v0.1/get_product_dl_info"
+TAP = "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync"
 PROGRAMS = (("1018", "M", "F146"), ("1006", "Q", "F146"))
 PAGE = 5000
 MAX_LISTING_ROWS = 40000
 MAX_BYTES = 300_000_000
 MIN_FREE = 2 * 1024 ** 3
+# Same later-LMC window as scripts/check_mast_lmc_releases.py.
+MJD_AFTER_DATASET_M = 61374.86
+LMC_RA = (75.0, 90.0)
+LMC_DEC = (-70.5, -68.0)
+MJD_EPOCH = datetime(1858, 11, 17, tzinfo=timezone.utc)
+LATER_OBS_RE = re.compile(r"^r(\d{19})_(\d{4})_(wfi\d{2})_([a-z0-9]+)$", re.I)
+IMAGING_FILTER = re.compile(r"F\d{3}")
+MD5_HEX = re.compile(r"[0-9a-f]{32}")
 _LOCK = threading.Lock()
 _STOP = threading.Event()
 _THREAD = None
 _MISSING = []
+_CATALOG = []
 _QUEUE = []
 _LISTED = {}
 _OBS_RE = re.compile(r"^r(\d+)_(\d{4})_", re.IGNORECASE)
 PAGE_SIZE = 40
 CHOOSE_CAP = 500
-MANIFEST_DIRS = ("lmc-sample", "lmc-holdout", "roman-lmc-cadence", "roman-lmc-repeat", "roman-dense-lmc", "mast-inbox")
+MANIFEST_DIRS = (
+    "lmc-sample", "lmc-holdout", "roman-lmc-cadence", "roman-lmc-repeat",
+    "roman-dense-lmc", "mast-inbox", "mast-1028-1089",
+)
+IDLE_MESSAGE = (
+    "Check MAST for Dataset M 1018 F146, Dataset Q 1006 F146, "
+    "and later LMC listings such as program 1028."
+)
 _STATE = {
     "phase": "idle",
-    "message": "Check MAST for Dataset M 1018 F146 and Dataset Q 1006 F146 files that are not on this computer.",
+    "message": IDLE_MESSAGE,
     "checked_at": None,
     "finished_at": None,
     "new_files": 0,
+    "catalog_files": 0,
+    "local_files": 0,
     "programs": [],
     "sample": [],
     "progress": {"done": 0, "total": 0, "current": "", "bytes": 0, "saved": 0, "errors": 0},
@@ -77,7 +99,7 @@ def _update(**changes):
 
 
 def reset_for_tests():
-    global _THREAD, _MISSING, _QUEUE, _LISTED
+    global _THREAD, _MISSING, _CATALOG, _QUEUE, _LISTED
     _STOP.set()
     thread = _THREAD
     if thread is not None and thread.is_alive() and thread is not threading.current_thread():
@@ -85,29 +107,34 @@ def reset_for_tests():
     _STOP.clear()
     _THREAD = None
     _MISSING = []
+    _CATALOG = []
     _QUEUE = []
     _LISTED = {}
+    browser._EXTRA_PROGRAMS.clear()
     _manifest_points.cache_clear()
     _visit_days.cache_clear()
     with _LOCK:
         _STATE.update(
             phase="idle",
-            message="Check MAST for Dataset M 1018 F146 and Dataset Q 1006 F146 files that are not on this computer.",
+            message=IDLE_MESSAGE,
             checked_at=None,
             finished_at=None,
             new_files=0,
+            catalog_files=0,
+            local_files=0,
             programs=[],
             sample=[],
             progress={"done": 0, "total": 0, "current": "", "bytes": 0, "saved": 0, "errors": 0},
         )
 
 
-def _allowed(name, program):
+def _allowed(name, program, filt=None):
     parsed = browser._parse_product(name)
     return bool(
         parsed
         and parsed["program"] == program
-        and parsed["filter"] == "F146"
+        and IMAGING_FILTER.fullmatch(parsed["filter"])
+        and (filt is None or parsed["filter"] == filt)
         and name.lower().endswith("_cal.asdf")
         and "/" not in name
         and "\\" not in name
@@ -146,7 +173,10 @@ def fetch_program(program):
             "offset": offset,
             "limit": PAGE,
             "skip_count": True,
-            "select_cols": ["fileSetName", "program", "detector", "optical_element"],
+            "select_cols": [
+                "fileSetName", "program", "detector", "optical_element",
+                "visit", "visit_start_time",
+            ],
             "conditions": [
                 {"program": program},
                 {"optical_element": "F146"},
@@ -166,7 +196,7 @@ def fetch_program(program):
                 continue
             fileset = str(row.get("fileSetName") or "")
             product = fileset + "_cal.asdf"
-            if product in seen or not _allowed(product, program):
+            if product in seen or not _allowed(product, program, "F146"):
                 continue
             seen.add(product)
             names.append(product)
@@ -185,22 +215,111 @@ def fetch_program(program):
     return names
 
 
-def perform_check(fetch=fetch_program):
+def _mjd_utc(value):
+    try:
+        stamp = MJD_EPOCH + timedelta(days=float(value))
+    except (TypeError, ValueError):
+        return None
+    return stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _read_tap(query, maxrec=5000):
+    params = urlencode(dict(
+        REQUEST="doQuery", LANG="ADQL", FORMAT="csv", MAXREC=str(maxrec), QUERY=query,
+    ))
+    request = Request(f"{TAP}?{params}", headers={"Accept": "text/csv"})
+    try:
+        with urlopen(request, timeout=120) as response:
+            text = response.read().decode("utf-8-sig")
+    except HTTPError as exc:
+        raise ArchiveError(f"MAST TAP returned HTTP {exc.code}") from None
+    except (URLError, TimeoutError, OSError, UnicodeError) as exc:
+        raise ArchiveError(f"MAST TAP request failed ({type(exc).__name__})") from None
+    if "QUERY_STATUS" in text and "ERROR" in text:
+        raise ArchiveError("MAST TAP returned an error")
+    rows = list(csv.DictReader(io.StringIO(text)))
+    if len(rows) >= maxrec:
+        raise ArchiveError("MAST later-LMC listing hit the row cap and may be incomplete")
+    return rows
+
+
+def fetch_later_lmc():
+    """Imaging detector products near the LMC after Dataset M, including program 1028."""
+    query = (
+        "SELECT obs_id, MIN(t_min) AS t_min, MAX(t_max) AS t_max, "
+        "AVG(s_ra) AS s_ra, AVG(s_dec) AS s_dec "
+        "FROM ivoa.obscore WHERE obs_collection='ROMAN' AND calib_level=2 "
+        f"AND s_ra BETWEEN {LMC_RA[0]} AND {LMC_RA[1]} "
+        f"AND s_dec BETWEEN {LMC_DEC[0]} AND {LMC_DEC[1]} "
+        f"AND t_min > {MJD_AFTER_DATASET_M} GROUP BY obs_id"
+    )
+    found = []
+    noted = {}
+    for row in _read_tap(query):
+        match = LATER_OBS_RE.fullmatch(str(row.get("obs_id") or ""))
+        if match is None:
+            continue
+        visit, _exposure, detector, optical = match.groups()
+        filt = optical.upper()
+        if not IMAGING_FILTER.fullmatch(filt):
+            continue
+        program = visit[:5].lstrip("0") or "0"
+        name = f"{row['obs_id']}_cal.asdf"
+        browser.remember_program(program)
+        if not _allowed(name, program, filt):
+            continue
+        found.append(dict(name=name, program=program, filter=filt, detector=detector.upper()))
+        noted[name] = {"visit": None, "when": _mjd_utc(row.get("t_min"))}
+    if noted:
+        with _LOCK:
+            _LISTED.update(noted)
+    return found
+
+
+def _program_row(program, dataset, filt, listed, local):
+    fresh = [name for name in listed if name not in local]
+    return dict(
+        program=program, dataset=dataset, filter=filt,
+        archive=len(listed), local=len(listed) - len(fresh), new_files=len(fresh),
+    )
+
+
+def perform_check(fetch=fetch_program, later=None):
     if browser.data_root() is None:
         raise ArchiveError("No local data directory is configured")
     local = browser.local_product_names()
     programs = []
+    catalog = []
     missing = []
     for program, dataset, filt in PROGRAMS:
-        listed = [name for name in fetch(program) if _allowed(name, program)]
-        fresh = [name for name in listed if name not in local]
-        programs.append(dict(
-            program=program, dataset=dataset, filter=filt,
-            archive=len(listed), local=len(listed) - len(fresh), new_files=len(fresh),
-        ))
-        missing.extend(fresh)
+        listed = [name for name in fetch(program) if _allowed(name, program, filt)]
+        programs.append(_program_row(program, dataset, filt, listed, local))
+        catalog.extend(listed)
+        missing.extend(name for name in listed if name not in local)
+    later_rows = fetch_later_lmc() if later is None else later()
+    grouped = {}
+    for item in later_rows:
+        if isinstance(item, str):
+            parsed = browser._parse_product(item)
+            if parsed is None:
+                continue
+            item = dict(name=item, program=parsed["program"], filter=parsed["filter"])
+        name = item.get("name") if isinstance(item, dict) else None
+        program = str(item.get("program") or "") if isinstance(item, dict) else ""
+        filt = str(item.get("filter") or "") if isinstance(item, dict) else ""
+        if not name or not program or not _allowed(name, program, filt or None):
+            continue
+        browser.remember_program(program)
+        grouped.setdefault((program, filt or browser._parse_product(name)["filter"]), []).append(name)
+    for (program, filt), listed in sorted(grouped.items()):
+        listed = sorted(set(listed))
+        dataset = browser.DATASETS.get(program, program)
+        programs.append(_program_row(program, dataset, filt, listed, local))
+        catalog.extend(listed)
+        missing.extend(name for name in listed if name not in local)
+    catalog = sorted(set(catalog))
     missing = sorted(set(missing))
-    return programs, missing
+    return programs, missing, catalog
 
 
 def _digest(payload, name, length):
@@ -215,6 +334,44 @@ def _digest(payload, name, length):
     return value
 
 
+def _hex_md5(value):
+    if not value:
+        return None
+    text = str(value).strip().strip('"')
+    lowered = text.lower()
+    if MD5_HEX.fullmatch(lowered):
+        return lowered
+    try:
+        raw = base64.b64decode(text, validate=True)
+    except (ValueError, TypeError):
+        return None
+    if len(raw) != 16:
+        return None
+    return raw.hex()
+
+
+def _header_md5(headers):
+    """Archive-supplied content MD5. An ETag is never a content hash."""
+    if headers is None:
+        return None
+    for key in ("x-amz-meta-content-md5", "Content-MD5", "content-md5"):
+        digest = _hex_md5(headers.get(key))
+        if digest:
+            return digest
+    return None
+
+
+def _storage_md5(url):
+    request = Request(url, method="HEAD")
+    try:
+        with urlopen(request, timeout=60) as response:
+            return _header_md5(response.headers)
+    except HTTPError:
+        return None
+    except (URLError, TimeoutError, OSError):
+        return None
+
+
 def _cloud_download(product):
     payload = _read_json(f"{DOWNLOAD_INFO}?{urlencode({'product_name': product})}")
     url = payload.get("url") if isinstance(payload, dict) else None
@@ -225,7 +382,10 @@ def _cloud_download(product):
         raise ArchiveError("MAST did not return an HTTPS AWS download URL")
     if parsed.port == 443:
         url = parsed._replace(netloc=parsed.hostname).geturl()
-    return url, _digest(payload, "sha256", 64), _digest(payload, "md5", 32)
+    sha256, md5 = _digest(payload, "sha256", 64), _digest(payload, "md5", 32)
+    if not sha256 and not md5:
+        md5 = _storage_md5(url)
+    return url, sha256, md5
 
 
 def _verify_local_product(path, sha256, md5):
@@ -263,6 +423,10 @@ def transfer_product(name, dest, progress):
             expected = int(advertised) if advertised and advertised.isdigit() else None
             if expected is not None and not 0 < expected <= MAX_BYTES:
                 raise ArchiveError("Unexpected exposure size")
+            if not sha256 and not md5:
+                md5 = _header_md5(response.headers)
+            if not sha256 and not md5:
+                raise ArchiveError("MAST supplied no SHA-256 or MD5 digest")
             header = response.read(5)
             if header != b"#ASDF":
                 raise ArchiveError("Download is not a Roman ASDF file")
@@ -323,7 +487,7 @@ def perform_download(names, transfer=None):
         if _STOP.is_set():
             raise Stopped()
         parsed = browser._parse_product(name)
-        if parsed is None or not _allowed(name, parsed["program"]):
+        if parsed is None or not _allowed(name, parsed["program"], parsed["filter"]):
             continue
         dest = inbox / name
         if dest.is_file():
@@ -363,9 +527,9 @@ def perform_download(names, transfer=None):
 
 
 def _run_check():
-    global _MISSING
+    global _MISSING, _CATALOG
     try:
-        programs, missing = perform_check()
+        programs, missing, catalog = perform_check()
     except Stopped:
         _update(phase="stopped", message="Check stopped.", finished_at=_now())
         return
@@ -373,16 +537,23 @@ def _run_check():
         _update(phase="error", message=str(exc), finished_at=_now())
         return
     _MISSING = missing
+    _CATALOG = catalog
+    local_files = len(catalog) - len(missing)
     if missing:
-        message = f"{len(missing)} new files are on MAST and not on this computer."
+        message = (
+            f"{len(catalog)} catalog files. {local_files} already downloaded. "
+            f"{len(missing)} are not on this computer."
+        )
     else:
-        message = "No new files. These MAST programs match the files already here."
+        message = f"{len(catalog)} catalog files are already on this computer."
     _update(
         phase="ready",
         message=message,
         checked_at=_now(),
         finished_at=_now(),
         new_files=len(missing),
+        catalog_files=len(catalog),
+        local_files=local_files,
         programs=programs,
         sample=missing[:6],
         progress={"done": 0, "total": len(missing), "current": "", "bytes": 0, "saved": 0, "errors": 0},
@@ -408,12 +579,18 @@ def _run_download():
             message=f"Download stopped. {_state_saved()} files saved.",
             finished_at=_now(),
             new_files=len(_MISSING),
+            catalog_files=len(_CATALOG),
+            local_files=len(_CATALOG) - len(_MISSING),
             sample=_MISSING[:6],
         )
         return
     except ArchiveError as exc:
         _MISSING = _drop_saved(names)
-        _update(phase="error", message=str(exc), finished_at=_now(), new_files=len(_MISSING), sample=_MISSING[:6])
+        _update(
+            phase="error", message=str(exc), finished_at=_now(),
+            new_files=len(_MISSING), catalog_files=len(_CATALOG),
+            local_files=len(_CATALOG) - len(_MISSING), sample=_MISSING[:6],
+        )
         return
     _MISSING = _drop_saved(names)
     note = f"Downloaded {saved} chosen files."
@@ -426,6 +603,8 @@ def _run_download():
         message=note,
         finished_at=_now(),
         new_files=len(_MISSING),
+        catalog_files=len(_CATALOG),
+        local_files=len(_CATALOG) - len(_MISSING),
         sample=_MISSING[:6],
         progress={"done": len(names), "total": len(names), "current": "", "saved": saved, "errors": errors},
     )
@@ -454,7 +633,7 @@ def start_check():
     return _launch(
         _run_check,
         phase="checking",
-        message="Checking MAST for Dataset M 1018 F146 and Dataset Q 1006 F146…",
+        message="Checking MAST for LMC catalog files, including later listings such as program 1028…",
     )
 
 
@@ -511,22 +690,29 @@ def _describe(name, known=None):
     )
 
 
-def available(offset=0, limit=PAGE_SIZE, program="", detector=""):
-    """Page through files MAST has that are not on this computer."""
+def available(offset=0, limit=PAGE_SIZE, program="", detector="", status=""):
+    """Page through catalog files from the last check, marking copies already on disk."""
     with _LOCK:
-        names = list(_MISSING)
+        names = list(_CATALOG or _MISSING)
+    local = browser.local_product_names()
     known = {}
     root = browser.data_root()
     if root is not None and root.is_dir():
         known = dict(_visit_days(_manifest_stamp(root)))
     rows = []
+    wanted = str(status or "")
     for name in names:
         row = _describe(name, known)
         if row is None:
             continue
+        row["on_disk"] = name in local
         if program and row["program"] != program:
             continue
         if detector and row["detector"] != detector:
+            continue
+        if wanted == "local" and not row["on_disk"]:
+            continue
+        if wanted == "missing" and row["on_disk"]:
             continue
         rows.append(row)
     rows.sort(key=lambda row: (
@@ -559,7 +745,7 @@ def choose_downloads(names):
         if not isinstance(name, str) or name in seen or name not in missing:
             continue
         row = _describe(name)
-        if row is None or not _allowed(name, row["program"]):
+        if row is None or not _allowed(name, row["program"], row["filter"]):
             continue
         seen.add(name)
         chosen.append(name)
@@ -644,7 +830,7 @@ def detector_view(program, detector, filt):
     program = str(program)
     detector = str(detector).upper()
     filt = str(filt or "F146").upper()
-    if program not in browser.DATASETS or not detector.startswith("WFI"):
+    if (program not in browser.DATASETS and program not in browser._EXTRA_PROGRAMS) or not detector.startswith("WFI"):
         raise ValueError("Unknown detector")
     root = browser.data_root()
     points = []

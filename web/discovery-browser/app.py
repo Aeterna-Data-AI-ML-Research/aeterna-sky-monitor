@@ -137,8 +137,8 @@ def source_check(request: Request):
 
 
 @app.get("/api/sources/available")
-def source_available(offset: int = 0, limit: int = 40, program: str = "", detector: str = ""):
-    return sources.available(offset, limit, program, detector)
+def source_available(offset: int = 0, limit: int = 40, program: str = "", detector: str = "", status: str = ""):
+    return sources.available(offset, limit, program, detector, status)
 
 
 @app.get("/api/sources/detector")

@@ -321,7 +321,7 @@ class DiscoveryBrowser(unittest.TestCase):
             raise AssertionError(program)
 
         try:
-            programs, missing = sources.perform_check(fetch)
+            programs, missing, catalog = sources.perform_check(fetch, later=lambda: [])
             self.assertFalse((data / "mast-inbox").exists())
         finally:
             if previous is None:
@@ -332,11 +332,68 @@ class DiscoveryBrowser(unittest.TestCase):
             sources.reset_for_tests()
         by_program = {row["program"]: row for row in programs}
         self.assertEqual(missing, [fresh])
+        self.assertEqual(catalog, sorted([have.name, fresh]))
         self.assertEqual(by_program["1018"]["dataset"], "M")
         self.assertEqual(by_program["1018"]["new_files"], 0)
+        self.assertEqual(by_program["1018"]["local"], 1)
         self.assertEqual(by_program["1006"]["dataset"], "Q")
         self.assertEqual(by_program["1006"]["filter"], "F146")
         self.assertEqual(by_program["1006"]["new_files"], 1)
+        self.assertNotIn("999", json.dumps(programs))
+
+    def test_later_lmc_listings_include_1028_and_mark_local_files(self):
+        import sources
+        data = self.root / "archives"
+        saved = data / "mast-1028-1089"
+        saved.mkdir(parents=True)
+        local_1028 = saved / "r0102821030001001001_0001_wfi09_f146_cal.asdf"
+        local_1028.write_bytes(b"#ASDF")
+        missing_1028 = "r0102821030001002001_0001_wfi09_f146_cal.asdf"
+        missing_1089 = "r0108906045001001001_0001_wfi09_f062_cal.asdf"
+        previous = os.environ.get("ROMAN_DATA_ROOT")
+        os.environ["ROMAN_DATA_ROOT"] = str(data)
+        browser._source_downloads_cached.cache_clear()
+        sources.reset_for_tests()
+
+        def fetch(program):
+            return []
+
+        def later():
+            return [
+                dict(name=local_1028.name, program="1028", filter="F146"),
+                dict(name=missing_1028, program="1028", filter="F146"),
+                dict(name=missing_1089, program="1089", filter="F062"),
+                dict(name="r0999900000000000001_0001_wfi99_f146_cal.asdf", program="9999", filter="F146"),
+            ]
+
+        try:
+            programs, missing, catalog = sources.perform_check(fetch, later=later)
+            sources._STATE["phase"] = "ready"
+            sources._MISSING = missing
+            sources._CATALOG = catalog
+            page = sources.available(0, 40)
+            downloaded = sources.available(0, 40, status="local")
+            waiting = sources.available(0, 40, "1028", "", "missing")
+            rows = browser.source_downloads()
+        finally:
+            if previous is None:
+                os.environ.pop("ROMAN_DATA_ROOT", None)
+            else:
+                os.environ["ROMAN_DATA_ROOT"] = previous
+            browser._source_downloads_cached.cache_clear()
+            sources.reset_for_tests()
+        by_key = {(row["program"], row["filter"]): row for row in programs}
+        self.assertEqual(by_key[("1028", "F146")]["local"], 1)
+        self.assertEqual(by_key[("1028", "F146")]["new_files"], 1)
+        self.assertEqual(by_key[("1089", "F062")]["new_files"], 1)
+        self.assertEqual(set(catalog), {local_1028.name, missing_1028, missing_1089})
+        self.assertEqual(set(missing), {missing_1028, missing_1089})
+        marks = {row["name"]: row["on_disk"] for row in page["files"]}
+        self.assertTrue(marks[local_1028.name])
+        self.assertFalse(marks[missing_1028])
+        self.assertEqual([row["name"] for row in downloaded["files"]], [local_1028.name])
+        self.assertEqual([row["name"] for row in waiting["files"]], [missing_1028])
+        self.assertIn("1028", json.dumps(rows))
         self.assertNotIn("999", json.dumps(programs))
 
     def test_download_writes_only_the_requested_cal_file(self):
@@ -546,6 +603,9 @@ class DiscoveryBrowser(unittest.TestCase):
         self.assertNotIn("<code>${esc(row.name)}</code><small", html)
         self.assertIn('data-action="select-sources"', html)
         self.assertIn('data-action="download-selected"', html)
+        self.assertIn("Already downloaded", html)
+        self.assertIn("Not on this computer", html)
+        self.assertIn("program 1028", html)
         self.assertIn("Elapsed", html)
         self.assertIn(">ETA<", html)
         self.assertIn("Strongest alerts in the ledger", html)

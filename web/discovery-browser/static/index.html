@@ -205,6 +205,10 @@
     .pick-file { color: #7e92ab; font-size: 11px; }
     .pick-file summary { cursor: pointer; }
     .pick-file code { display: block; margin-top: 4px; color: #c5d4e6; font-size: 10px; word-break: break-all; }
+    .pick-mark { margin-left: auto; border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 650; white-space: nowrap; }
+    .pick-mark.local { color: #91d7b5; background: #1d342c; }
+    .pick-mark.missing { color: #f0c17f; background: #382f24; }
+    .pick-row.local label { cursor: default; opacity: .82; }
     @keyframes live-slide { from { background-position: 100% 0; } to { background-position: -100% 0; } }
     @media (prefers-reduced-motion: reduce) {
       .live-bar i { animation: none; }
@@ -379,6 +383,7 @@
     let pickOffset = 0;
     let pickProgram = "";
     let pickDetector = "";
+    let pickStatus = "";
     let catalogPage = null;
     let picked = {};
     let sourceKey = "";
@@ -667,8 +672,10 @@
       if (!groups.length) return `<p class="empty-state">No files on this page.</p>`;
       return `<div class="pick-groups">${groups.map((group) => `<section class="pick-group"><header><strong>${esc(group.detector)}</strong><span>${esc(group.observed || "Date not listed")}</span></header><ul>${group.files.map((row) => {
         const title = row.visit != null && row.visit !== "" ? `Visit ${row.visit}` : (row.visit_id ? `Visit ${row.visit_id}` : "Exposure");
-        const bits = [`Dataset ${row.dataset}`, `Program ${row.program}`, row.detector, row.filter, row.exposure ? `Exposure ${row.exposure}` : ""].filter(Boolean).join(" · ");
-        return `<li class="pick-row"><label><input type="checkbox" data-file="${esc(row.name)}" ${picked[row.name] ? "checked" : ""} aria-label="${esc(title)}. ${esc(bits)}"><span class="pick-main"><strong>${esc(title)}</strong><small>${esc(bits)}</small></span></label><details class="pick-file"><summary>File name</summary><code>${esc(row.name)}</code></details></li>`;
+        const bits = [row.dataset === "M" || row.dataset === "Q" ? `Dataset ${row.dataset}` : "", `Program ${row.program}`, row.detector, row.filter, row.exposure ? `Exposure ${row.exposure}` : ""].filter(Boolean).join(" · ");
+        const local = Boolean(row.on_disk);
+        const mark = local ? "Already downloaded" : "Not on this computer";
+        return `<li class="pick-row${local ? " local" : ""}"><label><input type="checkbox" data-file="${esc(row.name)}" ${local ? "disabled" : ""} ${!local && picked[row.name] ? "checked" : ""} aria-label="${esc(title)}. ${esc(bits)}. ${esc(mark)}"><span class="pick-main"><strong>${esc(title)}</strong><small>${esc(bits)}</small></span></label><span class="pick-mark ${local ? "local" : "missing"}">${esc(mark)}</span><details class="pick-file"><summary>File name</summary><code>${esc(row.name)}</code></details></li>`;
       }).join("")}</ul></section>`).join("")}</div>`;
     }
     function sourceKeyOf(row) {
@@ -803,7 +810,7 @@
       const phase = (archive && archive.phase) || "idle";
       const progress = (archive && archive.progress) || {};
       const programs = (archive && archive.programs) || [];
-      const counts = programs.map((row) => `Dataset ${row.dataset} ${row.program} ${row.filter}: ${row.new_files} new`).join(" · ");
+      const counts = programs.map((row) => `${row.dataset === "M" || row.dataset === "Q" ? `Dataset ${row.dataset}` : "Program"} ${row.program} ${row.filter}: ${row.local} downloaded, ${row.new_files} not on disk`).join(" · ");
       const current = phase === "downloading" && progress.current ? progress.current : "";
       const note = [archive && archive.message, current, counts].filter(Boolean).join(" ");
       const busy = phase === "checking" || phase === "downloading";
@@ -817,11 +824,13 @@
         return `<section ${activeTab === "Sources" ? "" : "hidden"}>
           <article class="panel wide-panel">
             <h2>Select files to download</h2>
-            <p class="page-subtitle">Grouped by detector and date. Each row is a visit on Dataset M 1018 or Dataset Q 1006, filter F146. At most 500 at a time.</p>
+            <p class="page-subtitle">Grouped by detector and date. Each row is a catalog file from Dataset M 1018, Dataset Q 1006, or a later LMC listing such as program 1028. Already downloaded files are marked and cannot be chosen again. At most 500 at a time.</p>
             <div class="source-actions">
               <button class="secondary-button" type="button" data-action="pick-program" data-program="" ${pickProgram ? "" : "disabled"}>All programs</button>
-              <button class="secondary-button" type="button" data-action="pick-program" data-program="1018" ${pickProgram === "1018" ? "disabled" : ""}>Dataset M 1018</button>
-              <button class="secondary-button" type="button" data-action="pick-program" data-program="1006" ${pickProgram === "1006" ? "disabled" : ""}>Dataset Q 1006</button>
+              ${[...new Map(programs.map((row) => [row.program, row])).values()].map((row) => `<button class="secondary-button" type="button" data-action="pick-program" data-program="${esc(row.program)}" ${pickProgram === row.program ? "disabled" : ""}>${esc(row.dataset === "M" || row.dataset === "Q" ? `Dataset ${row.dataset} ${row.program}` : `Program ${row.program}`)}</button>`).join("")}
+              <button class="secondary-button" type="button" data-action="pick-status" data-status="" ${pickStatus ? "" : "disabled"}>All files</button>
+              <button class="secondary-button" type="button" data-action="pick-status" data-status="missing" ${pickStatus === "missing" ? "disabled" : ""}>Not on this computer</button>
+              <button class="secondary-button" type="button" data-action="pick-status" data-status="local" ${pickStatus === "local" ? "disabled" : ""}>Already downloaded</button>
               <button class="secondary-button" type="button" data-action="pick-detector" data-detector="" ${pickDetector ? "" : "disabled"}>All detectors</button>
               ${[...new Set(rows.map((row) => row.detector))].map((name) => `<button class="secondary-button" type="button" data-action="pick-detector" data-detector="${esc(name)}" ${pickDetector === name ? "disabled" : ""}>${esc(name)}</button>`).join("")}
             </div>
@@ -842,7 +851,7 @@
       }
       const items = rows.length
         ? rows.map((row) => `<button class="source-row${sourceKeyOf(row) === sourceKey ? " selected" : ""}" type="button" data-source="${esc(sourceKeyOf(row))}"><span>${esc(row.label)}</span><small>${esc(row.detail)}</small></button>`).join("")
-        : `<p class="empty-state">No Roman files yet. Dataset M 1018 F146 and Dataset Q 1006 F146.</p>`;
+        : `<p class="empty-state">No Roman files yet. Check MAST for Dataset M, Dataset Q, and later LMC listings such as program 1028.</p>`;
       const selected = rows.find((row) => sourceKeyOf(row) === sourceKey) || null;
       const detail = sourceMap && sourceMap.program ? sourceMap : null;
       const visual = selected ? `<aside class="panel source-detail">
@@ -867,7 +876,7 @@
           ${note ? `<p class="source-note">${esc(note)}</p>` : ""}
           <div class="source-meter" ${phase === "downloading" && total ? "" : "hidden"}><i style="width:${width}%"></i></div>
           <div class="source-actions">
-            <button class="primary-button" type="button" data-action="select-sources" ${!busy && archive && archive.new_files > 0 ? "" : "hidden"}>Select files to download</button>
+            <button class="primary-button" type="button" data-action="select-sources" ${!busy && archive && (archive.catalog_files > 0 || archive.new_files > 0) ? "" : "hidden"}>Select files to download</button>
             <button class="secondary-button" type="button" data-action="stop-sources" ${busy ? "" : "hidden"}>Stop</button>
           </div>
           <div class="source-menu source-scroll">${items}</div>
@@ -1002,6 +1011,7 @@
         pickCount: activeTab === "Sources" ? Object.keys(picked).length : 0,
         pickProgram: activeTab === "Sources" ? pickProgram : "",
         pickDetector: activeTab === "Sources" ? pickDetector : "",
+        pickStatus: activeTab === "Sources" ? pickStatus : "",
         catalog: activeTab === "Sources" && catalogPage ? `${catalogPage.offset}:${catalogPage.total}:${(catalogPage.files || []).length}:${catalogPage.error || ""}` : "",
         sourceKey: activeTab === "Sources" ? sourceKey : "",
         sourceMapped: activeTab === "Sources" && sourceMap ? (sourceMap.mapped || sourceMap.error || "loading") : "",
@@ -1368,7 +1378,7 @@
       pickOffset = Math.max(0, Number(offset) || 0);
       picking = true;
       activeTab = "Sources";
-      const query = new URLSearchParams({ offset: String(pickOffset), limit: "40", program: pickProgram, detector: pickDetector });
+      const query = new URLSearchParams({ offset: String(pickOffset), limit: "40", program: pickProgram, detector: pickDetector, status: pickStatus });
       render();
       try {
         catalogPage = await json(`/api/sources/available?${query}`);
@@ -1431,8 +1441,11 @@
         } else if (name === "pick-detector") {
           pickDetector = action.dataset.detector || "";
           openCatalog(0);
+        } else if (name === "pick-status") {
+          pickStatus = action.dataset.status || "";
+          openCatalog(0);
         } else if (name === "pick-page") {
-          ((catalogPage && catalogPage.files) || []).forEach((row) => { picked[row.name] = true; });
+          ((catalogPage && catalogPage.files) || []).forEach((row) => { if (!row.on_disk) picked[row.name] = true; });
           render();
         } else if (name === "pick-clear") {
           picked = {};
@@ -1495,6 +1508,7 @@
       if (chosenRun) { loadResults(chosenRun.dataset.results, chosenRun.value); return; }
       const box = event.target.closest("[data-file]");
       if (!box) return;
+      if (box.disabled) return;
       if (box.checked) picked[box.dataset.file] = true;
       else delete picked[box.dataset.file];
       render();

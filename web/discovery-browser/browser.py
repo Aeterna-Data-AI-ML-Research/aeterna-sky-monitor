@@ -917,10 +917,11 @@ def _patch_found_cached(mtime_ns, size, path_str):
 
 
 PRODUCT_RE = re.compile(r"^r0(\d{4}).*_wfi(\d{2})_f(\d{3})_", re.IGNORECASE)
-DATASETS = {"1018": "M", "1006": "Q"}
+DATASETS = {"1018": "M", "1006": "Q", "1028": "1028", "1089": "1089"}
+_EXTRA_PROGRAMS = set()
 SOURCE_DIRS = (
     "lmc-sample", "lmc-holdout", "roman-lmc-cadence", "roman-lmc-repeat",
-    "roman-dense-lmc", "mast-inbox",
+    "roman-dense-lmc", "mast-inbox", "mast-1028-1089",
 )
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -942,8 +943,24 @@ def _parse_product(name):
     program, detector, filt = match.group(1), f"WFI{match.group(2)}", f"F{match.group(3)}"
     dataset = DATASETS.get(program)
     if dataset is None:
-        return None
+        if program not in _EXTRA_PROGRAMS:
+            return None
+        dataset = program
     return dict(program=program, dataset=dataset, detector=detector, filter=filt)
+
+
+def remember_program(program):
+    """Keep a later LMC program visible after the catalog check names it."""
+    program = str(program)
+    if program and program not in DATASETS:
+        _EXTRA_PROGRAMS.add(program)
+        _source_downloads_cached.cache_clear()
+
+
+def program_caption(program, dataset, filt):
+    if dataset in {"M", "Q"}:
+        return f"Dataset {dataset} {program} {filt}"
+    return f"Program {program} {filt}"
 
 
 def _source_folders(root):
@@ -1008,7 +1025,7 @@ def _source_downloads_cached(stamp):
         day = f"{when.day} {_MONTHS[when.month - 1]}"
         label = f"{day} – Roman telescope {group['detector']}"
         detail = (
-            f"Dataset {group['dataset']} {group['program']} {group['filter']}"
+            f"{program_caption(group['program'], group['dataset'], group['filter'])}"
             f" · {group['files']} file" + ("s" if group["files"] != 1 else "")
         )
         rows.append(dict(
